@@ -10,26 +10,29 @@ system.
 
 | System | Download | Status |
 |---|---|---|
-| Windows 10 and 11, Windows Server 2022 and 2025 (x64) | MSI | Tested |
-| Windows Server 2016 and 2019 (x64) | MSI | Expected to work |
+| Windows 10 and 11, Windows Server 2022 and 2025 (x64) | MSI, `windows-x64` | Tested |
+| Windows Server 2016 and 2019 (x64) | MSI, `windows-x64` | Expected to work |
+| Windows 7 SP1 (x64) | MSI, `windows7-x64` (legacy) | Tested, best effort: the app, and folder backups with and without a shadow copy; the app needs WebView2 Runtime 109 ([Windows 7](manual/GUI.md#windows-7-a-separate-build-best-effort)) |
+| Windows 8 and 8.1, Server 2008 R2 and 2012 (R2) (x64) | MSI, `windows7-x64` (legacy) | Expected to work with the Windows 7 build; not tested |
+| Windows 7 SP1 (32-bit) | MSI, `windows7-x86` (legacy) | Tested, best effort: the 32-bit build; the app needs WebView2 Runtime 109 for x86 |
+| Windows 10 (32-bit) | MSI, `windows7-x86` (legacy) | Tested, best effort: the 32-bit build |
+| Windows 8 and 8.1 (32-bit) | MSI, `windows7-x86` (legacy) | Expected to work with the 32-bit build; not tested |
+| Windows Vista, Server 2008, XP and 2003 | | Not supported: Go, which the client is built with, does not run there. The whole computer can be backed up and restored with the recovery ISO ([below](#the-restore-iso)) |
+| Windows on ARM | | No build |
 | Debian, Ubuntu, Linux Mint (amd64, arm64) | .deb | Tested |
 | Fedora (x86_64, aarch64) | .rpm | Tested |
 | Arch Linux (x86_64) | .pkg.tar.zst | Tested |
 | Devuan 5 and 6 (sysvinit, amd64) | .deb | Tested: the service, and on Devuan 6 the app with Xfce, including Run as Service |
 | Alpine 3.23 (OpenRC), Slackware 15 (x86_64) | Service archive | The service and the command line tested; no app package |
-| Windows 7 SP1 (x64) | MSI, `windows7-x64` build | Tested, best effort: a separate build ([Windows 7](manual/GUI.md#windows-7-a-separate-build-best-effort)); the app needs WebView2 Runtime 109 |
-| Windows 8 and 8.1, Server 2008 R2 and 2012 (R2) (x64) | MSI, `windows7-x64` build | Expected to work with the Windows 7 build |
-| Windows 10 (32-bit) | MSI, `windows7-x86` build | Tested, best effort: the separate 32-bit build ([Windows 7](manual/GUI.md#windows-7-a-separate-build-best-effort)) |
-| Windows 7 SP1 (32-bit) | MSI, `windows7-x86` build | Tested, best effort: the separate 32-bit build; the app needs WebView2 Runtime 109 for x86 |
-| Windows 8 and 8.1 (32-bit) | MSI, `windows7-x86` build | Expected to work with the 32-bit build |
-| Windows Vista, Server 2008, XP and 2003 | | Not supported: Go, which the client is built with, does not run there. The whole computer can be backed up and restored with the recovery ISO ([below](#the-restore-iso)) |
-| Windows on ARM | | No build |
 
-The `windows7-x64` and `windows7-x86` builds are optional: they are not in a
-release, are built with go-legacy-win7 (a community build of Go with Windows 7
-support put back) and come with no warranty, including on performance. See
-[Optional builds for older computers](../README.md#optional-builds-for-older-computers)
-for how to get them.
+The legacy builds, `windows7-x64` for Windows 7, 8 and 8.1 and Server 2008 R2
+and 2012, and `windows7-x86` for 32-bit Windows 7 to 10, are in every release
+from 2.1.0 on, under "Legacy systems", with their command line on its own
+(`salvanza-cli-<version>-windows7-x64.zip` and `-windows7-x86.zip`). They are
+the same code built with go-legacy-win7 (a community build of Go with Windows 7
+support put back), so they may get Go's security fixes later than the main
+build, and they are best effort, with no warranty, including on performance.
+See [Optional builds for older computers](../README.md#optional-builds-for-older-computers).
 
 On Linux the app needs WebKitGTK, and polkit to connect to the service. The
 background service runs under systemd, SysV init, Slackware's rc.d or OpenRC.
@@ -61,11 +64,14 @@ the background service, or runs on its own as a launchd job.
 
 | System | Folder backups | Machine backups | Snapshot |
 |---|---|---|---|
-| Windows (x64) | Tested | Tested | VSS |
+| Windows 10 and 11, Server 2016 to 2025 (x64) | Tested | Tested | VSS |
+| Windows 7 SP1 (x64), `windows7-x64` build | Tested, with and without a shadow copy | Expected to work; not tested | VSS |
+| Windows 8 and 8.1, Server 2008 R2 and 2012 (x64), `windows7-x64` build | Expected to work; not tested | Expected to work; not tested | VSS |
+| Windows 7 and 10 (32-bit), `windows7-x86` build | Tested | Tested | VSS (on 32-bit Windows only) |
+| Windows 8 and 8.1 (32-bit), `windows7-x86` build | Expected to work; not tested | Expected to work; not tested | VSS |
 | Linux (amd64, arm64) | Tested | Tested | elastio-snap or dattobd (not btrfs) |
 | FreeBSD, OpenBSD, NetBSD, Solaris (x86_64) | Tested in CI | Not available (Windows and Linux only) | None: files are read as they are |
 | macOS (Intel, Apple Silicon) | Tested on macOS 15 (Intel), including a launchd timetable; Apple Silicon expected to work | Not available (Windows and Linux only) | None: files are read as they are |
-| Windows (32-bit), `windows7-x86` build | Tested on Windows 10 and 7 | Tested on Windows 10 and 7 | VSS (on 32-bit Windows only) |
 | Other 32-bit systems | No build | | |
 
 What a folder backup keeps of each file besides its contents:
