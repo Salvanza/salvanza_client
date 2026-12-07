@@ -2,7 +2,7 @@
 
 [🇬🇧 English](README.md) · [🇫🇷 Français](README.fr.md) · [🇮🇹 Italiano](README.it.md) · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](README.es.md) · [🇷🇺 Русский](README.ru.md) · [🇨🇳 中文](README.zh.md) · [🇯🇵 日本語](README.ja.md) · [🇬🇷 Ελληνικά](README.el.md) · [🇷🇴 Română](README.ro.md) · [🇸🇪 Svenska](README.sv.md) · [🇸🇦 العربية](README.ar.md) · [🇮🇷 فارسی](README.fa.md)
 
-> ℹ️ Aceasta este o traducere a [README-ului în engleză](README.md). Acolo unde cele două diferă, versiunea în engleză este cea actuală.
+> ℹ️ README-urile traduse sunt realizate pe baza acestui README în engleză; acolo unde diferă, versiunea în engleză este cea actuală.
 
 > 🌿 **Ramuri:** versiunile publicate sunt construite din `master`. Cel mai recent cod se află pe ramura [`develop`](https://github.com/salvanza/salvanza_client/tree/develop), iar pull request-urile se deschid acolo: vedeți [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -20,17 +20,16 @@ Site-ul proiectului: **[salvanza.org](https://salvanza.org/)** · Cod sursă, ve
 
 Este o **suită de instrumente**:
 
-- **Aplicația Salvanza**, `salvanza-gui` (creată de RDEM Systems ca Nimbus Backup GUI, refăcută și extinsă de mjb-is): aplicația pentru Windows și Linux. Seturi de backup care rulează prin declanșatoare (ore stabilite, evenimente ale calculatorului, serverul din nou accesibil), backup-uri de foldere și de discuri întregi cu instantanee consecvente (VSS pe Windows, elastio-snap/dattobd pe Linux), restaurarea fișierelor din backup-urile de foldere și de mașini, Recuperare fișiere șterse și Revenire, mai multe servere PBS, criptare pe partea clientului și un serviciu de fundal, `salvanza-svc`, astfel încât seturile de backup rulează fără ca cineva să fie autentificat.
+- **Aplicația Salvanza**, `salvanza-gui` (creată de RDEM Systems ca Nimbus Backup GUI, refăcută și extinsă de mjb-is): aplicația pentru Windows și Linux. Seturi de backup care rulează prin declanșatoare (ore stabilite, evenimente ale calculatorului, serverul din nou accesibil), backup-uri de foldere și de discuri întregi cu instantanee consecvente (VSS pe Windows, elastio-snap/dattobd pe Linux), restaurarea fișierelor din backup-urile de foldere și de mașini cu toate opțiunile de restaurare, Recuperare fișiere șterse și Revenire, mai multe servere PBS și gestionarea backup-urilor de pe ele, criptare pe partea clientului cu chei principale (master keys) și un serviciu de fundal, `salvanza-svc`, astfel încât seturile de backup rulează fără ca cineva să fie autentificat.
 - **`salvanza-cli`**, un singur instrument în linia de comandă, cu o subcomandă pentru fiecare sarcină:
   - **`salvanza-cli backup-folder`**: backup-uri de foldere (pxar) cu deduplicare și detectarea modificărilor.
   - **`salvanza-cli backup-disk`**: backup-uri live de discuri întregi (fidx) pentru mașini Windows și Linux. Imaginea este bootabilă după restaurare.
   - **`salvanza-cli attach-nbd`**: atașează un backup de disc ca dispozitiv bloc NBD (Linux).
-- **Un ISO de restaurare bare-metal** (Salvanza-BMR) bazat pe Clonezilla Live, cu o restaurare ghidată de la pornire până la repornire.
+  - **`salvanza-cli restore`** și comenzile clientului oficial pentru listare, instantanee, grupuri, curățare (prune), namespace-uri, sarcini și chei, astfel încât serverele și calculatoarele fără aplicație să poată restaura și gestiona backup-uri din linia de comandă.
+- **Un ISO de restaurare bare-metal** (Salvanza-BMR) bazat pe Clonezilla Live, cu o restaurare ghidată de la pornire până la repornire și un asistent care face backup unui calculator întreg care nu poate rula clientul.
 - **Restaurare pe un disc mai mic** când datele încap: ISO-ul de restaurare micșorează o partiție pe parcurs, păstrează ID-urile discului și ale partițiilor și nu scrie niciodată în backup ([cum](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)).
 
 > Cuvinte cheie: salvanza · proxmox backup server client windows · client PBS · backup Windows cu VSS · backup-uri offsite imuabile · fizic în virtual (P2V) · restaurare bare-metal · interfață pentru Proxmox Backup Server.
-
-<a id="-new-in-20"></a>
 
 ## 💡 De ce acest client
 
@@ -39,18 +38,19 @@ Este o **suită de instrumente**:
 - **Windows.** Nu există un client oficial pentru Windows. Aici există instrumente în linie de comandă și o aplicație, backup-uri de foldere prin instantanee VSS și backup-uri live ale discurilor întregi.
 - **O aplicație pentru Windows și Linux**: seturi de backup care rulează la ore stabilite, când calculatorul pornește, se trezește, cineva se autentifică sau rămâne neutilizat, ori când serverul lor poate fi accesat, rulate de un serviciu de fundal fără să fie nevoie ca cineva să fie autentificat, restaurare cu căutare, Recuperare fișiere șterse și Revenire, rapoarte și e-mail.
 - **Mașini întregi**: imagini de disc bootabile, fișiere individuale din ele și un ISO de restaurare bare-metal ghidată, pe același computer, pe hardware nou sau într-o mașină virtuală Proxmox VE.
-- **Detaliile fișierelor Windows păstrate**: permisiunile NTFS, atributele, fluxurile de date alternative, atributele extinse și orele de creare sunt înregistrate cu fiecare backup de folder, iar restaurarea acestui client le pune la loc.
+- **Detaliile fișierelor Windows păstrate**: permisiunile NTFS, atributele, fluxurile de date alternative de orice dimensiune, atributele extinse, orele de creare și de acces, legăturile fizice (hard links), orele la 100 ns, numele scurte, ID-urile de obiect, etichetele de integritate și legăturile sunt înregistrate cu fiecare backup de folder, fișierele pe care contul nu are permisiunea să le citească sunt salvate și ele când rularea se face ca administrator, fișierele EFS rămân criptate, iar restaurarea acestui client le pune pe toate la loc.
 - **Fără blocare**: ce salvează acest client se restaurează cu clientul oficial, iar ce salvează clientul oficial se restaurează cu acesta (vedeți mai jos).
 
 <a id="-new-in-21"></a>
+
 ## 🆕 Noutăți în 2.1
 
 Adăugirile mari:
 
-- **O fereastră în mod text: `salvanza-cli tui`.** Aplicația într-un terminal, pentru servere, sesiuni SSH și calculatoare fără desktop, inclusiv consola text din Linux. Seturi de backup pentru foldere și discuri întregi (rulare, pauză, oprire, editare, adăugare), restaurare (inclusiv a backup-urilor criptate), Recuperare fișiere șterse și Revenire, servere PBS și chei de criptare, partajări de rețea, preferințe, istoric, jurnalul de mesaje și fișierele jurnal. Vedeți [manualul ferestrei în mod text](docs/manual/TUI.md).
+- **O fereastră în mod text: `salvanza-cli tui`.** Aplicația într-un terminal, pentru servere, sesiuni SSH și calculatoare fără desktop, inclusiv consola text din Linux. Seturi de backup pentru foldere și discuri întregi (rulare, pauză, oprire, editare, adăugare), restaurare cu o căutare în toate instantaneele și cu toate opțiunile de restaurare (inclusiv pentru backup-uri criptate și pentru fișiere din imagini de disc), Recuperare fișiere șterse și Revenire, servere PBS, chei de criptare și chei principale, gestionarea backup-urilor de pe un server, partajări de rețea, preferințe, istoric, jurnalul de mesaje și fișierele jurnal. Vedeți [manualul ferestrei în mod text](docs/manual/TUI.md).
 - **Restaurare bare-metal pe un disc mai mic.** Un backup de mașină avea nevoie de un disc cel puțin la fel de mare ca cel salvat. ISO-ul de restaurare verifică acum dacă datele încap, arată planul, micșorează o partiție pe parcurs, păstrează ID-urile discului și ale partițiilor și nu scrie niciodată în backup. Windows și Linux, MBR și GPT, UEFI și BIOS. Și asistentul de restaurare este mai clar, iar fiecare versiune are propriul ISO. Vedeți [Restaurarea pe un disc mai mic](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk).
 - **Backup al unui calculator întreg din ISO-ul de recuperare.** Pentru un calculator care nu poate rula Salvanza (Windows XP, un Linux vechi) sau care nu mai pornește: a doua intrare din meniul ISO-ului îi salvează discurile ca un backup obișnuit de mașină, pe care asistentul de restaurare îl afișează. Ambii asistenți pot păstra datele serverului pe un stick USB, protejate cu o parolă. Vedeți [Backup al unui calculator întreg din ISO](docs/manual/BMR.md#10-backing-up-a-whole-computer-from-the-iso).
-- **Versiuni opționale pentru calculatoare mai vechi.** Programe de instalare separate pentru Windows 7, 8 și 8.1 (`windows7-x64`) și pentru Windows 7 până la 10 pe 32 de biți (`windows7-x86`), construite din același cod cu go-legacy-win7, o versiune comunitară a Go care readuce suportul pentru Windows 7; fără angajament, fără garanție. Și un ISO de recuperare pe 32 de biți (`Salvanza-BMR-<version>-x86.iso`) pentru calculatoarele al căror procesor nu poate rula programe pe 64 de biți, cu ambii asistenți: testat cu Windows XP pe un procesor doar pe 32 de biți. Sunt în fiecare versiune începând cu 2.1, la "Legacy systems", fără angajament; vedeți [Optional builds for older computers](README.md#optional-builds-for-older-computers) (în engleză).
+- **Versiuni opționale pentru calculatoare mai vechi.** Programe de instalare separate pentru Windows 7, 8 și 8.1 (`windows7-x64`) și pentru Windows 7 până la 10 pe 32 de biți (`windows7-x86`), construite din același cod cu go-legacy-win7, o versiune comunitară a Go care readuce suportul pentru Windows 7; fără angajament, fără garanție. Și un ISO de recuperare pe 32 de biți (`Salvanza-BMR-<version>-x86.iso`) pentru calculatoarele al căror procesor nu poate rula programe pe 64 de biți, cu ambii asistenți: testat cu Windows XP pe un procesor doar pe 32 de biți. Sunt în fiecare versiune începând cu 2.1, la "Legacy systems"; vedeți [Versiuni opționale](#optional-builds-for-older-computers) mai jos.
 - **Seturile de backup rulează prin declanșatoare, iar laptopurile fac backup noaptea.** Fila **Când rulează** a unui set (înainte fila Programare) arată declanșatoarele lui, iar o programare orară este acum doar unul dintre trei tipuri:
   - **La ore stabilite**: programările de dinainte, mai multe pentru fiecare set, fiecare cu propria opțiune de a trezi calculatorul din repaus sau hibernare pentru rulările sale, de a aștepta serverul când nu poate fi accesat la ora stabilită și de a rula doar în anumite rețele.
   - **Când serverul poate fi accesat**: un laptop face backup imediat ce revine acasă sau pe VPN, cel mult o dată la N ore, opțional doar în anumite rețele sau tipuri de conexiune și nu pe conexiuni contorizate.
@@ -60,8 +60,16 @@ Adăugirile mari:
 
 - **Backup-urile criptate sunt comprimate**, așa cum le comprimă proxmox-backup-client, deci ocupă mai puțin spațiu pe datastore și se trimit mai repede. Fiecare server cu o cheie are un comutator **Comprimă backup-urile criptate**: oprit, backup-urile rămân citibile de versiunea 2.0 și de ISO-urile ei de restaurare. Fiecare backup înregistrează acum versiunea care l-a făcut, așa că o versiune mai veche care întâlnește o formă mai nouă spune de ce versiune are nevoie în loc să eșueze la jumătatea drumului. Compresia poate fi și oprită complet (nivelul Fără compresie), pentru date care nu se comprimă. Vedeți [Fila Criptare](docs/manual/GUI.md#encryption-tab).
 - **Excluderile funcționează ca `.pxarexclude` al clientului oficial.** Modelele sunt citite în ordine și decide ultimul care se potrivește. Un model care începe cu `!` aduce înapoi ce au lăsat afară cele dinaintea lui, așa că `*`, `!**/`, `!*.pst` face backup fiecărui folder și, în ele, doar fișierelor `.pst`. `**` trece prin oricâte foldere (`**/cache`), iar un model care se termină cu `/` se potrivește doar cu foldere. O listă fără `!` lasă afară exact ce lăsa și înainte. Vedeți [Excluderi](docs/manual/GUI.md#exclusions).
+- **Un backup de folder pe Linux parcurge ce parcurge clientul oficial.** Rămâne pe sistemul de fișiere al folderului salvat (`-all-file-systems` și `-include-dev` schimbă asta), nu intră niciodată în `/proc`, `/sys` și în celelalte sisteme de fișiere virtuale, urmează fișierele `.pxarexclude` și poate omite `lost+found` și fișierele marcate no dump. `-exclude-style official` citește modelele după regulile clientului oficial, iar `-dry-run` arată ce ar face un backup, fără server. Fila Excluderi a aplicației și editorul de seturi din fereastra text au fiecare dintre aceste opțiuni și o rulare de probă; seturile Linux salvate înainte de 2.1 continuă să facă backup tuturor sistemelor de fișiere. Vedeți [Ce parcurge un backup Linux](docs/manual/CLI.md#what-a-linux-backup-walks).
+- **Backup-urile păstrează ce păstrează clientul oficial, în ambele sensuri.** Pe Linux, macOS, FreeBSD, NetBSD, Solaris și illumos arhiva conține atribute extinse, ACL-uri, legături fizice, FIFO-uri, socket-uri și noduri de dispozitiv, iar pe Linux și capabilitățile fișierelor, atributele fișierelor și ID-urile de proiect de cotă, în aceleași înregistrări ca `proxmox-backup-client`, deci fiecare client restaurează cu ele backup-urile celuilalt. Legăturile simbolice și joncțiunile Windows sunt și ele salvate și restaurate. Vedeți [Permisiuni, atribute și date](docs/manual/CLI.md#permissions-attributes-and-dates).
+- **Toate opțiunile de restaurare în aplicație și în fereastra text.** Listele de control al accesului, atributele extinse, permisiunile, proprietarii și orele, fiecare separat, ce poate înlocui un fișier existent, bifarea fișierelor după model, restaurarea pe loc și o verificare, aceleași opțiuni ca `salvanza-cli restore`. O restaurare ca root pe Unix poate da fiecărui fișier un singur proprietar sau poate asocia numerele de utilizator și de grup cu altele (`-owner`, `-map-uid`, `-map-gid` și câmpurile Proprietari din aplicație și din fereastra text). Un backup Unix restaurat pe Windows își scrie proprietarii și modurile în `unix-permissions.salvanza.sh`. Vedeți [Alegeți unde și cum](docs/manual/GUI.md#94-choose-where-and-how).
+- **Gestionarea unui server din aplicație și din fereastra text.** Pagina **Gestionare** a aplicației și ecranul 0 al ferestrei text fac ce fac comenzile `snapshot`, `group`, `prune`, `garbage-collect`, `namespace` și `task` din linia de comandă: note și protecție, ștergerea instantaneelor și a grupurilor, curățare cu previzualizare, namespace-uri, utilizarea datastore-ului, colectarea gunoiului și sarcinile serverului. Vedeți [Gestionarea unui server](docs/manual/GUI.md#18-manage-a-server).
+- **Chei principale, backup-uri doar semnate și fraze de acces noi în aplicație și în fereastra text.** Creați o cheie principală ca o cheie de criptare pierdută să poată fi recuperată din orice instantaneu, stocați backup-uri necriptate dar semnate și dați unei chei o frază de acces nouă. Vedeți [Fila Criptare](docs/manual/GUI.md#encryption-tab).
+- **Descărcarea ISO-ului de restaurare bare-metal se potrivește cu aplicația.** **Instrumente > Descarcă ISO-ul de restaurare bare-metal** deschide pagina versiunii instalate, al cărei ISO restaurează tot ce scrie acea versiune.
 
-De asemenea: jurnalele rulărilor sunt păstrate într-un fișier pe săptămână în loc de un fișier pentru fiecare rulare, testul de conexiune spune ce poate face contul pe datastore, și aproximativ 28 de corecturi. Vedeți [CHANGELOG](CHANGELOG.md).
+De asemenea: fișierele versiunilor se numesc `<name>-<version>-<system>-<processor>` (de exemplu `Salvanza-2.1.0-windows-x64.msi`; CHANGELOG listează numele vechi și noi), jurnalele rulărilor sunt păstrate într-un fișier pe săptămână în loc de un fișier pentru fiecare rulare, testul de conexiune spune ce poate face contul pe datastore, o restaurare pune la loc permisiunile folderului pe care îl creează și le lasă neatinse pe cele ale folderelor deja existente, și aproximativ 28 de corecturi. Vedeți [CHANGELOG](CHANGELOG.md).
+
+<a id="-new-in-20"></a>
 
 ## 🆕 Noutăți în 2.0
 
@@ -109,15 +117,16 @@ Salvanza este noul nume al Proxmox Backup Client, iar actualizarea este automat�
 | **Fișiere recuperate din backup-urile de mașini** | Unitatea C: de 127 GB a unui laptop, cu 430.000 de fișiere, se listează în 4 până la 15 secunde. Nimic nu este montat sau descărcat în prealabil. |
 | **Restaurare bare-metal** | Porniți de pe ISO (stick USB, CD sau rețea), introduceți datele PBS, alegeți backup-ul: o mașină Windows de 32 GB era din nou la ecranul de autentificare la 8 minute după pornire. |
 | **Recuperare fișiere șterse** | După ștergerea a 39 GB dintr-un folder partajat cu 761.000 de fișiere, o căutare **Recuperare fișiere șterse** în backup-urile din ultimele 7 zile a găsit exact acele fișiere în aproximativ un minut și le-a pus la loc. |
-| **Fidelitatea restaurării** | Permisiuni NTFS, atribute, fluxuri de date alternative, atribute extinse, ore de creare și ore ale folderelor pe Windows; moduri, proprietari, ACL-uri, atribute extinse și legături simbolice pe Linux. |
+| **Fidelitatea restaurării** | Permisiuni NTFS, atribute, fluxuri de date alternative, atribute extinse, legături fizice, legături, EFS, fișiere rare (sparse) și comprimate, ore de creare, de acces și ale folderelor pe Windows; moduri, proprietari, ACL-uri, atribute extinse, capabilitățile fișierelor, legături fizice, fișiere speciale și legături simbolice pe Linux, macOS, BSD-uri și Solaris, în măsura în care le are fiecare sistem. |
 
 ## 📖 Manuale de utilizare
 
 | Manual | Conținut |
 |---|---|
-| **[Manualul interfeței grafice](docs/manual/GUI.md)** | Instalare, servere PBS, seturi de backup și programări, backup-uri incrementale, progres, restaurare, Recuperare fișiere șterse, Revenire, Rapoarte, jurnale, Preferințe, serviciul de fundal, depanare |
-| **[Manualul liniei de comandă](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd`: fiecare opțiune, fișiere de configurare, coduri de ieșire, programare |
-| **[Manualul de restaurare bare-metal](docs/manual/BMR.md)** | ISO-ul de restaurare, pas cu pas; backup-uri `vm` în Proxmox VE; fizic în virtual; hardware diferit |
+| **[Manualul interfeței grafice](docs/manual/GUI.md)** | Instalare, servere PBS și chei de criptare, seturi de backup și programări, backup-uri incrementale, progres, restaurare, Recuperare fișiere șterse, Revenire, gestionarea unui server, Rapoarte, jurnale, Preferințe, serviciul de fundal, depanare |
+| **[Manualul ferestrei în mod text](docs/manual/TUI.md)** | `salvanza-cli tui`: aplicația într-un terminal, pentru servere și sesiuni SSH: fiecare ecran și fiecare tastă |
+| **[Manualul liniei de comandă](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd`, `restore`, comenzile de listare și de gestionare și `key`: fiecare opțiune, fișiere de configurare, coduri de ieșire, programare |
+| **[Manualul de restaurare bare-metal](docs/manual/BMR.md)** | ISO-ul de restaurare, pas cu pas; discuri mai mici; backup-uri `vm` în Proxmox VE; fizic în virtual; hardware diferit; backup al unui calculator întreg din ISO; ISO-ul pe 32 de biți |
 | [Scenarii de restaurare](docs/RESTORE_GUIDE.md) | Ce restaurare să folosiți și când |
 | [Indexul manualelor](docs/manual/README.md) | O prezentare generală a manualelor |
 
@@ -139,9 +148,23 @@ Aceleași manuale sunt integrate în aplicație (**Ajutor**, F1), deci funcțion
 | macOS | Arhiva serviciului pentru macOS, `salvanza-service-<version>-macos-arm64.tar.gz` (Apple silicon) sau `-macos-x64.tar.gz` (Intel): serviciul de fundal și `salvanza-cli`, configurat din fereastra text (`sudo salvanza-cli tui`). Dezarhivați-o și rulați `sudo sh install.sh` ([cum](docs/manual/CLI.md#macos-the-background-service)) |
 | Doar linia de comandă | Arhivele `salvanza-cli` pentru fiecare platformă |
 | O mașină de restaurat | ISO-ul de restaurare bare-metal ([manualul de restaurare bare-metal](docs/manual/BMR.md#3-get-the-iso-and-make-the-boot-media)) sau construiți-l singur ([mai jos](#-bare-metal-restore-iso)) |
-| Windows 7, 8 sau 8.1, Windows pe 32 de biți sau un calculator doar pe 32 de biți | Versiunile opționale, în fiecare versiune începând cu 2.1, la "Legacy systems" ([cum le obțineți](README.md#optional-builds-for-older-computers), în engleză) |
+| Windows 7, 8 sau 8.1, Windows pe 32 de biți sau un calculator doar pe 32 de biți | Versiunile opționale ([mai jos](#optional-builds-for-older-computers)) |
 
 Când o versiune nu include un pachet Linux, construiți-l cu `make deb`, `make pkgfedora` sau `make pkgarch` ([BUILD.md](BUILD.md), [packaging/debian/README.md](packaging/debian/README.md)).
+
+<a id="optional-builds-for-older-computers"></a>
+
+### Versiuni opționale pentru calculatoare mai vechi
+
+Acestea sunt construite din același cod și se află în fiecare versiune începând cu 2.1, la "Legacy systems". Sunt oferite fără angajament și fără garanție, inclusiv pentru performanță: dacă una nu se poate construi, versiunea respectivă apare fără ea, iar notele ei spun acest lucru.
+
+| Aveți | Folosiți |
+|---|---|
+| Windows 7, 8 sau 8.1, sau Server 2008 R2 ori 2012 (64 de biți) | `Salvanza-<version>-windows7-x64.msi`, construit cu go-legacy-win7, o versiune comunitară a Go care readuce suportul pentru Windows 7 pe care Go oficial l-a eliminat. Poate primi corecturile de securitate ale Go mai târziu decât versiunea principală. Aplicația are nevoie de WebView2 Runtime 109 ([cum](docs/manual/GUI.md#windows-7-a-separate-build-best-effort)). Testat pe Windows 7 Professional SP1 |
+| Windows 7, 8, 8.1 sau 10 pe 32 de biți | `Salvanza-<version>-windows7-x86.msi`, aceeași versiune pentru Windows pe 32 de biți. Refuză să se instaleze pe Windows pe 64 de biți. Testat pe Windows 7 Ultimate SP1 și pe Windows 10 (32 de biți) |
+| Un calculator al cărui procesor nu poate rula programe pe 64 de biți (multe calculatoare cu Windows XP) | `Salvanza-BMR-<version>-x86.iso`, ISO-ul de recuperare construit pe ultima versiune pe 32 de biți a Clonezilla, cu asistentul de restaurare și Asistentul de backup complet al calculatorului ([ISO-ul pe 32 de biți](docs/manual/BMR.md#12-the-32-bit-iso-for-computers-without-64-bit-support)). Testat cu Windows XP |
+
+Descărcați-le de pe [pagina versiunilor](https://github.com/salvanza/salvanza_client/releases). Pentru o versiune de dezvoltare: în **Actions** de pe GitHub, o rulare manuală a **Build and Release** cu **Also build the Windows 7 installers** și **Also build the 32-bit restore ISO** bifate le oferă în **Artifacts** ale rulării. Sau construiți-le cu `make msi-win7`, `make msi-win7-x86` și `make clonezilla-x86` ([BUILD.md](BUILD.md)). Calculatoarele mai vechi care nu pornesc de pe un stick USB pot porni ISO-ul de pe un CD.
 
 Pachetele Linux instalează o singură intrare de meniu, **Salvanza for Proxmox Backup Server**, care pornește aplicația cu utilizatorul dvs. O instalare nouă activează serviciul de fundal (`salvanza.service`); o actualizare păstrează alegerea făcută. Pachetul `salvanza` înlocuiește pachetele anterioare `proxmoxbackupclient` și `pbsgo`. Pachetele au nevoie de polkit (pkexec), pe care aplicația îl folosește pentru a se conecta la serviciu.
 
@@ -198,7 +221,7 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 | Proprietate | Implicit | Semnificație |
 | --- | --- | --- |
 | `SERVICEAUTOSTART` | `1` | `0` = serviciul este instalat ca **Manual** și lăsat **oprit**: instalat, dar niciodată activat sau pornit automat |
-| `AUTOSTART` | `1` | `0` = aplicația nu pornește în zona de notificare la autentificarea fiecărui utilizator |
+| `AUTOSTART` | `0` | `1` = pornește aplicația în zona de notificare la autentificarea fiecărui utilizator (caseta **Pornește Salvanza for Proxmox Backup Server când se autentifică un utilizator** din programul de instalare). Dacă nu este dată, o actualizare păstrează alegerea versiunii instalate |
 | `DESKTOPSHORTCUTS` | `1` | `0` = fără scurtătură pe desktop (intrarea din meniul Start este adăugată întotdeauna) |
 | `CONFIGFILE` | | Calea completă a unui fișier salvat cu **Preferințe > Exportă setările...**: serverele PBS și seturile de backup din el sunt îmbinate înainte de pornirea serviciului. ID-urile de backup formate din numele computerului care a exportat sunt formate din numele fiecărui computer. Vedeți [installer/DEPLOYMENT.md](installer/DEPLOYMENT.md) |
 | `KEEP_CONFIG` | `1` | Doar la dezinstalare: `0` = șterge și directorul de stare `%ProgramData%\Salvanza` (o versiune cu marcă îl are pe al său, de exemplu `%ProgramData%\NimbusBackup`) |
@@ -212,7 +235,8 @@ Rulați cu drepturi ridicate (administrator); codul de ieșire `0` = succes, `30
 Funcționalitățile principale sunt enumerate în [Noutăți în 2.1](#-new-in-21) și [Noutăți în 2.0](#-new-in-20). În plus:
 - 19 limbi ale interfeței: franceză, engleză, italiană, germană, poloneză, spaniolă, bulgară, cehă, greacă, maghiară, letonă, lituaniană, neerlandeză, portugheză, română, slovacă, turcă, ucraineană și chineză
 - **Backup-uri unice** ale folderelor sau ale discurilor întregi și backup-uri de mașini stocate ca `host` sau ca backup `vm` Proxmox VE, cu opțiunea **Copie criminalistică**, care citește și spațiul liber
-- **Restaurare** cu căutare de fișiere (metacaractere, expresii regulate, căi complete), restaurare selectivă, ACL-uri NTFS/POSIX, fluxuri de date alternative, orele de creare Windows și o verificare opțională
+- **Restaurare** cu căutare de fișiere (metacaractere, expresii regulate, căi complete), restaurare selectivă și bifare după model, ACL-uri NTFS/POSIX, atribute extinse, permisiuni, proprietari (asociați și cu alte numere de utilizator și de grup, ca root pe Unix) și ore, fiecare separat, ce poate înlocui un fișier existent, fluxuri de date alternative, orele de creare Windows și o verificare opțională
+- **Gestionați** backup-urile de pe un server: note, protecție, ștergerea instantaneelor și a grupurilor, curățare cu previzualizare, namespace-uri, colectarea gunoiului și sarcinile serverului
 - **Pauză, Reia și Oprește** pentru un backup în curs, inclusiv din zona de notificare pe Windows și pentru rulările făcute de serviciul de fundal
 - Card de progres în timp real (estimarea finalizării, fișiere procesate, viteza de încărcare, date transferate, raport de compresie), **Rapoarte**, **Jurnal de mesaje** și **Vezi jurnalele complete**
 - Notificări prin e-mail, acțiuni înainte și după backup, clonarea seturilor de backup, exportul și importul setărilor
@@ -224,10 +248,70 @@ Funcționalitățile principale sunt enumerate în [Noutăți în 2.1](#-new-in-
 - `salvanza-cli backup-folder`: backup-uri de foldere (pxar) cu deduplicare și `-change-detection-mode legacy|data|metadata`
 - `salvanza-cli backup-disk`: backup-uri live ale discurilor întregi pentru mașini Windows (VSS) și Linux (elastio-snap/dattobd) (fidx, incrementale, spațiul liber omis dacă nu se folosește `-readfreespace`, `-type vm` pentru un backup Proxmox VE, `-skippartition <disk>:<number>` pentru a exclude o partiție)
 - `salvanza-cli attach-nbd`: server NBD pentru restaurarea backup-urilor de disc (Linux)
+- `salvanza-cli restore`, `list`, `snapshot`, `catalog dump`, `group`, `prune`, `garbage-collect`, `change-owner`, `namespace`, `status`, `task` și `key`: comenzile clientului oficial, cu numele și argumentele lui, plus `-owner`, `-map-uid` și `-map-gid` la restaurare
+- `salvanza-cli tui`: fereastra în mod text, aplicația într-un terminal ([mai jos](#text-mode-window-salvanza-cli-tui))
 - `salvanza-cli version` afișează versiunea, `salvanza-cli help` listează subcomenzile, iar `salvanza-cli <command> -help` listează opțiunile unei subcomenzi
 - Programul serviciului, `salvanza-svc` (`salvanza-svc.exe` pe Windows; pe Linux și aplicația, `salvanza-gui`): `-list-sets`, `-undelete` și `-rollback` pentru seturile de backup definite în interfața grafică
 
-Cele trei subcomenzi acceptă `-keyfile` și `-keyfile-passphrase` pentru instantanee criptate. Numele anterioare ale instrumentelor, `proxmoxbackup-directory`, `proxmoxbackup-machine` și `proxmoxbackup-nbd` (și `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), rulează în continuare aceleași subcomenzi cu aceleași opțiuni, deci scripturile existente funcționează mai departe. Referința completă: [manualul liniei de comandă](docs/manual/CLI.md).
+`backup-folder`, `backup-disk` și `attach-nbd` acceptă `-keyfile` și `-keyfile-passphrase` pentru instantanee criptate. Numele anterioare ale instrumentelor, `proxmoxbackup-directory`, `proxmoxbackup-machine` și `proxmoxbackup-nbd` (și `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), rulează în continuare aceleași subcomenzi cu aceleași opțiuni, deci scripturile existente funcționează mai departe. Referința completă: [manualul liniei de comandă](docs/manual/CLI.md).
+
+<a id="text-mode-window-salvanza-cli-tui"></a>
+
+### Fereastra în mod text: `salvanza-cli tui`
+
+Aplicația într-un terminal, pentru servere, sesiuni SSH și calculatoare fără desktop: rulați `salvanza-cli tui` (adăugați `-demo` pentru a explora cu date inventate și fără serviciu). Lucrează prin serviciul de fundal, ca aplicația, deci are nevoie de drepturi de administrator (root pe Linux).
+
+- **Seturi de backup** pentru foldere și pentru discuri întregi (un selector de discuri care poate omite partiții), backup-uri unice, plus rulare, pauză, oprire, activare și editare
+- **Restaurare**, și a backup-urilor criptate și a fișierelor din backup-uri de imagini de disc, cu căutarea unui fișier în toate instantaneele unui server (`/`) și cu toate opțiunile de restaurare (fiecare detaliu separat, ce poate înlocui ce există, bifare după model, pe loc, proprietari și verificare), **Recuperare fișiere șterse** și **Revenire** cu Anulare
+- **Servere** (testare, fixarea amprentei certificatului; testul spune ce poate face contul pe datastore) și **chei de criptare** (instrumente pentru chei: cheie principală, backup-uri doar semnate, frază de acces nouă), autentificări la partajări de rețea, preferințe, exportul și importul setărilor
+- **Gestionare** (ecranul 0): backup-urile de pe un server, cu note, protecție, ștergere, curățare, namespace-uri, colectarea gunoiului și sarcini
+- Istoric, jurnalul de mesaje, rapoarte și fișiere jurnal
+- Ctrl+Q, Ctrl+G și Ctrl+S funcționează peste tot, ca în nano, iar tastele săgeți se mută între ecrane. Se adaptează la terminale cu 8, 16, 256 și true color, inclusiv consola text din Linux
+
+Tipărirea unei chei pe hârtie rămâne în aplicație, iar punerea la loc a unei imagini întregi de disc pe un disc se face cu [restaurarea bare-metal](docs/manual/BMR.md). Fiecare ecran și fiecare tastă se află în [manualul ferestrei în mod text](docs/manual/TUI.md).
+
+<table>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-dashboard.png" width="280">](docs/screenshots/tui-dashboard.png)
+**Panou de control**: seturile de backup, backup-urile în curs și ultimele rulări
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-disk-picker.png" width="280">](docs/screenshots/tui-disk-picker.png)
+**Imagini de disc**: alegeți discurile și omiteți partiții
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-restore.png" width="280">](docs/screenshots/tui-restore.png)
+**Restaurare**: alegeți unde merg fișierele și ce detalii revin, sau căutați în toate instantaneele cu /
+
+</td>
+</tr>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-undelete.png" width="280">](docs/screenshots/tui-undelete.png)
+**Recuperare fișiere șterse**: fișiere aflate în backup-uri, dar dispărute de pe disc
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-rollback.png" width="280">](docs/screenshots/tui-rollback.png)
+**Revenire**: arată ce s-ar schimba, apoi așteaptă răspunsul dvs.
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-servers-encryption.png" width="280">](docs/screenshots/tui-servers-encryption.png)
+**Servere și chei de criptare**: generați, importați și inspectați o cheie
+
+</td>
+</tr>
+</table>
 
 ### 📸 Capturi de ecran
 
@@ -335,9 +419,11 @@ Backup-urile de foldere omit singure următoarele:
 
 Instantaneele pot fi criptate înainte de a părăsi mașina, folosind un fișier cheie Proxmox Backup Server (formatul pe care îl scrie `proxmox-backup-client key create`, deci cheile sunt interschimbabile cu clientul oficial). Fiecare bloc este criptat cu AES-256-GCM, iar manifestul este semnat. Serverul PBS nu vede niciodată cheia.
 
-**Interfața grafică:** deschideți **Preferințe > Informații despre cont**, editați un server și folosiți fila sa **Criptare**. Cu **Importă...** aduceți o cheie pe care o aveți deja (o copie a fișierului cheie sau o cheie pe hârtie citită cu camera, dintr-o scanare sau fotografie, ori tastată), iar cu **Generează...** creați una nouă. Fila afișează amprenta cheii. **Salvați o copie…** și **Tipăriți o cheie pe hârtie…** (cu cod QR) păstrează o copie departe de computer. Rapoartele arată dacă fiecare backup a fost criptat. **Fără fișierul cheie, un instantaneu nu poate fi restaurat: păstrați o copie într-un loc sigur, departe de această mașină.**
+**Interfața grafică:** deschideți **Preferințe > Informații despre cont**, editați un server și folosiți fila sa **Criptare**. Cu **Importă...** aduceți o cheie pe care o aveți deja (o copie a fișierului cheie sau o cheie pe hârtie citită cu camera, dintr-o scanare sau fotografie, ori tastată), iar cu **Generează...** creați una nouă. Fila afișează amprenta cheii. **Salvați o copie...** și **Tipăriți o cheie pe hârtie...** (cu cod QR) păstrează o copie departe de computer. Rapoartele arată dacă fiecare backup a fost criptat. **Fără fișierul cheie, un instantaneu nu poate fi restaurat: păstrați o copie într-un loc sigur, departe de această mașină.**
 
-**Chei protejate cu frază de acces (scrypt sau PBKDF2):** **Întreabă-mă** păstrează fraza de acces în memorie pe durata unei sesiuni a aplicației; **Ține minte pe acest calculator** o stochează ca pe tokenul PBS și este alegerea potrivită pentru programări și pentru serviciul de fundal.
+**Chei protejate cu frază de acces (scrypt sau PBKDF2):** **Întreabă-mă** păstrează fraza de acces în memorie pe durata unei sesiuni a aplicației; **Ține minte pe acest calculator** o stochează ca pe tokenul PBS și este alegerea potrivită pentru programări și pentru serviciul de fundal. **Schimbă fraza de acces...** dă unei astfel de chei o frază nouă, fără a schimba cheia.
+
+**Cheia principală și doar semnare:** cu o cheie publică principală, fiecare backup stochează și o copie a cheii de criptare blocată cu ea, astfel încât o cheie pierdută poate fi recuperată din orice instantaneu cu jumătatea privată a cheii principale (**Creează cheia principală...**, **Folosește un fișier cu cheia publică principală...** și **Recuperează o cheie pierdută cu cheia principală...** în fila Criptare, `salvanza-cli key` în linia de comandă). **Semnează doar backup-urile** stochează datele necriptate și semnează fiecare instantaneu cu cheia (`-crypt-mode sign-only`). Fereastra în mod text are același lucru în **Instrumente pentru chei**.
 
 **Linia de comandă:**
 ```shell
@@ -347,7 +433,7 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 
 **Restaurare bare-metal:** ISO-ul de restaurare cere cheia (niciuna, un fișier cheie pe un stick USB sau o cale tastată) și fraza de acces a unei chei protejate. Cheia nu este scrisă niciodată pe ISO.
 
-Restaurarea unui instantaneu criptat necesită același fișier cheie; nu există nicio cale de recuperare dacă acesta se pierde.
+Restaurarea unui instantaneu criptat necesită același fișier cheie; nu există nicio cale de recuperare dacă acesta se pierde, în afară de cazul în care backup-urile au primit o cheie principală.
 
 ## Backup-uri de foldere mai rapide: detectarea modificărilor
 
@@ -385,9 +471,9 @@ Verificat cu `proxmox-backup-client` 3.4.9 și PBS 4.2:
 Backup-urile dvs. nu sunt niciodată legate de acest client. Două elemente suplimentare însoțesc arhivele standard, iar clientul oficial restaurează fișierele normal și fără ele:
 
 - `.proxmox_backup_client_meta.json`, la rădăcina unui instantaneu de folder, înregistrează calea originală. Clientul oficial îl restaurează ca pe un fișier obișnuit.
-- `proxmox-client-acls.json.gz.blob`, salvat cu fiecare instantaneu de folder, înregistrează ce nu încape în arhivă pe Windows (permisiuni NTFS, atribute, ore de creare, fluxuri de date alternative și atribute extinse) și, pe Linux, atributele extinse și ACL-urile POSIX. Clientul oficial și interfața web PBS îl ignoră; restaurarea acestui client le pune la loc.
+- `proxmox-client-acls.json.gz.blob`, salvat cu fiecare instantaneu de folder, înregistrează ce nu încape în arhivă pe Windows (permisiuni NTFS, atribute, ore de creare, fluxuri de date alternative și atribute extinse), eticheta SELinux de pe Linux, ACL-urile, indicatorii și orele de naștere de pe macOS, precum și detaliile BSD-urilor și ale Solaris pe care arhiva nu le poate păstra. Clientul oficial și interfața web PBS îl ignoră; restaurarea acestui client le pune la loc.
 
-Pe Linux, clientul oficial păstrează ACL-urile POSIX, atributele extinse, capabilitățile fișierelor, atributele fișierelor, legăturile fizice și fișierele speciale în arhiva însăși. Începând cu versiunea 2.1, acest client le scrie și le citește în același mod, așa că trec de la un client la altul în ambele sensuri.
+Pe Linux, clientul oficial păstrează ACL-urile POSIX, atributele extinse, capabilitățile fișierelor, atributele fișierelor, ID-urile de proiect de cotă, legăturile fizice, FIFO-urile, socket-urile și nodurile de dispozitiv în arhiva însăși. Începând cu versiunea 2.1, acest client le scrie și le citește în același mod, așa că trec de la un client la altul în ambele sensuri (testat cu `proxmox-backup-client` 4.2.8). Atributele extinse și ACL-urile POSIX de pe macOS, FreeBSD, NetBSD, Solaris și illumos sunt și ele în arhivă. Vedeți [Sisteme acceptate](docs/COMPATIBILITY.md).
 
 ## Backup live al întregii mașini
 
@@ -409,9 +495,9 @@ Backup-ul mașinilor Windows folosește VSS. Linux nu are VSS, așa că backup-u
 
 Sunt necesare două lucruri, altfel un backup de mașină Linux refuză să ruleze:
 
-1. **Modulul de kernel trebuie să fie instalat și încărcat.** Instalați-l prin DKMS, ca să fie recompilat după fiecare actualizare de kernel, și configurați-l să se încarce la fiecare pornire. Secțiunea [Instantanee Linux: instalarea elastio-snap sau dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) din manualul interfeței grafice conține pași testați pentru Debian, Ubuntu, Mint și Fedora, plus Secure Boot și verificări. În noiembrie 2026, niciunul dintre cele două module nu se compilează pe kernelul 7 (Fedora 44 după actualizări).
+1. **Modulul de kernel trebuie să fie instalat și încărcat.** Instalați-l prin DKMS, ca să fie recompilat după fiecare actualizare de kernel, și configurați-l să se încarce la fiecare pornire. Secțiunea [Instantanee Linux: instalarea elastio-snap sau dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) din manualul interfeței grafice conține pași testați pentru Debian, Ubuntu, Mint și Fedora, plus Secure Boot și verificări. Pe kernelul 7 (Fedora 44 după actualizări), niciunul dintre cele două module nu se compilează așa cum este publicat; scriptul proiectului `packaging/linux/elastio-snap/install-elastio-snap.sh` construiește elastio-snap cu un patch care rezolvă problema. Niciunul dintre module nu poate face instantanee pentru **btrfs**, sistemul de fișiere implicit al Fedora: partițiile și folderele pe btrfs au nevoie de instantanee dezactivate (mai jos).
 
-2. **Backup-ul trebuie să ruleze ca root.** Interfața de control a modulului este accesibilă doar pentru root, iar instantaneul este refuzat unui utilizator obișnuit. Serviciul de fundal rulează ca root; fără el, folosiți **Repornește ca administrator** în aplicație sau rulați `salvanza-cli backup-disk` cu `sudo`. Un simplu backup de foldere nu are nevoie de root.
+2. **Backup-ul trebuie să ruleze ca root.** Interfața de control a modulului este accesibilă doar pentru root, iar instantaneul este refuzat unui utilizator obișnuit. Serviciul de fundal rulează ca root; fără el, folosiți **Repornește ca administrator** în aplicație sau rulați `salvanza-cli backup-disk` cu `sudo`. Un backup de foldere are nevoie de ambele doar când i se face și instantaneu (**Folosește VSS** bifat într-un set de backup; în linia de comandă, dacă nu se dă `-novss`). Un backup care nu poate face instantaneul spune de ce: nu este root, niciun modul încărcat sau un sistem de fișiere pe care modulele nu îl pot instantaneea.
 
 În interfața grafică, un set de backup de mașină Linux poate debifa **Folosește instantanee** și își poate citi discurile live, dar numai cu a doua casetă bifată („Rulează fără instantaneu: accept că backupul poate fi inconsecvent”). Fără ea, fiecare rulare se oprește și spune de ce. Partițiile care nu sunt montate sunt citite direct.
 
@@ -456,9 +542,18 @@ salvanza-cli backup-folder
   -backup-id string          Backup ID (default: the hostname)
   -backupdir string          Source directory, must not be a symlink; repeat for several
   -change-detection-mode     legacy (default), data or metadata
+  -exclude string            Leave out files and folders matching the pattern; repeat for several
+  -exclude-style string      default, or official to read -exclude as proxmox-backup-client does
+  -all-file-systems, -include-dev string
+                             Linux: also back up file systems mounted inside the folder
+  -skip-lost-and-found, -skip-nodump
+                             Leave out lost+found; Linux: leave out files marked no dump
+  -dry-run                   Say what would be backed up, without connecting
   -novss                     Do not snapshot the source (VSS on Windows, elastio-snap/dattobd on Linux)
   -keyfile string            PBS encryption key file
   -keyfile-passphrase string Passphrase for a protected key (asked for when omitted)
+  -crypt-mode string         encrypt (default with a key), sign-only or none
+  -master-pubkey-file string RSA master public key: also store the key in each snapshot, locked with it
   -no-mtime                  Record 1970-01-01 as every file and folder time (see below)
   -backupstream string       Back up standard input as <name>.didx instead of a directory
   -pxarout string            Also write the archive to a local file (debugging)
@@ -552,6 +647,9 @@ make pkgfedora    # .rpm (in Docker)
 make pkgarch      # Arch package (on Arch)
 make msi          # Windows MSIs on Linux (Docker + Wine + WiX), one per brand
 make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.iso
+make msi-win7     # optional: the Windows 7 MSIs (go-legacy-win7), <Brand>-<version>-windows7-x64.msi
+make msi-win7-x86 # optional: the 32-bit Windows MSIs, <Brand>-<version>-windows7-x86.msi
+make clonezilla-x86  # optional: the 32-bit ISO, dist/Salvanza-BMR-<version>-x86.iso
 ```
 
 Frontend-ul construit (`gui/frontend/dist`) este inclus în depozit, deci Node.js este necesar doar pentru a modifica frontend-ul (`npm install` și `npm run build` în `gui/frontend`, sau `wails dev` pentru reîncărcare la cald). Teste: `make test`.
@@ -571,9 +669,10 @@ Configurația veche cu un singur PBS este migrată automat la un server `default
 
 ### 💿 ISO de restaurare bare-metal
 
-ISO-ul de restaurare, Salvanza-BMR, este un ISO Clonezilla Live standard, modificat cu fișierul binar `pbsnbd` (codul lui `salvanza-cli attach-nbd`, construit separat din `nbd/cmd/pbsnbd`) plus două intrări de meniu. Pornește de pe CD, de pe un stick USB (scris cu `dd` sau de pe un stick Ventoy) și pe mașini UEFI sau BIOS:
+ISO-ul de restaurare, Salvanza-BMR, este un ISO Clonezilla Live standard, modificat cu fișierul binar `pbsnbd` (codul lui `salvanza-cli attach-nbd`, construit separat din `nbd/cmd/pbsnbd`), un `salvanza-cli` static și trei intrări de meniu. Pornește de pe CD, de pe un stick USB (scris cu `dd` sau de pe un stick Ventoy) și pe mașini UEFI sau BIOS:
 
 - **`ocs-pbs-bare-metal-restore`**: prima intrare, cea implicită, din meniul de pornire, **PBS Bare Metal Restore**. Sare peste întrebările Clonezilla despre limbă și tastatură și merge direct de la datele de autentificare PBS la o restaurare finalizată: mai întâi DHCP (o solicitare de IP static doar dacă acesta eșuează), o cheie de criptare de pe un stick USB dacă backup-ul este criptat și o detectare a discului țintă care nu oferă niciodată stick-ul de pe care a pornit. Restaurează la fel de bine backup-uri Windows și Linux (restaurarea se face la nivel de bloc), pe bare metal sau într-o VM goală.
+- **`ocs-pbs-full-computer-backup`**: a doua intrare din meniul de pornire, **PBS Full Computer Backup Wizard**. Face backup discurilor calculatorului cu `salvanza-cli backup-disk`, pentru calculatoare care nu pot rula clientul. Ambii asistenți folosesc în comun `pbs-server-details.sh`, care încarcă și salvează datele serverului pe un stick USB.
 - **`ocs-pbs-nbd`**: o intrare **pbs-nbd** în meniul de selecție a modului din Clonezilla. Cere datele de conectare PBS și instantaneul, îl atașează la `/dev/nbd0`, apoi predă controlul asistentului normal de restaurare a discurilor din Clonezilla, pe care îl conduceți manual.
 
 ```bash
@@ -584,7 +683,7 @@ ISO-ul de restaurare, Salvanza-BMR, este un ISO Clonezilla Live standard, modifi
   ./clonezilla-patch/ocs-pbs-nbd ./clonezilla-patch/ocs-pbs-bare-metal-restore
 ```
 
-`make clonezilla` descarcă ISO-ul standard, construiește `pbsnbd` și face același lucru, scriind `dist/Salvanza-BMR-<version>-x64.iso`. Toate detaliile (de ce o reconstruire completă a ISO-ului în loc de o înlocuire pe loc, cerințe, fluxul meniului, verificare) se află în **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**; utilizarea lui, în **[manualul de restaurare bare-metal](docs/manual/BMR.md)**.
+`make clonezilla` descarcă ISO-ul standard, construiește `pbsnbd` și face același lucru, scriind `dist/Salvanza-BMR-<version>-x64.iso`; `make clonezilla-x86` construiește ISO-ul opțional pe 32 de biți pe ultima versiune pe 32 de biți a Clonezilla. Toate detaliile (de ce o reconstruire completă a ISO-ului în loc de o înlocuire pe loc, cerințe, fluxul meniului, verificare) se află în **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**; utilizarea lui, în **[manualul de restaurare bare-metal](docs/manual/BMR.md)**.
 
 ### Construirea interfeței grafice pentru Windows
 
@@ -646,7 +745,7 @@ Dacă vreunul dintre contributori primește o plângere, vom încerca să luăm 
 
 ## 🤝 Contribuiți
 
-Contribuțiile sunt binevenite, mai ales:
+Contribuțiile sunt binevenite. Pull request-urile se deschid pe ramura `develop`: [CONTRIBUTING.md](CONTRIBUTING.md) spune cum și ce să verificați mai întâi. Ne-ar plăcea în special ajutor cu:
 
 1. Traduceri ale fișierelor README și ale manualelor de utilizare pentru versiunea 2.0
 2. Încărcarea asincronă / pe mai multe nuclee a blocurilor (compresia pe mai multe nuclee este deja implementată pentru backup-ul de mașină)
