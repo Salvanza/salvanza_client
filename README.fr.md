@@ -2,7 +2,7 @@
 
 [🇬🇧 English](README.md) · [🇫🇷 Français](README.fr.md) · [🇮🇹 Italiano](README.it.md) · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](README.es.md) · [🇷🇺 Русский](README.ru.md) · [🇨🇳 中文](README.zh.md) · [🇯🇵 日本語](README.ja.md) · [🇬🇷 Ελληνικά](README.el.md) · [🇷🇴 Română](README.ro.md) · [🇸🇪 Svenska](README.sv.md) · [🇸🇦 العربية](README.ar.md) · [🇮🇷 فارسی](README.fa.md)
 
-> ℹ️ Ce document est une traduction du [README anglais](README.md). En cas de différence, c'est la version anglaise qui est à jour.
+> ℹ️ Les README traduits sont réalisés à partir de ce README anglais ; en cas de différence, c'est la version anglaise qui est à jour.
 
 > 🌿 **Branches :** les versions publiées sont construites à partir de `master`. Le code le plus récent se trouve sur la branche [`develop`](https://github.com/salvanza/salvanza_client/tree/develop), et c'est là que vont les pull requests : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -20,25 +20,25 @@ Site du projet : **[salvanza.org](https://salvanza.org/)** · Code source, versi
 
 Il s'agit d'une **suite d'outils** :
 
-- **L'application Salvanza**, `salvanza-gui` (créée par RDEM Systems sous le nom de Nimbus Backup GUI, remaniée et étendue par mjb-is) : l'application pour Windows et Linux. Des ensembles de sauvegarde qui s'exécutent sur des déclencheurs (heures fixes, événements de l'ordinateur, serveur de nouveau joignable), des sauvegardes de dossiers et de disques entiers avec des instantanés cohérents (VSS sous Windows, elastio-snap/dattobd sous Linux), la restauration de fichiers depuis les sauvegardes de dossiers et de machines, Récupération et Retour arrière, plusieurs serveurs PBS, le chiffrement côté client, et un service d'arrière-plan, `salvanza-svc`, pour que les ensembles de sauvegarde s'exécutent sans session ouverte.
+- **L'application Salvanza**, `salvanza-gui` (créée par RDEM Systems sous le nom de Nimbus Backup GUI, remaniée et étendue par mjb-is) : l'application pour Windows et Linux. Des ensembles de sauvegarde qui s'exécutent sur des déclencheurs (heures fixes, événements de l'ordinateur, serveur de nouveau joignable), des sauvegardes de dossiers et de disques entiers avec des instantanés cohérents (VSS sous Windows, elastio-snap/dattobd sous Linux), la restauration de fichiers depuis les sauvegardes de dossiers et de machines avec toutes les options de restauration, Récupération et Retour arrière, plusieurs serveurs PBS et la gestion des sauvegardes qu'ils contiennent, le chiffrement côté client avec des clés maîtresses, et un service d'arrière-plan, `salvanza-svc`, pour que les ensembles de sauvegarde s'exécutent sans session ouverte.
 - **`salvanza-cli`**, un seul outil en ligne de commande, avec une sous-commande pour chaque tâche :
   - **`salvanza-cli backup-folder`** : sauvegardes de dossiers (pxar) avec déduplication et détection des changements.
   - **`salvanza-cli backup-disk`** : sauvegardes à chaud de disques entiers (fidx) de machines Windows et Linux. L'image est amorçable après restauration.
   - **`salvanza-cli attach-nbd`** : attache une sauvegarde de disque comme périphérique bloc NBD (Linux).
-- **Une ISO de restauration bare-metal** (Salvanza-BMR) basée sur Clonezilla Live, avec une restauration guidée de la mise sous tension jusqu'au redémarrage.
+  - **`salvanza-cli restore`** et les commandes du client officiel pour lister, gérer les instantanés, les groupes, l'élagage, les espaces de noms, les tâches et les clés, afin que les serveurs et les ordinateurs sans l'application puissent restaurer et gérer les sauvegardes en ligne de commande.
+- **Une ISO de restauration bare-metal** (Salvanza-BMR) basée sur Clonezilla Live, avec une restauration guidée de la mise sous tension jusqu'au redémarrage, et un assistant qui sauvegarde un ordinateur entier qui ne peut pas exécuter le client.
 - **Restauration sur un disque plus petit** quand les données tiennent : l'ISO de restauration réduit une partition au passage, garde les identifiants du disque et des partitions, et n'écrit jamais dans la sauvegarde ([comment](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)).
 
 > Mots-clés : salvanza · client proxmox backup server windows · client PBS · sauvegarde VSS Windows · sauvegardes externalisées immuables · physique vers virtuel (P2V) · restauration bare-metal · interface Proxmox Backup Server.
 
-<a id="-new-in-20"></a>
 ## 💡 Pourquoi utiliser ce client
 
 Le `proxmox-backup-client` officiel est un outil en ligne de commande pour Linux. Ce client fonctionne avec le même serveur et les mêmes formats de sauvegarde, et ajoute :
 
 - **Windows.** Il n'existe pas de client officiel pour Windows. Ici, il y a des outils en ligne de commande et une application, des sauvegardes de dossiers via des instantanés VSS et des sauvegardes à chaud de disques entiers.
 - **Une application pour Windows et Linux** : des ensembles de sauvegarde qui s'exécutent à heures fixes, quand l'ordinateur démarre, sort de veille, qu'une session s'ouvre ou qu'il reste inactif, ou quand leur serveur est joignable, exécutés par un service d'arrière-plan sans que personne n'ait à ouvrir de session, la restauration avec recherche, Récupération et Retour arrière, les rapports et l'e-mail.
-- **Des machines entières** : des images de disque amorçables, des fichiers isolés récupérés depuis ces images, et un ISO de restauration bare-metal guidée, sur le même ordinateur, sur un nouveau matériel ou dans une machine virtuelle Proxmox VE.
-- **Les détails des fichiers Windows conservés** : permissions NTFS, attributs, flux de données alternatifs, attributs étendus et dates de création sont enregistrés avec chaque sauvegarde de dossier, et la restauration de ce client les remet en place.
+- **Des machines entières** : des images de disque amorçables, des fichiers isolés récupérés depuis ces images, et une ISO de restauration bare-metal guidée, sur le même ordinateur, sur un nouveau matériel ou dans une machine virtuelle Proxmox VE.
+- **Les détails des fichiers Windows conservés** : les permissions NTFS, les attributs, les flux de données alternatifs de toute taille, les attributs étendus, les dates de création et d'accès, les liens physiques, les dates à 100 ns, les noms courts, les identifiants d'objet, les étiquettes d'intégrité et les liens sont enregistrés avec chaque sauvegarde de dossier, les fichiers que le compte n'a pas la permission de lire sont sauvegardés aussi lorsque l'exécution se fait en administrateur, les fichiers EFS restent chiffrés, et la restauration de ce client remet tout cela en place.
 - **Aucune dépendance** : ce que ce client sauvegarde se restaure avec le client officiel, et ce que le client officiel sauvegarde se restaure avec celui-ci (voir ci-dessous).
 
 <a id="-new-in-21"></a>
@@ -46,10 +46,10 @@ Le `proxmox-backup-client` officiel est un outil en ligne de commande pour Linux
 
 Les grands ajouts :
 
-- **Une fenêtre en mode texte : `salvanza-cli tui`.** L'application dans un terminal, pour les serveurs, les sessions SSH et les ordinateurs sans bureau, console texte de Linux comprise. Les ensembles de sauvegarde de dossiers et de disques entiers (lancer, mettre en pause, arrêter, modifier, ajouter), la restauration (sauvegardes chiffrées comprises), Récupération et Retour arrière, les serveurs PBS et les clés de chiffrement, les partages réseau, les préférences, l'historique, le journal des messages et les fichiers journaux. Voir le [manuel de la fenêtre en mode texte](docs/manual/TUI.md).
+- **Une fenêtre en mode texte : `salvanza-cli tui`.** L'application dans un terminal, pour les serveurs, les sessions SSH et les ordinateurs sans bureau, console texte de Linux comprise. Les ensembles de sauvegarde de dossiers et de disques entiers (lancer, mettre en pause, arrêter, modifier, ajouter), la restauration avec une recherche dans tous les instantanés et toutes les options de restauration (sauvegardes chiffrées et fichiers à l'intérieur des images disque comprises), Récupération et Retour arrière, les serveurs PBS, les clés de chiffrement et les clés maîtresses, la gestion des sauvegardes sur un serveur, les partages réseau, les préférences, l'historique, le journal des messages et les fichiers journaux. Voir le [manuel de la fenêtre en mode texte](docs/manual/TUI.md).
 - **Restauration bare-metal sur un disque plus petit.** Une sauvegarde de machine demandait un disque au moins aussi grand que celui sauvegardé. L'ISO de restauration vérifie maintenant si les données tiennent, montre le plan, réduit une partition au passage, garde les identifiants du disque et des partitions, et n'écrit jamais dans la sauvegarde. Windows et Linux, MBR et GPT, UEFI et BIOS. L'assistant de restauration est aussi plus clair, et chaque version a sa propre ISO. Voir [Restaurer sur un disque plus petit](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk).
 - **Sauvegarder un ordinateur entier depuis l'ISO de récupération.** Pour un ordinateur qui ne peut pas exécuter Salvanza (Windows XP, un vieux Linux) ou qui ne démarre plus : la deuxième entrée du menu de l'ISO sauvegarde ses disques comme une sauvegarde de machine ordinaire, que l'assistant de restauration liste. Les deux assistants peuvent garder les informations du serveur sur une clé USB, protégées par un mot de passe. Voir [Sauvegarder un ordinateur entier depuis l'ISO](docs/manual/BMR.md#10-backing-up-a-whole-computer-from-the-iso).
-- **Des builds optionnels pour les ordinateurs plus anciens.** Des installateurs séparés pour Windows 7, 8 et 8.1 (`windows7-x64`) et pour Windows 7 à 10 en 32 bits (`windows7-x86`), construits à partir du même code avec go-legacy-win7, une version communautaire de Go qui remet la prise en charge de Windows 7 ; au mieux, sans garantie. Et une ISO de récupération 32 bits (`Salvanza-BMR-<version>-x86.iso`) pour les ordinateurs dont le processeur ne peut pas exécuter de programmes 64 bits, avec les deux assistants : testée avec Windows XP sur un processeur uniquement 32 bits. Ils sont dans chaque version à partir de la 2.1, sous « Legacy systems », au mieux ; voir [Optional builds for older computers](README.md#optional-builds-for-older-computers) (en anglais).
+- **Des builds optionnels pour les ordinateurs plus anciens.** Des installateurs séparés pour Windows 7, 8 et 8.1 (`windows7-x64`) et pour Windows 7 à 10 en 32 bits (`windows7-x86`), construits à partir du même code avec go-legacy-win7, une version communautaire de Go qui remet la prise en charge de Windows 7 ; au mieux, sans garantie. Et une ISO de récupération 32 bits (`Salvanza-BMR-<version>-x86.iso`) pour les ordinateurs dont le processeur ne peut pas exécuter de programmes 64 bits, avec les deux assistants : testée avec Windows XP sur un processeur uniquement 32 bits. Ils sont dans chaque version à partir de la 2.1, sous « Legacy systems » ; voir [Builds optionnels](#optional-builds-for-older-computers) ci-dessous.
 - **Les ensembles de sauvegarde s'exécutent sur des déclencheurs, et les portables se sauvegardent la nuit.** L'onglet **Quand l'exécuter** d'un ensemble (auparavant l'onglet Planification) liste ses déclencheurs, et une planification horaire n'est plus qu'un type parmi trois :
   - **À heures fixes** : les planifications comme avant, plusieurs par ensemble, chacune avec son propre choix de sortir l'ordinateur de veille ou de veille prolongée pour ses exécutions, d'attendre le serveur s'il n'est pas joignable à l'heure prévue, et de ne s'exécuter que sur certains réseaux.
   - **Quand le serveur est joignable** : un portable se sauvegarde dès qu'il est de retour à la maison ou sur le VPN, au plus toutes les N heures, éventuellement seulement sur certains réseaux ou types de connexion, et pas sur les connexions limitées.
@@ -59,9 +59,16 @@ Les grands ajouts :
 
 - **Les sauvegardes chiffrées sont compressées**, comme proxmox-backup-client les compresse, elles prennent donc moins de place sur le datastore et moins de temps à envoyer. Chaque serveur qui a une clé a un interrupteur **Compresser les sauvegardes chiffrées** : désactivé, les sauvegardes restent lisibles par la version 2.0 et ses ISO de restauration. Chaque sauvegarde enregistre maintenant la version qui l'a faite, donc une version plus ancienne qui rencontre une forme plus récente indique la version nécessaire au lieu d'échouer en cours de route. La compression peut aussi être désactivée entièrement (le niveau Aucune), pour les données qui ne se compressent pas. Voir [Onglet Chiffrement](docs/manual/GUI.md#encryption-tab).
 - **Les exclusions fonctionnent comme le `.pxarexclude` du client officiel.** Les motifs sont lus dans l'ordre et le dernier qui correspond décide. Un motif qui commence par `!` reprend ce que les précédents avaient exclu, donc `*`, `!**/`, `!*.pst` sauvegarde tous les dossiers et seulement les fichiers `.pst` qu'ils contiennent. `**` traverse n'importe quel nombre de dossiers (`**/cache`), et un motif qui se termine par `/` ne correspond qu'aux dossiers. Une liste sans `!` exclut exactement ce qu'elle excluait avant. Voir [Exclusions](docs/manual/GUI.md#exclusions).
+- **Une sauvegarde de dossier Linux parcourt ce que parcourt le client officiel.** Elle reste sur le système de fichiers du dossier sauvegardé (`-all-file-systems` et `-include-dev` changent cela), n'entre jamais dans `/proc`, `/sys` et les autres systèmes de fichiers virtuels, suit les fichiers `.pxarexclude`, et peut exclure `lost+found` et les fichiers marqués « no dump ». `-exclude-style official` lit les motifs selon les règles du client officiel, et `-dry-run` montre ce que ferait une sauvegarde sans serveur. L'onglet Exclusions de l'application et l'éditeur d'ensemble de la fenêtre texte proposent chacun de ces choix et un essai à blanc ; les ensembles Linux enregistrés avant la 2.1 continuent de sauvegarder tous les systèmes de fichiers. Voir [Ce que parcourt une sauvegarde Linux](docs/manual/CLI.md#what-a-linux-backup-walks).
+- **Les sauvegardes conservent ce que conserve le client officiel, dans les deux sens.** Sous Linux, macOS, FreeBSD, NetBSD, Solaris et illumos, l'archive contient les attributs étendus, les ACL, les liens physiques, les FIFO, les sockets et les fichiers de périphérique, et sous Linux aussi les capacités de fichier, les attributs de fichier et les identifiants de projet de quota, dans les mêmes enregistrements que `proxmox-backup-client` : chaque client restaure donc les sauvegardes de l'autre avec ces éléments. Les liens symboliques et les jonctions Windows sont aussi sauvegardés et restaurés. Voir [Permissions, attributs et dates](docs/manual/CLI.md#permissions-attributes-and-dates).
+- **Toutes les options de restauration dans l'application et la fenêtre texte.** Les listes de contrôle d'accès, les attributs étendus, les permissions, les propriétaires et les dates, chacun séparément, ce qui peut remplacer un fichier existant, la sélection de fichiers par motif, la restauration sur place et une passe de vérification : les mêmes choix que `salvanza-cli restore`. Une restauration en root sous Unix peut attribuer un seul propriétaire à tous les fichiers, ou faire correspondre les numéros d'utilisateur et de groupe à d'autres (`-owner`, `-map-uid`, `-map-gid`, et les champs Propriétaires de l'application et de la fenêtre texte). Une sauvegarde Unix restaurée sous Windows écrit ses propriétaires et ses modes dans `unix-permissions.salvanza.sh`. Voir [Choisir où et comment](docs/manual/GUI.md#94-choose-where-and-how).
+- **Gérer un serveur depuis l'application et la fenêtre texte.** La page **Gérer** de l'application et l'écran 0 de la fenêtre texte font ce que font les commandes `snapshot`, `group`, `prune`, `garbage-collect`, `namespace` et `task` de la ligne de commande : notes et protection, suppression d'instantanés et de groupes, élagage avec aperçu, espaces de noms, utilisation du datastore, ramasse-miettes et tâches du serveur. Voir [Gérer un serveur](docs/manual/GUI.md#18-manage-a-server).
+- **Clés maîtresses, sauvegardes signées seulement et nouvelles phrases secrètes dans l'application et la fenêtre texte.** Créez une clé maîtresse pour qu'une clé de chiffrement perdue puisse être récupérée depuis n'importe quel instantané, stockez des sauvegardes non chiffrées mais signées, et donnez une nouvelle phrase secrète à une clé. Voir [Onglet Chiffrement](docs/manual/GUI.md#encryption-tab).
+- **Le téléchargement de l'ISO de restauration bare-metal correspond à l'application.** **Outils > Télécharger l'ISO de restauration bare-metal** ouvre la page de la version installée, dont l'ISO restaure tout ce que cette version écrit.
 
-Aussi : les journaux d'exécution sont gardés dans un fichier par semaine au lieu d'un fichier par exécution, le test de connexion indique ce que le compte peut faire sur le datastore, et environ 28 corrections. Voir le [CHANGELOG](CHANGELOG.md).
+Aussi : les fichiers de la version sont nommés `<name>-<version>-<system>-<processor>` (par exemple `Salvanza-2.1.0-windows-x64.msi` ; le CHANGELOG liste les anciens et les nouveaux noms), les journaux d'exécution sont gardés dans un fichier par semaine au lieu d'un fichier par exécution, le test de connexion indique ce que le compte peut faire sur le datastore, une restauration remet les permissions du dossier qu'elle crée et laisse intactes celles des dossiers déjà présents, et environ 28 corrections. Voir le [CHANGELOG](CHANGELOG.md).
 
+<a id="-new-in-20"></a>
 ## 🆕 Nouveautés de la 2.0
 
 La version 2.0 intègre au projet un important travail sur l'interface graphique, le service d'arrière-plan et le moteur de sauvegarde (voir le [CHANGELOG](CHANGELOG.md)). Par rapport à la 1.2 :
@@ -108,15 +115,16 @@ Salvanza est le nouveau nom de Proxmox Backup Client, et la mise à niveau est a
 | **Des fichiers récupérés depuis les sauvegardes machine** | Le lecteur C: de 127 Go d'un ordinateur portable, avec 430 000 fichiers, s'affiche en 4 à 15 secondes. Rien n'est monté ni téléchargé au préalable. |
 | **Restauration bare-metal** | Démarrez l'ISO (clé USB, CD ou réseau), saisissez les informations PBS, choisissez la sauvegarde : une machine Windows de 32 Go était revenue à son écran de connexion 8 minutes après la mise sous tension. |
 | **Récupération** | Après la suppression de 39 Go sur un partage de 761 000 fichiers, une recherche Récupération sur les 7 derniers jours de sauvegardes a retrouvé exactement ces fichiers en une minute environ, et les a remis en place. |
-| **Fidélité de la restauration** | Permissions NTFS, attributs, flux de données alternatifs, attributs étendus, dates de création et dates des dossiers sous Windows ; modes, propriétaires, ACL, attributs étendus et liens symboliques sous Linux. |
+| **Fidélité de la restauration** | Permissions NTFS, attributs, flux de données alternatifs, attributs étendus, liens physiques, liens, EFS, fichiers fragmentés (sparse) et compressés, dates de création, d'accès et des dossiers sous Windows ; modes, propriétaires, ACL, attributs étendus, capacités de fichier, liens physiques, fichiers spéciaux et liens symboliques sous Linux, macOS, les BSD et Solaris, dans la mesure où chaque système les a. |
 
 ## 📖 Manuels d'utilisation
 
 | Manuel | Contenu |
 |---|---|
-| **[Manuel de l'interface graphique](docs/manual/GUI.md)** | Installation, serveurs PBS, ensembles de sauvegarde et planifications, sauvegardes incrémentielles, progression, restauration, Récupération, Retour arrière, Rapports, journaux, Préférences, le service d'arrière-plan, dépannage |
-| **[Manuel de la ligne de commande](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd` : toutes les options, fichiers de configuration, codes de sortie, planification |
-| **[Manuel de restauration bare-metal](docs/manual/BMR.md)** | L'ISO de restauration, étape par étape ; sauvegardes `vm` sur Proxmox VE ; physique vers virtuel ; matériel différent |
+| **[Manuel de l'interface graphique](docs/manual/GUI.md)** | Installation, serveurs PBS et clés de chiffrement, ensembles de sauvegarde et planifications, sauvegardes incrémentielles, progression, restauration, Récupération, Retour arrière, gestion d'un serveur, Rapports, journaux, Préférences, le service d'arrière-plan, dépannage |
+| **[Manuel de la fenêtre en mode texte](docs/manual/TUI.md)** | `salvanza-cli tui` : l'application dans un terminal, pour les serveurs et les sessions SSH : chaque écran et chaque touche |
+| **[Manuel de la ligne de commande](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd`, `restore`, les commandes de liste et de gestion et `key` : toutes les options, fichiers de configuration, codes de sortie, planification |
+| **[Manuel de restauration bare-metal](docs/manual/BMR.md)** | L'ISO de restauration, étape par étape ; disques plus petits ; sauvegardes `vm` sur Proxmox VE ; physique vers virtuel ; matériel différent ; sauvegarder un ordinateur entier depuis l'ISO ; l'ISO 32 bits |
 | [Scénarios de restauration](docs/RESTORE_GUIDE.md) | Quelle restauration utiliser, et quand |
 | [Index des manuels](docs/manual/README.md) | Une vue d'ensemble des manuels |
 
@@ -137,9 +145,22 @@ Les mêmes manuels sont intégrés à l'application (**Aide**, F1) : ils fonctio
 | macOS | L'archive du service pour macOS, `salvanza-service-<version>-macos-arm64.tar.gz` (Apple silicon) ou `-macos-x64.tar.gz` (Intel) : le service d'arrière-plan et `salvanza-cli`, configurés avec la fenêtre texte (`sudo salvanza-cli tui`). Décompressez-la et lancez `sudo sh install.sh` ([comment](docs/manual/CLI.md#macos-the-background-service)) |
 | La ligne de commande uniquement | Les archives `salvanza-cli` par plateforme |
 | Une machine à restaurer | L'ISO de restauration bare-metal ([manuel de restauration bare-metal](docs/manual/BMR.md#3-get-the-iso-and-make-the-boot-media)), ou construisez-la vous-même ([ci-dessous](#-bare-metal-restore-iso)) |
-| Windows 7, 8 ou 8.1, Windows 32 bits, ou un ordinateur uniquement 32 bits | Les builds optionnels, dans chaque version à partir de la 2.1, sous « Legacy systems » ([comment les obtenir](README.md#optional-builds-for-older-computers), en anglais) |
+| Windows 7, 8 ou 8.1, Windows 32 bits, ou un ordinateur uniquement 32 bits | Les builds optionnels ([ci-dessous](#optional-builds-for-older-computers)) |
 
 Lorsqu'une version ne contient pas de paquet Linux, construisez-le avec `make deb`, `make pkgfedora` ou `make pkgarch` ([BUILD.md](BUILD.md), [packaging/debian/README.md](packaging/debian/README.md)).
+
+<a id="optional-builds-for-older-computers"></a>
+### Builds optionnels pour les ordinateurs plus anciens
+
+Ils sont construits à partir du même code et figurent dans chaque version à partir de la 2.1, sous « Legacy systems ». Ils sont fournis au mieux, sans garantie, y compris sur les performances : si l'un d'eux ne se construit pas, cette version sort sans lui et ses notes le disent.
+
+| Vous avez | Utilisez |
+|---|---|
+| Windows 7, 8 ou 8.1, ou Server 2008 R2 ou 2012 (64 bits) | `Salvanza-<version>-windows7-x64.msi`, construit avec go-legacy-win7, une version communautaire de Go qui remet la prise en charge de Windows 7 que le Go officiel a retirée. Il peut recevoir les correctifs de sécurité de Go plus tard que le build principal. L'application nécessite WebView2 Runtime 109 ([comment](docs/manual/GUI.md#windows-7-a-separate-build-best-effort)). Testé sur Windows 7 Professional SP1 |
+| Windows 7, 8, 8.1 ou 10 en 32 bits | `Salvanza-<version>-windows7-x86.msi`, le même build pour Windows 32 bits. Il refuse de s'installer sur Windows 64 bits. Testé sur Windows 7 Ultimate SP1 et Windows 10 (32 bits) |
+| Un ordinateur dont le processeur ne peut pas exécuter de programmes 64 bits (beaucoup d'ordinateurs sous Windows XP) | `Salvanza-BMR-<version>-x86.iso`, l'ISO de récupération construite sur la dernière version 32 bits de Clonezilla, avec l'assistant de restauration et l'assistant de sauvegarde d'ordinateur entier ([l'ISO 32 bits](docs/manual/BMR.md#12-the-32-bit-iso-for-computers-without-64-bit-support)). Testé avec Windows XP |
+
+Téléchargez-les depuis la [page des versions](https://github.com/salvanza/salvanza_client/releases). Pour un build de développement : dans **Actions** sur GitHub, une exécution manuelle de **Build and Release** avec **Also build the Windows 7 installers** et **Also build the 32-bit restore ISO** cochés les fournit dans les **Artifacts** de l'exécution. Ou construisez-les avec `make msi-win7`, `make msi-win7-x86` et `make clonezilla-x86` ([BUILD.md](BUILD.md)). Les ordinateurs plus anciens qui ne démarrent pas depuis une clé USB peuvent démarrer l'ISO depuis un CD.
 
 Les paquets Linux installent une seule entrée de menu, **Salvanza for Proxmox Backup Server**, qui lance l'application sous votre compte. Une nouvelle installation active le service d'arrière-plan (`salvanza.service`) ; une mise à jour conserve le choix que vous avez fait. Le paquet `salvanza` remplace les anciens paquets `proxmoxbackupclient` et `pbsgo`. Les paquets nécessitent polkit (pkexec), que l'application utilise pour se connecter au service.
 
@@ -196,7 +217,7 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 | Propriété | Défaut | Signification |
 | --- | --- | --- |
 | `SERVICEAUTOSTART` | `1` | `0` = service installé en démarrage **Manuel** et laissé **arrêté** : installé, mais jamais activé ni démarré automatiquement |
-| `AUTOSTART` | `1` | `0` = ne pas lancer l'application dans la zone de notification à l'ouverture de session de chaque utilisateur |
+| `AUTOSTART` | `0` | `1` = lancer l'application dans la zone de notification à l'ouverture de session de chaque utilisateur (la case **Démarrer Salvanza for Proxmox Backup Server à l'ouverture de session d'un utilisateur** de l'installeur). Si elle n'est pas indiquée, une mise à jour conserve le choix de la version installée |
 | `DESKTOPSHORTCUTS` | `1` | `0` = pas de raccourci sur le bureau (l'entrée du menu Démarrer est toujours ajoutée) |
 | `CONFIGFILE` | | Chemin complet d'un fichier enregistré avec **Préférences > Exporter les paramètres...** : ses serveurs PBS et ses ensembles de sauvegarde sont fusionnés avant le démarrage du service. Les ID de sauvegarde formés à partir du nom de l'ordinateur d'origine sont formés à partir du nom de chaque ordinateur. Voir [installer/DEPLOYMENT.md](installer/DEPLOYMENT.md) |
 | `KEEP_CONFIG` | `1` | Désinstallation uniquement : `0` = supprimer aussi le dossier d'état `%ProgramData%\Salvanza` (celui d'une version de marque, par exemple `%ProgramData%\NimbusBackup`) |
@@ -210,7 +231,8 @@ Exécutez en tant qu'administrateur ; code de sortie `0` = succès, `3010` = suc
 Les principales fonctionnalités sont listées dans [Nouveautés de la 2.1](#-new-in-21) et [Nouveautés de la 2.0](#-new-in-20). En outre :
 - 19 langues d'interface : français, anglais, italien, allemand, polonais, espagnol, bulgare, tchèque, grec, hongrois, letton, lituanien, néerlandais, portugais, roumain, slovaque, turc, ukrainien et chinois
 - **Sauvegardes ponctuelles** de dossiers ou de disques entiers, et sauvegardes machine stockées en tant que `host` ou en tant que sauvegarde `vm` de Proxmox VE, avec une option de **copie forensique** qui lit aussi l'espace libre
-- **Restauration** avec recherche de fichiers (caractères génériques, expressions régulières, chemins complets), restauration sélective, ACL NTFS/POSIX, flux de données alternatifs, dates de création Windows et une passe de vérification facultative
+- **Restauration** avec recherche de fichiers (caractères génériques, expressions régulières, chemins complets), restauration sélective et sélection par motif, ACL NTFS/POSIX, attributs étendus, permissions, propriétaires (aussi mis en correspondance avec d'autres numéros d'utilisateur et de groupe, en root sous Unix) et dates, chacun séparément, ce qui peut remplacer un fichier existant, flux de données alternatifs, dates de création Windows et une passe de vérification facultative
+- **Gérer** les sauvegardes d'un serveur : notes, protection, suppression d'instantanés et de groupes, élagage avec aperçu, espaces de noms, ramasse-miettes et tâches du serveur
 - **Pause, Reprendre et Arrêter** pour une sauvegarde en cours, y compris depuis la zone de notification sous Windows et pour les exécutions du service d'arrière-plan
 - Carte de progression en direct (fin estimée, fichiers traités, vitesse d'envoi, données transférées, taux de compression), **Rapports**, un **Journal des messages** et **Voir les journaux complets**
 - Notifications par e-mail, actions avant et après la sauvegarde, clonage d'ensembles de sauvegarde, export et import des paramètres
@@ -222,10 +244,69 @@ Les principales fonctionnalités sont listées dans [Nouveautés de la 2.1](#-ne
 - `salvanza-cli backup-folder` : sauvegardes de dossiers (pxar) avec déduplication et `-change-detection-mode legacy|data|metadata`
 - `salvanza-cli backup-disk` : sauvegardes à chaud de disques entiers de machines Windows (VSS) et Linux (elastio-snap/dattobd) (fidx, incrémentielles, espace libre ignoré sauf avec `-readfreespace`, `-type vm` pour une sauvegarde Proxmox VE, `-skippartition <disk>:<number>` pour exclure une partition)
 - `salvanza-cli attach-nbd` : serveur NBD pour restaurer des sauvegardes de disques (Linux)
+- `salvanza-cli restore`, `list`, `snapshot`, `catalog dump`, `group`, `prune`, `garbage-collect`, `change-owner`, `namespace`, `status`, `task` et `key` : les commandes du client officiel, avec ses noms et ses arguments, plus `-owner`, `-map-uid` et `-map-gid` pour la restauration
+- `salvanza-cli tui` : la fenêtre en mode texte, l'application dans un terminal ([ci-dessous](#text-mode-window-salvanza-cli-tui))
 - `salvanza-cli version` affiche la version, `salvanza-cli help` liste les sous-commandes, et `salvanza-cli <command> -help` liste les options d'une sous-commande
 - Le programme du service, `salvanza-svc` (`salvanza-svc.exe` sous Windows ; sous Linux aussi l'application, `salvanza-gui`) : `-list-sets`, `-undelete` et `-rollback` pour les ensembles de sauvegarde définis dans l'interface graphique
 
-Les trois sous-commandes acceptent `-keyfile` et `-keyfile-passphrase` pour les instantanés chiffrés. Les anciens noms des outils, `proxmoxbackup-directory`, `proxmoxbackup-machine` et `proxmoxbackup-nbd` (ainsi que `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), lancent toujours les mêmes sous-commandes avec les mêmes options : les scripts existants continuent donc de fonctionner. Référence complète : [manuel de la ligne de commande](docs/manual/CLI.md).
+`backup-folder`, `backup-disk` et `attach-nbd` acceptent `-keyfile` et `-keyfile-passphrase` pour les instantanés chiffrés. Les anciens noms des outils, `proxmoxbackup-directory`, `proxmoxbackup-machine` et `proxmoxbackup-nbd` (ainsi que `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), lancent toujours les mêmes sous-commandes avec les mêmes options : les scripts existants continuent donc de fonctionner. Référence complète : [manuel de la ligne de commande](docs/manual/CLI.md).
+
+<a id="text-mode-window-salvanza-cli-tui"></a>
+### Fenêtre en mode texte : `salvanza-cli tui`
+
+L'application dans un terminal, pour les serveurs, les sessions SSH et les ordinateurs sans bureau : lancez `salvanza-cli tui` (ajoutez `-demo` pour explorer avec des données fictives et sans service). Elle passe par le service d'arrière-plan, comme l'application, et nécessite donc les droits d'administrateur (root sous Linux).
+
+- **Ensembles de sauvegarde** pour les dossiers et pour les disques entiers (un sélecteur de disques qui peut exclure des partitions), sauvegardes ponctuelles, et lancer, mettre en pause, arrêter, activer et modifier
+- **Restauration**, y compris des sauvegardes chiffrées et des fichiers à l'intérieur des sauvegardes d'images disque, avec la recherche d'un fichier dans tous les instantanés d'un serveur (`/`) et toutes les options de restauration (chaque détail séparément, ce qui peut remplacer l'existant, sélection par motif, sur place, propriétaires et vérification), **Récupération** et **Retour arrière** avec Annuler
+- **Serveurs** (tester, épingler l'empreinte du certificat ; le test indique ce que le compte peut faire sur le datastore) et **clés de chiffrement** (outils de clés : clé maîtresse, sauvegardes signées seulement, nouvelle phrase secrète), identifiants des partages réseau, préférences, et export et import des paramètres
+- **Gérer** (écran 0) : les sauvegardes d'un serveur, avec notes, protection, suppression, élagage, espaces de noms, ramasse-miettes et tâches
+- Historique, journal des messages, rapports et fichiers journaux
+- Ctrl+Q, Ctrl+G et Ctrl+S fonctionnent partout, comme dans nano, et les touches fléchées permettent de passer d'un écran à l'autre. Elle s'adapte aux terminaux à 8, 16, 256 et vraies couleurs, console texte de Linux comprise
+
+L'impression d'une clé papier reste dans l'application, et la remise d'une image de disque entière sur un disque se fait avec la [restauration bare-metal](docs/manual/BMR.md). Chaque écran et chaque touche figurent dans le [manuel de la fenêtre en mode texte](docs/manual/TUI.md).
+
+<table>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-dashboard.png" width="280">](docs/screenshots/tui-dashboard.png)
+**Tableau de bord** : les ensembles de sauvegarde, les sauvegardes en cours et les dernières exécutions
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-disk-picker.png" width="280">](docs/screenshots/tui-disk-picker.png)
+**Images de disque** : choisissez les disques, et excluez des partitions
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-restore.png" width="280">](docs/screenshots/tui-restore.png)
+**Restauration** : choisissez où vont les fichiers et quels détails reviennent, ou cherchez dans tous les instantanés avec /
+
+</td>
+</tr>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-undelete.png" width="280">](docs/screenshots/tui-undelete.png)
+**Récupération** : les fichiers présents dans les sauvegardes mais disparus du disque
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-rollback.png" width="280">](docs/screenshots/tui-rollback.png)
+**Retour arrière** : montre ce qui changerait, puis attend votre réponse
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-servers-encryption.png" width="280">](docs/screenshots/tui-servers-encryption.png)
+**Serveurs et clés de chiffrement** : générer, importer et inspecter une clé
+
+</td>
+</tr>
+</table>
 
 ### 📸 Captures d'écran
 
@@ -333,9 +414,11 @@ Les sauvegardes de dossiers excluent d'elles-mêmes les éléments suivants :
 
 Les instantanés peuvent être chiffrés avant de quitter la machine, avec un fichier de clé Proxmox Backup Server (le format écrit par `proxmox-backup-client key create` : les clés sont donc interchangeables avec le client officiel). Chaque bloc est chiffré en AES-256-GCM et le manifeste est signé. Le serveur PBS ne voit jamais la clé.
 
-**Interface graphique :** ouvrez **Préférences > Informations du compte**, modifiez un serveur et utilisez son onglet **Chiffrement**. Utilisez **Importer...** pour une clé que vous possédez déjà (une copie du fichier de clé, ou une clé papier lue avec la caméra, depuis un scan ou une photo, ou saisie au clavier) ou **Générer...** pour en créer une nouvelle. L'onglet affiche l'empreinte de la clé. **Enregistrer une copie…** et **Imprimer une clé papier…** (avec un code QR) permettent d'en garder une copie loin de l'ordinateur. Les rapports indiquent si chaque sauvegarde était chiffrée. **Sans le fichier de clé, un instantané ne peut pas être restauré : gardez-en une copie en lieu sûr, loin de cette machine.**
+**Interface graphique :** ouvrez **Préférences > Informations du compte**, modifiez un serveur et utilisez son onglet **Chiffrement**. Utilisez **Importer...** pour une clé que vous possédez déjà (une copie du fichier de clé, ou une clé papier lue avec la caméra, depuis un scan ou une photo, ou saisie au clavier) ou **Générer...** pour en créer une nouvelle. L'onglet affiche l'empreinte de la clé. **Enregistrer une copie...** et **Imprimer une clé papier...** (avec un code QR) permettent d'en garder une copie loin de l'ordinateur. Les rapports indiquent si chaque sauvegarde était chiffrée. **Sans le fichier de clé, un instantané ne peut pas être restauré : gardez-en une copie en lieu sûr, loin de cette machine.**
 
-**Clés protégées par une phrase secrète (scrypt ou PBKDF2) :** **Me la demander** garde la phrase secrète en mémoire pendant une session de l'application ; **La mémoriser sur cet ordinateur** l'enregistre comme le jeton PBS, et c'est le choix à faire pour les planifications et le service d'arrière-plan.
+**Clés protégées par une phrase secrète (scrypt ou PBKDF2) :** **Me la demander** garde la phrase secrète en mémoire pendant une session de l'application ; **La mémoriser sur cet ordinateur** l'enregistre comme le jeton PBS, et c'est le choix à faire pour les planifications et le service d'arrière-plan. **Changer la phrase secrète...** donne une nouvelle phrase secrète à une telle clé, sans changer la clé.
+
+**Clé maîtresse et signature seule :** avec une clé publique maîtresse, chaque sauvegarde stocke aussi une copie de la clé de chiffrement verrouillée par elle : une clé perdue peut donc être récupérée depuis n'importe quel instantané avec la moitié privée de la clé maîtresse (**Créer une clé maîtresse...**, **Utiliser un fichier de clé publique maîtresse...** et **Récupérer une clé perdue avec la clé maîtresse...** dans l'onglet Chiffrement, `salvanza-cli key` en ligne de commande). **Signer seulement les sauvegardes** stocke les données non chiffrées et signe chaque instantané avec la clé (`-crypt-mode sign-only`). La fenêtre en mode texte propose la même chose dans ses **Outils de clés**.
 
 **Ligne de commande :**
 ```shell
@@ -345,7 +428,7 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 
 **Restauration bare-metal :** l'ISO de restauration demande la clé (aucune, un fichier de clé sur une clé USB, ou un chemin saisi) et la phrase secrète d'une clé protégée. La clé n'est jamais écrite sur l'ISO.
 
-La restauration d'un instantané chiffré nécessite le même fichier de clé ; s'il est perdu, aucune récupération n'est possible.
+La restauration d'un instantané chiffré nécessite le même fichier de clé ; s'il est perdu, aucune récupération n'est possible, sauf si les sauvegardes ont reçu une clé maîtresse.
 
 ## Sauvegardes de dossiers plus rapides : la détection des changements
 
@@ -382,9 +465,9 @@ Vérifié avec `proxmox-backup-client` 3.4.9 et PBS 4.2 :
 Vos sauvegardes ne sont jamais liées à ce client. Deux ajouts accompagnent les archives standard, et le client officiel restaure les fichiers normalement sans eux :
 
 - `.proxmox_backup_client_meta.json`, à la racine d'un instantané de dossier, enregistre le chemin d'origine. Le client officiel le restaure comme un fichier ordinaire.
-- `proxmox-client-acls.json.gz.blob`, stocké avec chaque instantané de dossier, enregistre ce que l'archive ne peut pas contenir sous Windows (permissions NTFS, attributs, dates de création, flux de données alternatifs et attributs étendus) et, sous Linux, les attributs étendus et les ACL POSIX. Le client officiel et l'interface web de PBS l'ignorent ; la restauration de ce client les remet en place.
+- `proxmox-client-acls.json.gz.blob`, stocké avec chaque instantané de dossier, enregistre ce que l'archive ne peut pas contenir sous Windows (permissions NTFS, attributs, dates de création, flux de données alternatifs et attributs étendus), l'étiquette SELinux de Linux, les ACL, les indicateurs et les dates de naissance de macOS, ainsi que les détails des BSD et de Solaris que l'archive ne peut pas contenir. Le client officiel et l'interface web de PBS l'ignorent ; la restauration de ce client remet tout en place.
 
-Sous Linux, le client officiel conserve les ACL POSIX, les attributs étendus, les capacités de fichier, les attributs de fichier, les liens physiques et les fichiers spéciaux dans l'archive elle-même. Depuis la version 2.1, ce client les écrit et les lit de la même façon, si bien qu'ils passent d'un client à l'autre, dans les deux sens.
+Sous Linux, le client officiel conserve les ACL POSIX, les attributs étendus, les capacités de fichier, les attributs de fichier, les identifiants de projet de quota, les liens physiques, les FIFO, les sockets et les fichiers de périphérique dans l'archive elle-même. Depuis la version 2.1, ce client les écrit et les lit de la même façon, si bien qu'ils passent d'un client à l'autre, dans les deux sens (testé avec `proxmox-backup-client` 4.2.8). Les attributs étendus et les ACL POSIX de macOS, FreeBSD, NetBSD, Solaris et illumos figurent aussi dans l'archive. Voir [Systèmes pris en charge](docs/COMPATIBILITY.md).
 
 ## Sauvegarde à chaud d'une machine complète
 
@@ -406,9 +489,9 @@ La sauvegarde machine Windows utilise VSS. Linux n'a pas de VSS : une sauvegarde
 
 Deux conditions sont requises, sinon une sauvegarde machine Linux refuse de s'exécuter :
 
-1. **Le module noyau doit être installé et chargé.** Installez-le via DKMS, pour qu'il soit recompilé après chaque mise à jour du noyau, et faites-le charger à chaque démarrage. La section [Instantanés Linux : installer elastio-snap ou dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) du manuel de l'interface graphique donne des étapes testées pour Debian, Ubuntu, Mint et Fedora, ainsi que pour Secure Boot et les vérifications. En novembre 2026, aucun des deux modules ne se compile sur le noyau 7 (Fedora 44 après ses mises à jour).
+1. **Le module noyau doit être installé et chargé.** Installez-le via DKMS, pour qu'il soit recompilé après chaque mise à jour du noyau, et faites-le charger à chaque démarrage. La section [Instantanés Linux : installer elastio-snap ou dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) du manuel de l'interface graphique donne des étapes testées pour Debian, Ubuntu, Mint et Fedora, ainsi que pour Secure Boot et les vérifications. Sur le noyau 7 (Fedora 44 après ses mises à jour), aucun des deux modules ne se compile tel qu'il est publié ; le script du projet `packaging/linux/elastio-snap/install-elastio-snap.sh` compile elastio-snap avec un correctif qui règle le problème. Aucun des deux modules ne peut prendre d'instantané de **btrfs**, le système de fichiers par défaut de Fedora : les partitions et dossiers sur btrfs nécessitent de désactiver les instantanés (ci-dessous).
 
-2. **La sauvegarde doit s'exécuter en tant que root.** L'interface de contrôle du module est réservée à root, et l'instantané est refusé pour un utilisateur normal. Le service d'arrière-plan s'exécute en tant que root ; sans lui, utilisez **Redémarrer en tant qu'administrateur** dans l'application, ou lancez `salvanza-cli backup-disk` avec `sudo`. Une simple sauvegarde de dossiers n'a pas besoin de root.
+2. **La sauvegarde doit s'exécuter en tant que root.** L'interface de contrôle du module est réservée à root, et l'instantané est refusé pour un utilisateur normal. Le service d'arrière-plan s'exécute en tant que root ; sans lui, utilisez **Redémarrer en tant qu'administrateur** dans l'application, ou lancez `salvanza-cli backup-disk` avec `sudo`. Une sauvegarde de dossiers n'a besoin des deux que lorsqu'elle prend aussi un instantané (**Utiliser VSS** coché dans un ensemble de sauvegarde ; en ligne de commande, sauf si `-novss` est indiqué). Une sauvegarde qui ne peut pas prendre son instantané en indique la raison : pas root, aucun module chargé, ou un système de fichiers que les modules ne peuvent pas prendre en instantané.
 
 Dans l'interface graphique, un ensemble de sauvegarde machine Linux peut décocher **Utiliser les instantanés** et lire ses disques à chaud, mais seulement si la seconde case est cochée (« Exécuter sans instantané : j'accepte que la sauvegarde puisse être incohérente »). Sinon, chaque exécution s'arrête et en indique la raison. Les partitions qui ne sont pas montées sont lues directement.
 
@@ -453,9 +536,18 @@ salvanza-cli backup-folder
   -backup-id string          Backup ID (default: the hostname)
   -backupdir string          Source directory, must not be a symlink; repeat for several
   -change-detection-mode     legacy (default), data or metadata
+  -exclude string            Leave out files and folders matching the pattern; repeat for several
+  -exclude-style string      default, or official to read -exclude as proxmox-backup-client does
+  -all-file-systems, -include-dev string
+                             Linux: also back up file systems mounted inside the folder
+  -skip-lost-and-found, -skip-nodump
+                             Leave out lost+found; Linux: leave out files marked no dump
+  -dry-run                   Say what would be backed up, without connecting
   -novss                     Do not snapshot the source (VSS on Windows, elastio-snap/dattobd on Linux)
   -keyfile string            PBS encryption key file
   -keyfile-passphrase string Passphrase for a protected key (asked for when omitted)
+  -crypt-mode string         encrypt (default with a key), sign-only or none
+  -master-pubkey-file string RSA master public key: also store the key in each snapshot, locked with it
   -no-mtime                  Record 1970-01-01 as every file and folder time (see below)
   -backupstream string       Back up standard input as <name>.didx instead of a directory
   -pxarout string            Also write the archive to a local file (debugging)
@@ -549,6 +641,9 @@ make pkgfedora    # .rpm (in Docker)
 make pkgarch      # Arch package (on Arch)
 make msi          # Windows MSIs on Linux (Docker + Wine + WiX), one per brand
 make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.iso
+make msi-win7     # optional: the Windows 7 MSIs (go-legacy-win7), <Brand>-<version>-windows7-x64.msi
+make msi-win7-x86 # optional: the 32-bit Windows MSIs, <Brand>-<version>-windows7-x86.msi
+make clonezilla-x86  # optional: the 32-bit ISO, dist/Salvanza-BMR-<version>-x86.iso
 ```
 
 Le frontend compilé (`gui/frontend/dist`) est inclus dans le dépôt : Node.js n'est donc nécessaire que pour modifier le frontend (`npm install` et `npm run build` dans `gui/frontend`, ou `wails dev` pour le rechargement à chaud). Tests : `make test`.
@@ -567,9 +662,10 @@ Une ancienne configuration à un seul PBS est automatiquement migrée vers un se
 <a id="-bare-metal-restore-iso"></a>
 ### 💿 ISO de restauration bare-metal
 
-L'ISO de restauration, Salvanza-BMR, est une ISO Clonezilla Live standard, complétée par le binaire `pbsnbd` (le code de `salvanza-cli attach-nbd`, compilé à part depuis `nbd/cmd/pbsnbd`) et deux entrées de menu. Elle démarre depuis un CD, depuis une clé USB (écrite avec `dd`, ou depuis une clé Ventoy), et sur des machines UEFI ou BIOS :
+L'ISO de restauration, Salvanza-BMR, est une ISO Clonezilla Live standard, complétée par le binaire `pbsnbd` (le code de `salvanza-cli attach-nbd`, compilé à part depuis `nbd/cmd/pbsnbd`), un `salvanza-cli` statique et trois entrées de menu. Elle démarre depuis un CD, depuis une clé USB (écrite avec `dd`, ou depuis une clé Ventoy), et sur des machines UEFI ou BIOS :
 
 - **`ocs-pbs-bare-metal-restore`** : la première entrée du menu de démarrage, celle par défaut, **PBS Bare Metal Restore**. Elle saute les questions de langue et de clavier de Clonezilla et va directement des identifiants PBS à une restauration terminée : DHCP d'abord (une demande d'IP statique seulement en cas d'échec), une clé de chiffrement depuis une clé USB si la sauvegarde est chiffrée, et une détection du disque cible qui ne propose jamais la clé depuis laquelle elle a démarré. Elle restaure indifféremment les sauvegardes Windows et Linux (la restauration se fait au niveau bloc), sur du matériel nu ou dans une VM vide.
+- **`ocs-pbs-full-computer-backup`** : la deuxième entrée du menu de démarrage, **PBS Full Computer Backup Wizard**. Elle sauvegarde les disques de l'ordinateur avec `salvanza-cli backup-disk`, pour les ordinateurs qui ne peuvent pas exécuter le client. Les deux assistants partagent `pbs-server-details.sh`, qui charge et enregistre les informations du serveur sur une clé USB.
 - **`ocs-pbs-nbd`** : une entrée **pbs-nbd** dans le menu de sélection de mode de Clonezilla. Elle demande vos informations de connexion PBS et l'instantané, l'attache à `/dev/nbd0`, puis passe la main à l'assistant habituel de restauration de disque de Clonezilla, que vous pilotez vous-même.
 
 ```bash
@@ -580,7 +676,7 @@ L'ISO de restauration, Salvanza-BMR, est une ISO Clonezilla Live standard, compl
   ./clonezilla-patch/ocs-pbs-nbd ./clonezilla-patch/ocs-pbs-bare-metal-restore
 ```
 
-`make clonezilla` télécharge l'ISO standard, compile `pbsnbd` et fait la même chose, en produisant `dist/Salvanza-BMR-<version>-x64.iso`. Tous les détails (pourquoi une reconstruction complète de l'ISO plutôt qu'un remplacement sur place, prérequis, déroulement des menus, vérification) se trouvent dans **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)** ; son utilisation, dans le **[manuel de restauration bare-metal](docs/manual/BMR.md)**.
+`make clonezilla` télécharge l'ISO standard, compile `pbsnbd` et fait la même chose, en produisant `dist/Salvanza-BMR-<version>-x64.iso` ; `make clonezilla-x86` construit l'ISO 32 bits optionnelle sur la dernière version 32 bits de Clonezilla. Tous les détails (pourquoi une reconstruction complète de l'ISO plutôt qu'un remplacement sur place, prérequis, déroulement des menus, vérification) se trouvent dans **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)** ; son utilisation, dans le **[manuel de restauration bare-metal](docs/manual/BMR.md)**.
 
 ### Compilation de l'interface graphique Windows
 
@@ -642,7 +738,7 @@ La **licence GPLv3 reste en vigueur**, et vous resterez libre de forker le proje
 
 ## 🤝 Contribuer
 
-Les contributions sont les bienvenues, en particulier :
+Les contributions sont les bienvenues. Les pull requests vont sur la branche `develop` : [CONTRIBUTING.md](CONTRIBUTING.md) explique comment faire, et ce qu'il faut vérifier d'abord. Nous aimerions en particulier de l'aide pour :
 
 1. Les traductions des README et des manuels d'utilisation pour la version 2.0
 2. L'envoi asynchrone / multicœur des blocs (la compression multicœur est déjà implémentée pour la sauvegarde machine)
