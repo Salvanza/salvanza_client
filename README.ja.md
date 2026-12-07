@@ -20,17 +20,16 @@
 
 これは**ツール群**です。
 
-- **Salvanza アプリ** `salvanza-gui`（RDEM Systems が Nimbus Backup GUI として開発し、mjb-is が改良・拡張したもの）：Windows と Linux 用のアプリです。トリガー（決まった時刻、コンピューターのイベント、サーバーに再び接続できたとき）で実行される **Backup Sets**（バックアップセット）、一貫性のあるスナップショット（Windows では VSS、Linux では elastio-snap/dattobd）を使ったフォルダーおよびディスク全体のバックアップ、フォルダーバックアップとマシンバックアップからのファイル復元、**Undelete**（削除の取り消し）と **Roll back**（ロールバック）、複数の PBS サーバー、クライアント側暗号化、そして誰もサインインしていなくてもバックアップセットを実行するバックグラウンドサービス `salvanza-svc` を備えています。
+- **Salvanza アプリ** `salvanza-gui`（RDEM Systems が Nimbus Backup GUI として開発し、mjb-is が改良・拡張したもの）：Windows と Linux 用のアプリです。トリガー（決まった時刻、コンピューターのイベント、サーバーに再び接続できたとき）で実行される **Backup Sets**（バックアップセット）、一貫性のあるスナップショット（Windows では VSS、Linux では elastio-snap/dattobd）を使ったフォルダーおよびディスク全体のバックアップ、フォルダーバックアップとマシンバックアップからのファイル復元（復元のすべてのオプションに対応）、**Undelete**（削除の取り消し）と **Roll back**（ロールバック）、複数の PBS サーバーとそこにあるバックアップの管理、マスターキーに対応したクライアント側暗号化、そして誰もサインインしていなくてもバックアップセットを実行するバックグラウンドサービス `salvanza-svc` を備えています。
 - **`salvanza-cli`**：ジョブごとにサブコマンドを持つ、1 つのコマンドラインツール。
   - **`salvanza-cli backup-folder`**：重複排除と変更検出を備えたフォルダー (pxar) バックアップ。
   - **`salvanza-cli backup-disk`**：Windows および Linux マシンのディスク全体のライブバックアップ (fidx)。イメージは復元後に起動できます。
   - **`salvanza-cli attach-nbd`**：ディスクバックアップを NBD ブロックデバイスとして接続します (Linux)。
-- **ベアメタル復元 ISO** (Salvanza-BMR)：Clonezilla Live をベースにしており、電源投入から再起動までガイドに従って復元できます。
+  - **`salvanza-cli restore`** と、公式クライアントの一覧表示、スナップショット、グループ、プルーニング、ネームスペース、タスク、キーの各コマンド。アプリのないサーバーやコンピューターでも、コマンドラインからバックアップの復元と管理ができます。
+- **ベアメタル復元 ISO** (Salvanza-BMR)：Clonezilla Live をベースにしており、電源投入から再起動までガイドに従って復元できます。さらに、クライアントを実行できないコンピューター全体をバックアップするウィザードも備えています。
 - **より小さいディスクへの復元**（データが収まる場合）：復元 ISO が途中でパーティションを縮小し、ディスクとパーティションの ID を保ち、バックアップには一切書き込みません（[方法](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)）。
 
 > キーワード：salvanza · proxmox backup server client windows · PBS クライアント · Windows VSS バックアップ · イミュータブルなオフサイトバックアップ · 物理から仮想へ (P2V) · ベアメタル復元 · Proxmox Backup Server インターフェース。
-
-<a id="-new-in-20"></a>
 
 ## 💡 このクライアントを使う理由
 
@@ -39,7 +38,7 @@
 - **Windows。** Windows 用の公式クライアントはありません。ここにはコマンドラインツールとアプリがあり、VSS スナップショットによるフォルダーのバックアップと、ディスク全体のライブバックアップができます。
 - **Windows と Linux 用のアプリ**：決まった時刻、コンピューターの起動、スリープからの復帰、サインイン、一定時間の無操作、またはサーバーに接続できたときに動く **Backup Sets**（バックアップセット）をバックグラウンドサービスが実行するので、誰もサインインしている必要はありません。検索付きの復元、**Undelete**（削除の取り消し）と **Roll back**（ロールバック）、レポートとメールも備えています。
 - **マシン全体**：起動可能なディスクイメージ、そこから取り出す個々のファイル、ガイド付きのベアメタル復元 ISO。同じコンピューター、新しいハードウェア、Proxmox VE の仮想マシンへ復元できます。
-- **Windows のファイル情報を保持**：NTFS のアクセス許可、属性、代替データストリーム、拡張属性、作成日時をフォルダーバックアップごとに記録し、このクライアントの復元で元に戻します。
+- **Windows のファイル情報を保持**：NTFS のアクセス許可、属性、任意のサイズの代替データストリーム、拡張属性、作成日時とアクセス日時、ハードリンク、100 ns 単位の時刻、短い名前、オブジェクト ID、整合性ラベル、リンクをフォルダーバックアップごとに記録します。管理者として実行すると、アカウントに読み取り権限のないファイルもバックアップされ、EFS ファイルは暗号化されたままで、このクライアントの復元がそれらをすべて元に戻します。
 - **囲い込みなし**：このクライアントのバックアップは公式クライアントで復元でき、公式クライアントのバックアップはこのクライアントで復元できます（下記参照）。
 
 <a id="-new-in-21"></a>
@@ -47,10 +46,10 @@
 
 主な追加点：
 
-- **テキストモードの画面：`salvanza-cli tui`。** ターミナルで動くアプリで、サーバー、SSH セッション、デスクトップのないコンピューター（Linux のテキストコンソールを含む）向けです。フォルダーとディスク全体の **Backup Sets**（実行、一時停止、停止、編集、追加）、復元（暗号化されたバックアップも）、**Undelete** と **Roll back**、PBS サーバーと暗号化キー、ネットワーク共有、設定、履歴、メッセージログ、ログファイルを扱えます。[テキストモード画面のマニュアル](docs/manual/TUI.md)を参照してください。
+- **テキストモードの画面：`salvanza-cli tui`。** ターミナルで動くアプリで、サーバー、SSH セッション、デスクトップのないコンピューター（Linux のテキストコンソールを含む）向けです。フォルダーとディスク全体の **Backup Sets**（実行、一時停止、停止、編集、追加）、スナップショットをまたぐ検索とすべての復元オプションを備えた復元（暗号化されたバックアップやディスクイメージ内のファイルも）、**Undelete** と **Roll back**、PBS サーバー、暗号化キーとマスターキー、サーバー上のバックアップの管理、ネットワーク共有、設定、履歴、メッセージログ、ログファイルを扱えます。[テキストモード画面のマニュアル](docs/manual/TUI.md)を参照してください。
 - **より小さいディスクへのベアメタル復元。** これまでマシンバックアップの復元には、バックアップ元と同じ大きさ以上のディスクが必要でした。復元 ISO はデータが収まるかを確認して計画を示し、途中でパーティションを縮小し、ディスクとパーティションの ID をそのまま保ち、バックアップには一切書き込みません。Windows と Linux、MBR と GPT、UEFI と BIOS に対応します。復元ウィザードもわかりやすくなり、リリースごとに専用の ISO があります。[より小さいディスクへの復元](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)を参照してください。
 - **復元用 ISO からコンピューター全体をバックアップ。** Salvanza を実行できないコンピューター（Windows XP、古い Linux）や起動しなくなったコンピューター向けです。ISO のメニューの 2 番目の項目が、そのディスクを通常のマシンバックアップとしてバックアップし、復元ウィザードに表示されます。どちらのウィザードもサーバーの情報を USB メモリにパスワードで保護して保存できます。[ISO からコンピューター全体をバックアップ](docs/manual/BMR.md#10-backing-up-a-whole-computer-from-the-iso)を参照してください。
-- **古いコンピューター向けのオプションビルド。** Windows 7、8、8.1 用（`windows7-x64`）と 32 ビット版 Windows 7 から 10 用（`windows7-x86`）の別のインストーラー。同じコードから、Windows 7 対応を戻したコミュニティ版の Go である go-legacy-win7 でビルドします。ベストエフォートで、保証はありません。さらに、64 ビットのプログラムを実行できないプロセッサのコンピューター向けに 32 ビットの復元用 ISO（`Salvanza-BMR-<version>-x86.iso`）があり、両方のウィザードを備えています。32 ビット専用プロセッサ上の Windows XP でテスト済みです。これらは 2.1 以降のすべてのリリースの "Legacy systems" に含まれます（ベストエフォート）。[Optional builds for older computers](README.md#optional-builds-for-older-computers)（英語）を参照してください。
+- **古いコンピューター向けのオプションビルド。** Windows 7、8、8.1 用（`windows7-x64`）と 32 ビット版 Windows 7 から 10 用（`windows7-x86`）の別のインストーラー。同じコードから、Windows 7 対応を戻したコミュニティ版の Go である go-legacy-win7 でビルドします。ベストエフォートで、保証はありません。さらに、64 ビットのプログラムを実行できないプロセッサのコンピューター向けに 32 ビットの復元用 ISO（`Salvanza-BMR-<version>-x86.iso`）があり、両方のウィザードを備えています。32 ビット専用プロセッサ上の Windows XP でテスト済みです。これらは 2.1 以降のすべてのリリースの "Legacy systems" に含まれます。下の[古いコンピューター向けのオプションビルド](#optional-builds-for-older-computers)を参照してください。
 - **Backup Sets はトリガーで実行され、ノート PC は夜間にバックアップできます。** セットの **When to run**（実行するタイミング。以前の **Schedule** タブ）タブにはそのセットのトリガーが並び、スケジュールは 3 種類のうちの 1 つになりました。
   - **At set times**（決まった時刻）：これまでどおりのスケジュールで、1 つのセットに複数持てます。スケジュールごとに、実行のためにコンピューターをスリープや休止状態から起こすかどうか、予定の時刻にサーバーに接続できないときに待つかどうか、特定のネットワークでだけ実行するかどうかを選べるようになりました。
   - **When the server can be reached**（サーバーに接続できるとき）：ノート PC が自宅や VPN に戻るとすぐにバックアップします。間隔は最短 N 時間で、特定のネットワークや接続の種類に限ったり、従量制課金接続では実行しないようにしたりできます。
@@ -60,9 +59,16 @@
 
 - **暗号化されたバックアップを圧縮します。** proxmox-backup-client と同じ方法で圧縮するので、データストアの容量が少なくて済み、送信時間も短くなります。キーを持つサーバーごとに **Compress encrypted backups**（暗号化されたバックアップを圧縮）スイッチがあり、オフにするとバックアップはバージョン 2.0 とその復元 ISO で読めるままになります。各バックアップには作成したバージョンが記録されるようになったので、古いバージョンが新しい形式に出会ったときは、途中で失敗するのではなく必要なバージョンを示します。圧縮しないデータ向けに、圧縮を完全にオフにすることもできます（レベル None）。[暗号化タブ](docs/manual/GUI.md#encryption-tab)を参照してください。
 - **除外パターンが公式クライアントの `.pxarexclude` と同じように動作します。** パターンは順に読まれ、最後に一致したものが決め手になります。`!` で始まるパターンは、それより前のパターンが除外したものを戻します。たとえば `*`、`!**/`、`!*.pst` ならすべてのフォルダーと、その中の `.pst` ファイルだけをバックアップします。`**` は任意の数のフォルダーをまたぎ（`**/cache`）、`/` で終わるパターンはフォルダーにだけ一致します。`!` を含まないリストは、これまでとまったく同じものを除外します。[除外](docs/manual/GUI.md#exclusions)を参照してください。
+- **Linux のフォルダーバックアップは、公式クライアントと同じ範囲をたどります。** バックアップするフォルダーのファイルシステム内にとどまり（`-all-file-systems` と `-include-dev` で変更可能）、`/proc`、`/sys` などの仮想ファイルシステムには入らず、`.pxarexclude` ファイルに従い、`lost+found` やダンプ対象外とマークされたファイルを除外することもできます。`-exclude-style official` は公式クライアントの規則でパターンを読み、`-dry-run` はサーバーなしでバックアップが何をするかを表示します。アプリの Exclusions タブとテキスト画面のセットエディターには、これらの選択肢のすべてとドライランがあります。2.1 より前に保存された Linux のセットは、引き続きすべてのファイルシステムをバックアップします。[Linux のバックアップがたどる範囲](docs/manual/CLI.md#what-a-linux-backup-walks)を参照してください。
+- **公式クライアントが保持する情報をバックアップに含め、双方向で扱えます。** Linux、macOS、FreeBSD、NetBSD、Solaris、illumos では、アーカイブに拡張属性、ACL、ハードリンク、FIFO、ソケット、デバイスノードが含まれ、Linux ではさらにファイルケーパビリティ、ファイル属性、クォータプロジェクト ID も含まれます。`proxmox-backup-client` と同じレコードを使うので、どちらのクライアントも相手のバックアップをこれらとともに復元できます。Windows のシンボリックリンクとジャンクションもバックアップと復元の対象です。[アクセス許可、属性、日時](docs/manual/CLI.md#permissions-attributes-and-dates)を参照してください。
+- **アプリとテキスト画面のすべての復元オプション。** アクセス制御リスト、拡張属性、アクセス許可、所有者、日時をそれぞれ個別に、既存のファイルを置き換えてよいもの、パターンによるファイルのチェック、元の場所への復元、検証パスを選べます。`salvanza-cli restore` と同じ選択肢です。Unix での root による復元では、すべてのファイルに 1 人の所有者を与えたり、ユーザー番号とグループ番号を別の番号に割り当て直したりできます（`-owner`、`-map-uid`、`-map-gid`、およびアプリとテキスト画面の Owners フィールド）。Unix のバックアップを Windows に復元すると、所有者とモードは `unix-permissions.salvanza.sh` に書き込まれます。[場所と方法を選ぶ](docs/manual/GUI.md#94-choose-where-and-how)を参照してください。
+- **アプリとテキスト画面からサーバーを管理。** アプリの **Manage** ページとテキスト画面の画面 0 で、コマンドラインの `snapshot`、`group`、`prune`、`garbage-collect`、`namespace`、`task` コマンドと同じことができます。ノートと保護、スナップショットとグループの削除、プレビュー付きのプルーニング、ネームスペース、データストアの使用量、ガベージコレクション、サーバーのタスクです。[サーバーの管理](docs/manual/GUI.md#18-manage-a-server)を参照してください。
+- **アプリとテキスト画面でのマスターキー、署名のみのバックアップ、新しいパスフレーズ。** 暗号化キーを紛失してもどのスナップショットからでも復旧できるようにマスターキーを作成し、暗号化せず署名だけを付けてバックアップを保存し、キーに新しいパスフレーズを設定できます。[暗号化タブ](docs/manual/GUI.md#encryption-tab)を参照してください。
+- **ベアメタル復元 ISO のダウンロードがアプリと一致します。** **Tools > Download Bare Metal Restore ISO** は、インストール済みバージョンのリリースページを開き、その ISO はそのバージョンが書き込むすべてを復元します。
 
-そのほか：実行ログは実行ごとに 1 ファイルではなく 1 週間ごとに 1 ファイルで保存され、接続テストではそのアカウントがデータストアで何をできるかが表示され、約 28 件の修正も含まれます。[CHANGELOG](CHANGELOG.md) を参照してください。
+そのほか：リリースファイルの名前は `<name>-<version>-<system>-<processor>` になりました（たとえば `Salvanza-2.1.0-windows-x64.msi`。旧名と新名は CHANGELOG に一覧があります）。実行ログは実行ごとに 1 ファイルではなく 1 週間ごとに 1 ファイルで保存され、接続テストではそのアカウントがデータストアで何をできるかが表示され、復元は作成するフォルダーのアクセス許可を元に戻し、すでにあるフォルダーのアクセス許可には手を付けません。約 28 件の修正も含まれます。[CHANGELOG](CHANGELOG.md) を参照してください。
 
+<a id="-new-in-20"></a>
 ## 🆕 2.0 の新機能
 
 バージョン 2.0 では、GUI、バックグラウンドサービス、バックアップエンジンに関する大量の作業がプロジェクトに統合されました（[CHANGELOG](CHANGELOG.md) を参照）。1.2 と比べた変更点は次のとおりです。
@@ -109,15 +115,16 @@ Salvanza は Proxmox Backup Client の新しい名前で、アップグレード
 | **マシンバックアップからのファイル復元** | 430,000 ファイルを含むノート PC の 127 GB の C: ドライブが、4 から 15 秒で一覧表示されます。事前のマウントやダウンロードは一切不要です。 |
 | **ベアメタル復元** | ISO を起動し（USB メモリ、CD、ネットワーク）、PBS の情報を入力してバックアップを選ぶだけ：32 GB の Windows マシンが、電源投入から 8 分後にログイン画面まで戻りました。 |
 | **Undelete**（削除の取り消し） | 761,000 ファイルの共有から 39 GB が削除された後、過去 7 日間のバックアップを対象にした Undelete 検索で、約 1 分でまさにそのファイルを見つけ出し、元に戻しました。 |
-| **復元の忠実度** | Windows では NTFS のアクセス許可、属性、代替データストリーム、拡張属性、作成日時とフォルダーの日時。Linux ではモード、所有者、ACL、拡張属性、シンボリックリンク。 |
+| **復元の忠実度** | Windows では NTFS のアクセス許可、属性、代替データストリーム、拡張属性、ハードリンク、リンク、EFS、スパースファイルと圧縮ファイル、作成日時、アクセス日時、フォルダーの日時。Linux、macOS、BSD、Solaris では、各システムにあるかぎり、モード、所有者、ACL、拡張属性、ファイルケーパビリティ、ハードリンク、特殊ファイル、シンボリックリンク。 |
 
 ## 📖 ユーザーマニュアル
 
 | マニュアル | 内容 |
 |---|---|
-| **[GUI マニュアル](docs/manual/GUI.md)** | インストール、PBS サーバー、**Backup Sets**（バックアップセット）とスケジュール、増分バックアップ、進行状況、復元、**Undelete**（削除の取り消し）、**Roll back**（ロールバック）、**Reports**（レポート）、ログ、**Preferences**（設定）、バックグラウンドサービス、トラブルシューティング |
-| **[コマンドラインマニュアル](docs/manual/CLI.md)** | `salvanza-cli backup-folder`、`backup-disk`、`attach-nbd`：すべてのフラグ、設定ファイル、終了コード、スケジュール設定 |
-| **[ベアメタル復元マニュアル](docs/manual/BMR.md)** | 復元 ISO を手順ごとに解説。Proxmox VE への `vm` バックアップ、物理から仮想へ、異なるハードウェアへの復元 |
+| **[GUI マニュアル](docs/manual/GUI.md)** | インストール、PBS サーバー、**Backup Sets**（バックアップセット）とスケジュール、増分バックアップ、進行状況、復元、**Undelete**（削除の取り消し）、**Roll back**（ロールバック）、サーバーの管理、**Reports**（レポート）、ログ、**Preferences**（設定）、バックグラウンドサービス、トラブルシューティング |
+| **[テキストモード画面のマニュアル](docs/manual/TUI.md)** | `salvanza-cli tui`：ターミナルで動くアプリ（サーバーや SSH セッション向け）：すべての画面とキー |
+| **[コマンドラインマニュアル](docs/manual/CLI.md)** | `salvanza-cli backup-folder`、`backup-disk`、`attach-nbd`、`restore`、一覧表示と管理のコマンド、`key`：すべてのフラグ、設定ファイル、終了コード、スケジュール設定 |
+| **[ベアメタル復元マニュアル](docs/manual/BMR.md)** | 復元 ISO を手順ごとに解説。より小さいディスク、Proxmox VE への `vm` バックアップ、物理から仮想へ、異なるハードウェア、ISO からのコンピューター全体のバックアップ、32 ビット ISO |
 | [復元シナリオ](docs/RESTORE_GUIDE.md) | どの場面でどの復元を使うか |
 | [マニュアル索引](docs/manual/README.md) | マニュアルの概要 |
 
@@ -139,9 +146,23 @@ Salvanza は Proxmox Backup Client の新しい名前で、アップグレード
 | macOS | macOS 用サービスアーカイブ `salvanza-service-<version>-macos-arm64.tar.gz`（Apple シリコン）または `-macos-x64.tar.gz`（Intel）：バックグラウンドサービスと `salvanza-cli`。設定はテキストウィンドウ（`sudo salvanza-cli tui`）で行います。展開して `sudo sh install.sh` を実行します（[手順](docs/manual/CLI.md#macos-the-background-service)） |
 | コマンドラインのみ | プラットフォーム別の `salvanza-cli` アーカイブ |
 | 復元するマシン | ベアメタル復元 ISO（[ベアメタル復元マニュアル](docs/manual/BMR.md#3-get-the-iso-and-make-the-boot-media)）、または自分でビルド（[後述](#-bare-metal-restore-iso)） |
-| Windows 7、8、8.1、32 ビット版 Windows、または 32 ビット専用のコンピューター | オプションビルド、2.1 以降のすべてのリリースの "Legacy systems" にあります（[入手方法](README.md#optional-builds-for-older-computers)、英語） |
+| Windows 7、8、8.1、32 ビット版 Windows、または 32 ビット専用のコンピューター | オプションビルド（[後述](#optional-builds-for-older-computers)） |
 
 リリースに Linux パッケージが含まれていない場合は、`make deb`、`make pkgfedora`、`make pkgarch` でビルドしてください（[BUILD.md](BUILD.md)、[packaging/debian/README.md](packaging/debian/README.md)）。
+
+<a id="optional-builds-for-older-computers"></a>
+
+### 古いコンピューター向けのオプションビルド
+
+これらは同じコードからビルドされ、2.1 以降のすべてのリリースの "Legacy systems" に含まれます。パフォーマンスを含め、ベストエフォートで保証はありません。ビルドに失敗した場合、そのリリースはそのビルドなしで公開され、リリースノートにその旨が書かれます。
+
+| お使いの環境 | 使うもの |
+|---|---|
+| Windows 7、8、8.1、または Server 2008 R2、2012（64 ビット） | `Salvanza-<version>-windows7-x64.msi`。go-legacy-win7 でビルドされています。これは、公式の Go が削除した Windows 7 対応を戻したコミュニティ版の Go です。Go のセキュリティ修正は、メインのビルドより遅れて取り込まれる可能性があります。アプリには WebView2 Runtime 109 が必要です（[手順](docs/manual/GUI.md#windows-7-a-separate-build-best-effort)）。Windows 7 Professional SP1 でテスト済みです |
+| 32 ビット版の Windows 7、8、8.1、10 | `Salvanza-<version>-windows7-x86.msi`。32 ビット版 Windows 用の同じビルドです。64 ビット版 Windows ではインストールを拒否します。Windows 7 Ultimate SP1 と Windows 10（32 ビット）でテスト済みです |
+| プロセッサが 64 ビットのプログラムを実行できないコンピューター（多くの Windows XP コンピューター） | `Salvanza-BMR-<version>-x86.iso`。Clonezilla の最後の 32 ビットリリースをベースにした復元用 ISO で、復元ウィザードと Full Computer Backup Wizard を備えています（[32 ビット ISO](docs/manual/BMR.md#12-the-32-bit-iso-for-computers-without-64-bit-support)）。Windows XP でテスト済みです |
+
+[リリースページ](https://github.com/salvanza/salvanza_client/releases)からダウンロードしてください。開発版のビルドの場合は、GitHub の **Actions** で **Build and Release** を手動実行し、**Also build the Windows 7 installers** と **Also build the 32-bit restore ISO** にチェックを入れると、その実行の **Artifacts** に生成されます。または `make msi-win7`、`make msi-win7-x86`、`make clonezilla-x86` でビルドします（[BUILD.md](BUILD.md)）。USB メモリから起動できない古いコンピューターでは、ISO を CD から起動できます。
 
 Linux パッケージは **Salvanza for Proxmox Backup Server** というメニュー項目を 1 つインストールし、アプリを現在のユーザーとして起動します。新規インストールではバックグラウンドサービス（`salvanza.service`）が有効になり、アップグレードでは以前の選択が維持されます。`salvanza` パッケージは、以前の `proxmoxbackupclient` パッケージと `pbsgo` パッケージを置き換えます。パッケージには polkit (pkexec) が必要で、アプリはこれを使ってサービスに接続します。
 
@@ -198,7 +219,7 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 | プロパティ | 既定値 | 意味 |
 | --- | --- | --- |
 | `SERVICEAUTOSTART` | `1` | `0` = サービスを **Manual**（手動）としてインストールし、**stopped**（停止）のままにします：インストールはされますが、有効化も自動起動もされません |
-| `AUTOSTART` | `1` | `0` = 各ユーザーのサインイン時にアプリをトレイで起動しません |
+| `AUTOSTART` | `0` | `1` = 各ユーザーのサインイン時にアプリをトレイで起動します（インストーラーの **Start Salvanza for Proxmox Backup Server when a user signs in** チェックボックス）。指定しない場合、アップグレードでは既存バージョンの選択が維持されます |
 | `DESKTOPSHORTCUTS` | `1` | `0` = デスクトップショートカットを作成しません（スタートメニュー項目は常に追加されます） |
 | `CONFIGFILE` | | **Preferences > Export Settings**（設定 > 設定のエクスポート）で保存したファイルのフルパス：そのファイルの PBS サーバーと Backup Sets が、サービスの開始前にマージされます。エクスポート元のコンピューター名から作られたバックアップ ID は、各コンピューター自身の名前から作られます。[installer/DEPLOYMENT.md](installer/DEPLOYMENT.md) を参照 |
 | `KEEP_CONFIG` | `1` | アンインストール時のみ：`0` = 状態ディレクトリ `%ProgramData%\Salvanza`（ブランド版ビルドではそのブランド独自のもの、たとえば `%ProgramData%\NimbusBackup`）も削除します |
@@ -212,7 +233,8 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 主な機能は [2.1 の新機能](#-new-in-21)と [2.0 の新機能](#-new-in-20)に記載しています。そのほかに次の機能があります。
 - 19 のインターフェース言語：フランス語、英語、イタリア語、ドイツ語、ポーランド語、スペイン語、ブルガリア語、チェコ語、ギリシャ語、ハンガリー語、ラトビア語、リトアニア語、オランダ語、ポルトガル語、ルーマニア語、スロバキア語、トルコ語、ウクライナ語、中国語
 - フォルダーまたはディスク全体の**単発バックアップ**。マシンバックアップは `host` として、または Proxmox VE の `vm` バックアップとして保存でき、空き領域も読み取る**フォレンジックコピー**のオプションがあります
-- **Restore**（復元）：ファイル検索（ワイルドカード、正規表現、フルパス）、選択的な復元、NTFS/POSIX ACL、代替データストリーム、Windows の作成日時、オプションの検証パスに対応
+- **Restore**（復元）：ファイル検索（ワイルドカード、正規表現、フルパス）、選択的な復元とパターンによるチェック、NTFS/POSIX ACL、拡張属性、アクセス許可、所有者（Unix では root として、別のユーザー番号とグループ番号への割り当ても可）、日時をそれぞれ個別に、既存のファイルを置き換えてよいもの、代替データストリーム、Windows の作成日時、オプションの検証パスに対応
+- サーバー上のバックアップの **Manage**（管理）：ノート、保護、スナップショットとグループの削除、プレビュー付きのプルーニング、ネームスペース、ガベージコレクション、サーバーのタスク
 - 実行中のバックアップの **Pause**（一時停止）、**Resume**（再開）、**Stop**（停止）。Windows ではトレイからも操作でき、バックグラウンドサービスによる実行にも使えます
 - ライブ進行状況カード（終了予測、処理済みファイル数、アップロード速度、転送データ量、圧縮率）、**Reports**（レポート）、**Message Log**（メッセージログ）、**View Full Logs**（完全なログを表示）
 - メール通知、バックアップ前後のアクション、**Backup Set**（バックアップセット）の複製、設定のエクスポートとインポート
@@ -224,10 +246,70 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 - `salvanza-cli backup-folder`：重複排除と `-change-detection-mode legacy|data|metadata` を備えたフォルダー (pxar) バックアップ
 - `salvanza-cli backup-disk`：Windows (VSS) および Linux (elastio-snap/dattobd) マシンのディスク全体のライブバックアップ（fidx、増分、`-readfreespace` を指定しない限り空き領域はスキップ、Proxmox VE バックアップ用の `-type vm`、パーティションを除外する `-skippartition <disk>:<number>`）
 - `salvanza-cli attach-nbd`：ディスクバックアップを復元するための NBD サーバー (Linux)
+- `salvanza-cli restore`、`list`、`snapshot`、`catalog dump`、`group`、`prune`、`garbage-collect`、`change-owner`、`namespace`、`status`、`task`、`key`：公式クライアントのコマンドで、名前も引数も同じです。restore には `-owner`、`-map-uid`、`-map-gid` が加わります
+- `salvanza-cli tui`：テキストモード画面。ターミナルで動くアプリです（[後述](#text-mode-window-salvanza-cli-tui)）
 - `salvanza-cli version` はバージョンを表示し、`salvanza-cli help` はサブコマンドを一覧表示し、`salvanza-cli <command> -help` はサブコマンドのオプションを一覧表示します
 - サービスプログラム `salvanza-svc`（Windows では `salvanza-svc.exe`。Linux ではアプリの `salvanza-gui` も同様）：GUI で定義した **Backup Sets**（バックアップセット）用の `-list-sets`、`-undelete`、`-rollback`
 
-3 つのサブコマンドは、暗号化スナップショット用に `-keyfile` と `-keyfile-passphrase` を受け付けます。ツールの以前の名前 `proxmoxbackup-directory`、`proxmoxbackup-machine`、`proxmoxbackup-nbd`（および `pbsdirectorybackup`、`pbsmachinebackup`、`pbsnbd`）でも、同じフラグで同じサブコマンドが実行されるため、既存のスクリプトはそのまま動作します。完全なリファレンス：[コマンドラインマニュアル](docs/manual/CLI.md)。
+`backup-folder`、`backup-disk`、`attach-nbd` は、暗号化スナップショット用に `-keyfile` と `-keyfile-passphrase` を受け付けます。ツールの以前の名前 `proxmoxbackup-directory`、`proxmoxbackup-machine`、`proxmoxbackup-nbd`（および `pbsdirectorybackup`、`pbsmachinebackup`、`pbsnbd`）でも、同じフラグで同じサブコマンドが実行されるため、既存のスクリプトはそのまま動作します。完全なリファレンス：[コマンドラインマニュアル](docs/manual/CLI.md)。
+
+<a id="text-mode-window-salvanza-cli-tui"></a>
+
+### テキストモード画面：`salvanza-cli tui`
+
+サーバー、SSH セッション、デスクトップのないコンピューター向けの、ターミナルで動くアプリです。`salvanza-cli tui` を実行します（`-demo` を付けると、架空のデータでサービスなしに画面を見て回れます）。アプリと同様にバックグラウンドサービス経由で動作するため、管理者権限（Linux では root）が必要です。
+
+- フォルダーとディスク全体の **Backup Sets**（パーティションを除外できるディスク選択画面付き）、単発のバックアップ、そして実行、一時停止、停止、有効化、編集
+- **Restore**（復元）：暗号化されたバックアップやディスクイメージバックアップ内のファイルにも対応し、サーバーのすべてのスナップショットをまたいだファイル検索（`/`）と、すべての復元オプション（各情報を個別に、既存のものを置き換えてよいもの、パターンによるチェック、元の場所への復元、所有者、検証）を備えています。**Undelete** と **Roll back**（Undo 付き）
+- **Servers**（テスト、証明書フィンガープリントの固定。テストではそのアカウントがデータストアで何をできるかが表示されます）と**暗号化キー**（キーツール：マスターキー、署名のみのバックアップ、新しいパスフレーズ）、ネットワーク共有のログイン、設定、設定のエクスポートとインポート
+- **Manage**（画面 0）：サーバー上のバックアップ。ノート、保護、削除、プルーニング、ネームスペース、ガベージコレクション、タスク
+- 履歴、メッセージログ、レポート、ログファイル
+- Ctrl+Q、Ctrl+G、Ctrl+S は nano と同様にどこでも使え、矢印キーで画面を移動します。8、16、256、トゥルーカラーの端末に対応し、Linux のテキストコンソールも含まれます
+
+紙のキーの印刷はアプリで行います。ディスクイメージ全体をディスクに書き戻すには[ベアメタル復元](docs/manual/BMR.md)を使います。すべての画面とキーは[テキストモード画面のマニュアル](docs/manual/TUI.md)にあります。
+
+<table>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-dashboard.png" width="280">](docs/screenshots/tui-dashboard.png)
+**ダッシュボード**：Backup Sets、実行中のバックアップ、最新の実行
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-disk-picker.png" width="280">](docs/screenshots/tui-disk-picker.png)
+**ディスクイメージ**：ディスクを選び、パーティションを除外
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-restore.png" width="280">](docs/screenshots/tui-restore.png)
+**Restore**（復元）：ファイルの復元先と元に戻す情報を選ぶか、/ ですべてのスナップショットを検索
+
+</td>
+</tr>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-undelete.png" width="280">](docs/screenshots/tui-undelete.png)
+**Undelete**（削除の取り消し）：バックアップにあり、ディスクから消えたファイル
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-rollback.png" width="280">](docs/screenshots/tui-rollback.png)
+**Roll back**（ロールバック）：何が変わるかを表示し、あなたの回答を待ちます
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-servers-encryption.png" width="280">](docs/screenshots/tui-servers-encryption.png)
+**サーバーと暗号化キー**：キーの生成、インポート、確認
+
+</td>
+</tr>
+</table>
 
 ### 📸 スクリーンショット
 
@@ -337,7 +419,9 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 
 **GUI：** **Preferences > Account Information**（設定 > アカウント情報）を開き、サーバーを編集して **Encryption**（暗号化）タブを使います。既存のキー（キーファイルのコピー、またはカメラ、スキャン、写真から読み取った紙のキー、あるいは手入力したキー）を **Import...**（インポート）するか、新しいキーを **Generate...**（生成）します。タブにはキーのフィンガープリントが表示されます。**Save a copy...**（コピーを保存）と **Print a paper key...**（紙のキーを印刷、QR コード付き）で、コンピューターから離れた場所にコピーを保管できます。**Reports**（レポート）には、各バックアップが暗号化されたかどうかが表示されます。**キーファイルがなければスナップショットは復元できません。このマシンから離れた安全な場所にコピーを保管してください。**
 
-**パスフレーズで保護されたキー（scrypt または PBKDF2）：** **Ask me**（毎回確認する）は、アプリの 1 セッションの間だけパスフレーズをメモリに保持します。**Remember on this computer**（このコンピューターに記憶する）は PBS トークンと同様に保存するもので、スケジュールとバックグラウンドサービスにはこちらを選びます。
+**パスフレーズで保護されたキー（scrypt または PBKDF2）：** **Ask me**（毎回確認する）は、アプリの 1 セッションの間だけパスフレーズをメモリに保持します。**Remember on this computer**（このコンピューターに記憶する）は PBS トークンと同様に保存するもので、スケジュールとバックグラウンドサービスにはこちらを選びます。**Change the passphrase...**（パスフレーズを変更）は、キー自体を変えずに、そのようなキーに新しいパスフレーズを設定します。
+
+**マスターキーと署名のみ：** マスター公開鍵を使うと、各バックアップはマスター公開鍵でロックした暗号化キーのコピーも保存します。そのため、紛失したキーは、マスターキーの秘密鍵があればどのスナップショットからでも復旧できます（Encryption タブの **Create master key...**、**Use a master public key file...**、**Recover a lost key with the master key...**、コマンドラインでは `salvanza-cli key`）。**Only sign the backups** は、データを暗号化せずに保存し、各スナップショットにキーで署名します（`-crypt-mode sign-only`）。テキストモード画面にも **Key tools** に同じ機能があります。
 
 **CLI：**
 ```shell
@@ -347,7 +431,7 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 
 **ベアメタル復元：** 復元 ISO はキー（なし、USB メモリ上のキーファイル、または入力したパス）と、保護されたキーのパスフレーズを尋ねます。キーが ISO に書き込まれることはありません。
 
-暗号化されたスナップショットの復元には同じキーファイルが必要です。紛失した場合、復旧する手段はありません。
+暗号化されたスナップショットの復元には同じキーファイルが必要です。紛失した場合、バックアップにマスターキーを設定していない限り、復旧する手段はありません。
 
 ## フォルダーバックアップの高速化：変更検出
 
@@ -385,9 +469,9 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 バックアップがこのクライアントに縛られることはありません。標準のアーカイブに加えて 2 つの追加データがありますが、公式クライアントはそれらがなくても通常どおりファイルを復元します。
 
 - フォルダースナップショットのルートにある `.proxmox_backup_client_meta.json` は元のパスを記録します。公式クライアントはこれを通常のファイルとして復元します。
-- 各フォルダースナップショットとともに保存される `proxmox-client-acls.json.gz.blob` は、アーカイブに入らない情報を記録します。Windows では NTFS のアクセス許可、属性、作成日時、代替データストリーム、拡張属性、Linux では拡張属性と POSIX ACL です。公式クライアントと PBS の Web 画面はこれを無視し、このクライアントの復元はこれらを元に戻します。
+- 各フォルダースナップショットとともに保存される `proxmox-client-acls.json.gz.blob` は、アーカイブに入らない情報を記録します。Windows では NTFS のアクセス許可、属性、作成日時、代替データストリーム、拡張属性、Linux では SELinux ラベル、macOS では ACL、フラグ、作成日時、そして BSD と Solaris で、アーカイブに収まらない情報です。公式クライアントと PBS の Web 画面はこれを無視し、このクライアントの復元はこれらを元に戻します。
 
-Linux では、公式クライアントは POSIX ACL、拡張属性、ファイルケーパビリティ、ファイル属性、ハードリンク、特殊ファイルをアーカイブ自体に保存します。バージョン 2.1 からこのクライアントも同じ方法でそれらを書き込み、読み込むため、2 つのクライアント間でどちらの方向にも引き継がれます。
+Linux では、公式クライアントは POSIX ACL、拡張属性、ファイルケーパビリティ、ファイル属性、クォータプロジェクト ID、ハードリンク、FIFO、ソケット、デバイスノードをアーカイブ自体に保存します。バージョン 2.1 からこのクライアントも同じ方法でそれらを書き込み、読み込むため、2 つのクライアント間でどちらの方向にも引き継がれます（`proxmox-backup-client` 4.2.8 でテスト済み）。macOS、FreeBSD、NetBSD、Solaris、illumos の拡張属性と POSIX ACL もアーカイブに含まれます。[対応システム](docs/COMPATIBILITY.md)を参照してください。
 
 ## マシン全体のライブバックアップ
 
@@ -409,9 +493,9 @@ Windows のマシンバックアップは VSS を使います。Linux には VSS
 
 次の 2 点が必要です。満たされていない場合、Linux のマシンバックアップは実行を拒否します。
 
-1. **カーネルモジュールがインストールされ、読み込まれている必要があります。** カーネル更新のたびに再ビルドされるよう DKMS でインストールし、起動のたびに読み込まれるようにしてください。GUI マニュアルの [Linux スナップショット：elastio-snap または dattobd のインストール](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) の節に、Debian、Ubuntu、Mint、Fedora でテスト済みの手順と、Secure Boot および確認方法が載っています。2026 年 11 月時点では、どちらのモジュールもカーネル 7（更新後の Fedora 44）ではビルドできません。
+1. **カーネルモジュールがインストールされ、読み込まれている必要があります。** カーネル更新のたびに再ビルドされるよう DKMS でインストールし、起動のたびに読み込まれるようにしてください。GUI マニュアルの [Linux スナップショット：elastio-snap または dattobd のインストール](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) の節に、Debian、Ubuntu、Mint、Fedora でテスト済みの手順と、Secure Boot および確認方法が載っています。カーネル 7（更新後の Fedora 44）では、どちらのモジュールも公開されているままではビルドできません。プロジェクトのスクリプト `packaging/linux/elastio-snap/install-elastio-snap.sh` が、これを修正するパッチを当てて elastio-snap をビルドします。どちらのモジュールも、Fedora の既定のファイルシステムである **btrfs** のスナップショットは取得できません。btrfs 上のパーティションとフォルダーでは、スナップショットをオフにする必要があります（後述）。
 
-2. **バックアップは root で実行する必要があります。** モジュールの制御インターフェースは root 専用で、一般ユーザーではスナップショットが拒否されます。バックグラウンドサービスは root で動作します。サービスを使わない場合は、アプリで **Restart as administrator**（管理者として再起動）を使うか、`salvanza-cli backup-disk` を `sudo` で実行してください。通常のフォルダーバックアップには root は不要です。
+2. **バックアップは root で実行する必要があります。** モジュールの制御インターフェースは root 専用で、一般ユーザーではスナップショットが拒否されます。バックグラウンドサービスは root で動作します。サービスを使わない場合は、アプリで **Restart as administrator**（管理者として再起動）を使うか、`salvanza-cli backup-disk` を `sudo` で実行してください。フォルダーバックアップで両方が必要になるのは、スナップショットも取る場合だけです（**Backup Set** で **Use VSS** にチェックを入れた場合。コマンドラインでは `-novss` を指定しない場合）。スナップショットを取れないバックアップは、その理由（root ではない、モジュールが読み込まれていない、モジュールがスナップショットを取れないファイルシステム）を表示します。
 
 GUI では、Linux マシンの **Backup Set**（バックアップセット）で **Use snapshots**（スナップショットを使用）のチェックを外し、ディスクをライブで読み取ることもできますが、2 つ目のチェックボックス（「Run without a snapshot: I accept the backup may be inconsistent」（スナップショットなしで実行：バックアップに不整合が生じる可能性を受け入れる））にチェックを入れた場合に限ります。チェックがないと、毎回の実行が停止し、その理由が表示されます。マウントされていないパーティションは直接読み込まれます。
 
@@ -456,9 +540,18 @@ salvanza-cli backup-folder
   -backup-id string          Backup ID (default: the hostname)
   -backupdir string          Source directory, must not be a symlink; repeat for several
   -change-detection-mode     legacy (default), data or metadata
+  -exclude string            Leave out files and folders matching the pattern; repeat for several
+  -exclude-style string      default, or official to read -exclude as proxmox-backup-client does
+  -all-file-systems, -include-dev string
+                             Linux: also back up file systems mounted inside the folder
+  -skip-lost-and-found, -skip-nodump
+                             Leave out lost+found; Linux: leave out files marked no dump
+  -dry-run                   Say what would be backed up, without connecting
   -novss                     Do not snapshot the source (VSS on Windows, elastio-snap/dattobd on Linux)
   -keyfile string            PBS encryption key file
   -keyfile-passphrase string Passphrase for a protected key (asked for when omitted)
+  -crypt-mode string         encrypt (default with a key), sign-only or none
+  -master-pubkey-file string RSA master public key: also store the key in each snapshot, locked with it
   -no-mtime                  Record 1970-01-01 as every file and folder time (see below)
   -backupstream string       Back up standard input as <name>.didx instead of a directory
   -pxarout string            Also write the archive to a local file (debugging)
@@ -552,6 +645,9 @@ make pkgfedora    # .rpm (in Docker)
 make pkgarch      # Arch package (on Arch)
 make msi          # Windows MSIs on Linux (Docker + Wine + WiX), one per brand
 make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.iso
+make msi-win7     # optional: the Windows 7 MSIs (go-legacy-win7), <Brand>-<version>-windows7-x64.msi
+make msi-win7-x86 # optional: the 32-bit Windows MSIs, <Brand>-<version>-windows7-x86.msi
+make clonezilla-x86  # optional: the 32-bit ISO, dist/Salvanza-BMR-<version>-x86.iso
 ```
 
 ビルド済みのフロントエンド（`gui/frontend/dist`）はコミットされているため、Node.js が必要なのはフロントエンドを変更する場合だけです（`gui/frontend` で `npm install` と `npm run build`、またはホットリロード用に `wails dev`）。テスト：`make test`。
@@ -571,9 +667,10 @@ make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.
 
 ### 💿 ベアメタル復元 ISO
 
-復元 ISO (Salvanza-BMR) は、標準の Clonezilla Live ISO に `pbsnbd` バイナリ（`salvanza-cli attach-nbd` のコードを `nbd/cmd/pbsnbd` から単独でビルドしたもの）と 2 つのメニュー項目を追加したものです。CD や USB メモリ（`dd` で書き込むか、Ventoy の USB メモリから）から起動でき、UEFI マシンでも BIOS マシンでも動作します。
+復元 ISO (Salvanza-BMR) は、標準の Clonezilla Live ISO に `pbsnbd` バイナリ（`salvanza-cli attach-nbd` のコードを `nbd/cmd/pbsnbd` から単独でビルドしたもの）、静的な `salvanza-cli`、3 つのメニュー項目を追加したものです。CD や USB メモリ（`dd` で書き込むか、Ventoy の USB メモリから）から起動でき、UEFI マシンでも BIOS マシンでも動作します。
 
 - **`ocs-pbs-bare-metal-restore`**：最初の既定のブートメニュー項目 **PBS Bare Metal Restore**（PBS ベアメタル復元）です。Clonezilla の言語とキーボードの質問を省略し、PBS の認証情報の入力から復元の完了までまっすぐ進みます。まず DHCP を試し（失敗した場合にのみ静的 IP を尋ねます）、バックアップが暗号化されていれば USB メモリから暗号化キーを読み込み、ターゲットディスクの検出では起動元の USB メモリを候補に出しません。Windows と Linux のバックアップをどちらも復元でき（復元はブロック単位）、ベアメタルにも空の VM にも復元できます。
+- **`ocs-pbs-full-computer-backup`**：2 番目のブートメニュー項目 **PBS Full Computer Backup Wizard** です。クライアントを実行できないコンピューター向けに、`salvanza-cli backup-disk` でコンピューターのディスクをバックアップします。2 つのウィザードは `pbs-server-details.sh` を共有しており、これが USB メモリ上のサーバー情報を読み込み、保存します。
 - **`ocs-pbs-nbd`**：Clonezilla 自身のモード選択メニュー内の **pbs-nbd** 項目です。PBS の接続情報とスナップショットを尋ね、それを `/dev/nbd0` に接続した後、Clonezilla の通常のディスク復元ウィザードに引き渡し、手動で操作できるようにします。
 
 ```bash
@@ -584,7 +681,7 @@ make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.
   ./clonezilla-patch/ocs-pbs-nbd ./clonezilla-patch/ocs-pbs-bare-metal-restore
 ```
 
-`make clonezilla` は標準の ISO をダウンロードし、`pbsnbd` をビルドして同じ処理を行い、`dist/Salvanza-BMR-<version>-x64.iso` を書き出します。詳細（その場での差し替えではなく ISO 全体を再構築する理由、前提条件、メニューの流れ、検証）は **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)** に、使い方は **[ベアメタル復元マニュアル](docs/manual/BMR.md)** にあります。
+`make clonezilla` は標準の ISO をダウンロードし、`pbsnbd` をビルドして同じ処理を行い、`dist/Salvanza-BMR-<version>-x64.iso` を書き出します。`make clonezilla-x86` は、Clonezilla の最後の 32 ビットリリースをベースに、オプションの 32 ビット ISO をビルドします。詳細（その場での差し替えではなく ISO 全体を再構築する理由、前提条件、メニューの流れ、検証）は **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)** に、使い方は **[ベアメタル復元マニュアル](docs/manual/BMR.md)** にあります。
 
 ### Windows GUI のビルド
 
@@ -646,7 +743,7 @@ GPLv3：[LICENSE](LICENSE) ファイルを参照してください。
 
 ## 🤝 貢献
 
-貢献を歓迎します。特に次のものを歓迎します。
+貢献を歓迎します。プルリクエストは `develop` ブランチに送ってください。方法と事前に確認すべきことは [CONTRIBUTING.md](CONTRIBUTING.md) にあります。特に次のものを歓迎します。
 
 1. バージョン 2.0 向けの README とユーザーマニュアルの翻訳
 2. チャンクの非同期／マルチコアアップロード（マルチコア圧縮はマシンバックアップですでに実装済み）

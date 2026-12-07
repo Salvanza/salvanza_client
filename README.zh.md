@@ -20,17 +20,16 @@
 
 它是一**套工具**：
 
-- **Salvanza 应用** `salvanza-gui`（最初由 RDEM Systems 开发，名为 Nimbus Backup GUI，后由 mjb-is 重新设计和扩展）：适用于 Windows 和 Linux 的应用程序。Backup Set（备份集）按触发器运行（设定的时间、计算机上的事件、重新连上服务器时）；文件夹备份和整盘备份都使用一致性快照（Windows 上用 VSS，Linux 上用 elastio-snap/dattobd）；可以从文件夹备份和机器备份中恢复文件；支持 Undelete（找回已删除文件）和 Roll back（回滚）、多台 PBS 服务器、客户端加密，以及后台服务 `salvanza-svc`，让备份集在无人登录时也能运行。
+- **Salvanza 应用** `salvanza-gui`（最初由 RDEM Systems 开发，名为 Nimbus Backup GUI，后由 mjb-is 重新设计和扩展）：适用于 Windows 和 Linux 的应用程序。Backup Set（备份集）按触发器运行（设定的时间、计算机上的事件、重新连上服务器时）；文件夹备份和整盘备份都使用一致性快照（Windows 上用 VSS，Linux 上用 elastio-snap/dattobd）；可以从文件夹备份和机器备份中恢复文件，并支持所有恢复选项；支持 Undelete（找回已删除文件）和 Roll back（回滚）、多台 PBS 服务器及其上备份的管理、带主密钥的客户端加密，以及后台服务 `salvanza-svc`，让备份集在无人登录时也能运行。
 - **`salvanza-cli`**：一个命令行工具，每项任务对应一个子命令：
   - **`salvanza-cli backup-folder`**：文件夹（pxar）备份，带重复数据删除和变更检测。
   - **`salvanza-cli backup-disk`**：在线整盘备份（fidx），适用于 Windows 和 Linux 机器。恢复后的映像可以直接启动。
   - **`salvanza-cli attach-nbd`**：把磁盘备份挂接为 NBD 块设备（Linux）。
-- **裸机恢复 ISO**（Salvanza-BMR）：基于 Clonezilla Live，从开机到重启全程引导恢复。
+  - **`salvanza-cli restore`**，以及官方客户端的列表、快照、组、清理（prune）、命名空间、任务和密钥命令，使没有安装应用的服务器和计算机也能通过命令行恢复和管理备份。
+- **裸机恢复 ISO**（Salvanza-BMR）：基于 Clonezilla Live，从开机到重启全程引导恢复，另有一个向导，可备份无法运行本客户端的整台计算机。
 - **恢复到更小的磁盘**（数据放得下时）：恢复 ISO 在恢复过程中缩小一个分区，保留磁盘和分区的 ID，并且从不写入备份（[方法](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)）。
 
 > 关键词：salvanza · proxmox backup server client windows · PBS 客户端 · Windows VSS 备份 · 不可变异地备份 · 物理机转虚拟机（P2V） · 裸机恢复 · Proxmox Backup Server 界面。
-
-<a id="-new-in-20"></a>
 
 ## 💡 为什么使用本客户端
 
@@ -39,7 +38,7 @@
 - **Windows。** Windows 没有官方客户端。这里有命令行工具和应用程序，通过 VSS 快照备份文件夹，并可在线备份整个磁盘。
 - **适用于 Windows 和 Linux 的应用程序**：Backup Set（备份集）可在设定的时间、计算机启动、唤醒、有人登录或闲置时，或能连上其服务器时运行，由后台服务执行，无需任何人登录；带搜索的恢复、Undelete（找回已删除文件）和 Roll back（回滚）、报告和电子邮件。
 - **整台机器**：可启动的磁盘镜像、从镜像中恢复单个文件，以及引导式裸机恢复 ISO，可恢复到同一台计算机、新硬件或 Proxmox VE 虚拟机。
-- **保留 Windows 文件信息**：NTFS 权限、属性、备用数据流、扩展属性和创建时间会随每次文件夹备份一起记录，本客户端的恢复会把它们还原。
+- **保留 Windows 文件信息**：NTFS 权限、属性、任意大小的备用数据流、扩展属性、创建时间和访问时间、硬链接、100 ns 精度的时间、短文件名、对象 ID、完整性标签和链接，都会随每次文件夹备份一起记录；以管理员身份运行时，账户无权读取的文件也会被备份；EFS 文件保持加密状态；本客户端的恢复会把这一切都还原。
 - **不被绑定**：本客户端备份的内容可以用官方客户端恢复，官方客户端备份的内容也可以用本客户端恢复（见下文）。
 
 <a id="-new-in-21"></a>
@@ -47,10 +46,10 @@
 
 主要新增内容：
 
-- **文本模式窗口：`salvanza-cli tui`。** 在终端中运行的应用，适用于服务器、SSH 会话和没有桌面的计算机，包括 Linux 文本控制台。可以管理文件夹和整盘的 Backup Set（运行、暂停、停止、编辑、添加）、恢复（包括加密备份）、Undelete 和 Roll back、PBS 服务器和加密密钥、网络共享、首选项、历史记录、消息日志和日志文件。参见[文本模式窗口手册](docs/manual/TUI.md)。
+- **文本模式窗口：`salvanza-cli tui`。** 在终端中运行的应用，适用于服务器、SSH 会话和没有桌面的计算机，包括 Linux 文本控制台。可以管理文件夹和整盘的 Backup Set（运行、暂停、停止、编辑、添加）、跨快照搜索并支持所有恢复选项的恢复（也包括加密备份和磁盘映像内的文件）、Undelete 和 Roll back、PBS 服务器、加密密钥和主密钥、管理服务器上的备份、网络共享、首选项、历史记录、消息日志和日志文件。参见[文本模式窗口手册](docs/manual/TUI.md)。
 - **裸机恢复到更小的磁盘。** 以前，机器备份需要一块至少和原磁盘一样大的磁盘。现在恢复 ISO 会先检查数据是否放得下，显示方案，在恢复过程中缩小一个分区，保留磁盘和分区的 ID，并且从不写入备份。支持 Windows 和 Linux、MBR 和 GPT、UEFI 和 BIOS。恢复向导也更简明了，每个版本都有自己的 ISO。参见[恢复到更小的磁盘](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)。
 - **从恢复 ISO 备份整台计算机。** 适用于无法运行 Salvanza 的计算机（Windows XP、旧版 Linux）或已无法启动的计算机：ISO 菜单的第二项会把它的磁盘备份为普通的整机备份，恢复向导会列出它。两个向导都可以把服务器信息保存在 U 盘上，并用密码保护。参见[从 ISO 备份整台计算机](docs/manual/BMR.md#10-backing-up-a-whole-computer-from-the-iso)。
-- **面向较旧计算机的可选版本。** 适用于 Windows 7、8 和 8.1（`windows7-x64`）以及 32 位 Windows 7 至 10（`windows7-x86`）的单独安装程序，由同一份代码用 go-legacy-win7 构建，这是恢复了 Windows 7 支持的社区版 Go；尽力而为，不提供任何保证。另有 32 位恢复 ISO（`Salvanza-BMR-<version>-x86.iso`），适用于处理器无法运行 64 位程序的计算机，包含两个向导：已在仅支持 32 位的处理器上用 Windows XP 测试。自 2.1 起的每个正式版本都包含它们，位于 "Legacy systems" 下，尽力而为；参见 [Optional builds for older computers](README.md#optional-builds-for-older-computers)（英文）。
+- **面向较旧计算机的可选版本。** 适用于 Windows 7、8 和 8.1（`windows7-x64`）以及 32 位 Windows 7 至 10（`windows7-x86`）的单独安装程序，由同一份代码用 go-legacy-win7 构建，这是恢复了 Windows 7 支持的社区版 Go；尽力而为，不提供任何保证。另有 32 位恢复 ISO（`Salvanza-BMR-<version>-x86.iso`），适用于处理器无法运行 64 位程序的计算机，包含两个向导：已在仅支持 32 位的处理器上用 Windows XP 测试。自 2.1 起的每个正式版本都包含它们，位于 "Legacy systems" 下；参见下文的[面向较旧计算机的可选版本](#optional-builds-for-older-computers)。
 - **Backup Set 按触发器运行，笔记本电脑可在夜间备份。** 备份集的 **When to run**（何时运行；以前叫 **Schedule** 选项卡）选项卡列出它的触发器，定时计划现在只是三种触发器之一：
   - **At set times**（在设定的时间）：和以前一样的计划，每个备份集可有多个，每个计划都可以单独选择是否为其运行把计算机从睡眠或休眠中唤醒、到时连不上服务器时是否等待，以及是否只在某些网络上运行。
   - **When the server can be reached**（能连上服务器时）：笔记本电脑一回到家或连上 VPN 就备份，最多每 N 小时一次，可选只在某些网络或连接类型上运行，并且不在按流量计费的连接上运行。
@@ -59,9 +58,16 @@
   备份运行期间计算机保持唤醒。使用电池时，备份集可以等到接上电源或电量足够再开始，并在电量过低时取消备份。备份完成后，计算机可以重新睡眠、休眠或关机。在带有 Modern Standby 的 Windows 笔记本电脑上，是否执行唤醒由 Windows 决定，因此不能保证（手册中的“Waking the computer”一节介绍了可靠的做法）。在 2.0 中保存的备份集照旧运行。参见 [When to run](docs/manual/GUI.md#63-when-to-run-tab)。
 - **加密备份会被压缩**，与 proxmox-backup-client 的压缩方式相同，因此在数据存储上占用更少空间，发送也更快。每台配有密钥的服务器都有一个 **Compress encrypted backups**（压缩加密备份）开关：关闭时，备份仍可被 2.0 版及其恢复 ISO 读取。现在每个备份都会记录生成它的版本，因此旧版本遇到较新的格式时会说明需要哪个版本，而不是中途失败。也可以完全关闭压缩（级别 None），用于无法压缩的数据。参见[加密选项卡](docs/manual/GUI.md#encryption-tab)。
 - **排除规则与官方客户端的 `.pxarexclude` 一致。** 规则按顺序读取，最后一条匹配的规则说了算。以 `!` 开头的规则会把前面规则排除的内容加回来，因此 `*`、`!**/`、`!*.pst` 会备份所有文件夹，但其中只备份 `.pst` 文件。`**` 可跨越任意层文件夹（`**/cache`），以 `/` 结尾的规则只匹配文件夹。不含 `!` 的列表排除的内容与以前完全相同。参见[排除](docs/manual/GUI.md#exclusions)。
+- **Linux 文件夹备份遍历的范围与官方客户端一致。** 它停留在所备份文件夹所在的文件系统内（`-all-file-systems` 和 `-include-dev` 可改变这一点），从不进入 `/proc`、`/sys` 和其他虚拟文件系统，遵循 `.pxarexclude` 文件，并可排除 `lost+found` 和标记为不转储（no dump）的文件。`-exclude-style official` 按官方客户端的规则解释规则，`-dry-run` 无需服务器即可显示备份将会做什么。应用的 Exclusions 选项卡和文本窗口的备份集编辑器提供以上所有选项以及试运行；2.1 之前保存的 Linux 备份集仍然备份所有文件系统。参见 [Linux 备份遍历的范围](docs/manual/CLI.md#what-a-linux-backup-walks)。
+- **备份包含官方客户端保留的信息，双向通用。** 在 Linux、macOS、FreeBSD、NetBSD、Solaris 和 illumos 上，归档包含扩展属性、ACL、硬链接、FIFO、套接字和设备节点；在 Linux 上还包含文件 capabilities、文件属性和配额项目 ID，使用与 `proxmox-backup-client` 相同的记录，因此两个客户端都能连同这些信息恢复对方的备份。Windows 符号链接和目录联接（junction）也会被备份和恢复。参见[权限、属性和日期](docs/manual/CLI.md#permissions-attributes-and-dates)。
+- **应用和文本窗口都提供所有恢复选项。** 访问控制列表、扩展属性、权限、所有者和时间可各自单独选择，还可设定什么可以替换已有文件、按模式勾选文件、原位恢复和校验步骤，与 `salvanza-cli restore` 的选项相同。在 Unix 上以 root 恢复时，可以让每个文件使用同一个所有者，或把用户和组编号映射为其他编号（`-owner`、`-map-uid`、`-map-gid`，以及应用和文本窗口中的 Owners 字段）。在 Windows 上恢复 Unix 备份时，所有者和权限模式会写入 `unix-permissions.salvanza.sh`。参见[选择位置和方式](docs/manual/GUI.md#94-choose-where-and-how)。
+- **在应用和文本窗口中管理服务器。** 应用的 **Manage** 页面和文本窗口的 0 号屏幕可完成命令行 `snapshot`、`group`、`prune`、`garbage-collect`、`namespace` 和 `task` 命令所做的事：备注和保护、删除快照和组、带预览的清理（prune）、命名空间、数据存储的使用情况、垃圾回收和服务器任务。参见[管理服务器](docs/manual/GUI.md#18-manage-a-server)。
+- **应用和文本窗口中的主密钥、仅签名备份和新口令。** 创建主密钥，这样丢失的加密密钥就能从任何快照中找回；可以以未加密但已签名的方式存储备份；也可以为密钥设置新口令。参见[加密选项卡](docs/manual/GUI.md#encryption-tab)。
+- **裸机恢复 ISO 的下载与应用一致。** **Tools > Download Bare Metal Restore ISO** 会打开已安装版本的发布页面，其中的 ISO 可以恢复该版本写入的一切内容。
 
-此外：运行日志改为每周一个文件，而不是每次运行一个文件；测试连接会说明该账户在数据存储上能做什么；还有约 28 项修复。参见 [CHANGELOG](CHANGELOG.md)。
+此外：发布文件现在按 `<name>-<version>-<system>-<processor>` 命名（例如 `Salvanza-2.1.0-windows-x64.msi`；新旧名称对照见 CHANGELOG）；运行日志改为每周一个文件，而不是每次运行一个文件；测试连接会说明该账户在数据存储上能做什么；恢复会还原它所创建文件夹的权限，而不改动已存在文件夹的权限；还有约 28 项修复。参见 [CHANGELOG](CHANGELOG.md)。
 
+<a id="-new-in-20"></a>
 ## 🆕 2.0 新特性
 
 2.0 版本把大量关于 GUI、后台服务和备份引擎的工作合并进了本项目（见 [CHANGELOG](CHANGELOG.md)）。与 1.2 相比：
@@ -108,15 +114,16 @@ Salvanza 是 Proxmox Backup Client 的新名称，升级是自动完成的。安
 | **从机器备份中取回文件** | 一台笔记本 127 GB 的 C: 盘，包含 430,000 个文件，列出文件只需 4 到 15 秒。无需事先挂载或下载任何内容。 |
 | **裸机恢复** | 启动 ISO（U 盘、光盘或网络启动），输入 PBS 信息，选择备份：一台 32 GB 的 Windows 机器在开机 8 分钟后就回到了登录界面。 |
 | **Undelete（找回已删除文件）** | 从一个包含 761,000 个文件的共享中删除 39 GB 后，对最近 7 天的备份进行 Undelete 搜索，约一分钟就准确找到了这些文件，并把它们放回原处。 |
-| **恢复保真度** | Windows 上：NTFS 权限、属性、备用数据流、扩展属性、创建时间和文件夹时间；Linux 上：权限模式、所有者、ACL、扩展属性和符号链接。 |
+| **恢复保真度** | Windows 上：NTFS 权限、属性、备用数据流、扩展属性、硬链接、链接、EFS、稀疏文件和压缩文件、创建时间、访问时间和文件夹时间；Linux、macOS、BSD 和 Solaris 上（以各系统实际具备的为限）：权限模式、所有者、ACL、扩展属性、文件 capabilities、硬链接、特殊文件和符号链接。 |
 
 ## 📖 用户手册
 
 | 手册 | 内容 |
 |---|---|
-| **[GUI 手册](docs/manual/GUI.md)** | 安装、PBS 服务器、备份集与计划、增量备份、进度、恢复、Undelete、Roll back、Reports（报告）、日志、Preferences（首选项）、后台服务、故障排除 |
-| **[命令行手册](docs/manual/CLI.md)** | `salvanza-cli backup-folder`、`backup-disk`、`attach-nbd`：所有参数、配置文件、退出代码、计划任务 |
-| **[裸机恢复手册](docs/manual/BMR.md)** | 恢复 ISO 的分步说明；把 `vm` 备份恢复到 Proxmox VE；物理机转虚拟机；恢复到不同硬件 |
+| **[GUI 手册](docs/manual/GUI.md)** | 安装、PBS 服务器、备份集与计划、增量备份、进度、恢复、Undelete、Roll back、管理服务器、Reports（报告）、日志、Preferences（首选项）、后台服务、故障排除 |
+| **[文本模式窗口手册](docs/manual/TUI.md)** | `salvanza-cli tui`：在终端中运行的应用，适用于服务器和 SSH 会话：每个屏幕和每个按键 |
+| **[命令行手册](docs/manual/CLI.md)** | `salvanza-cli backup-folder`、`backup-disk`、`attach-nbd`、`restore`、列表和管理命令以及 `key`：所有参数、配置文件、退出代码、计划任务 |
+| **[裸机恢复手册](docs/manual/BMR.md)** | 恢复 ISO 的分步说明；更小的磁盘；把 `vm` 备份恢复到 Proxmox VE；物理机转虚拟机；不同的硬件；从 ISO 备份整台计算机；32 位 ISO |
 | [恢复场景](docs/RESTORE_GUIDE.md) | 什么情况下使用哪种恢复方式 |
 | [手册索引](docs/manual/README.md) | 各手册概览 |
 
@@ -138,9 +145,23 @@ Salvanza 是 Proxmox Backup Client 的新名称，升级是自动完成的。安
 | macOS | macOS 服务归档 `salvanza-service-<version>-macos-arm64.tar.gz`（Apple 芯片）或 `-macos-x64.tar.gz`（Intel）：后台服务和 `salvanza-cli`，用文本窗口（`sudo salvanza-cli tui`）设置。解压后运行 `sudo sh install.sh`（[方法](docs/manual/CLI.md#macos-the-background-service)） |
 | 只用命令行 | 各平台的 `salvanza-cli` 压缩包 |
 | 需要恢复的机器 | 裸机恢复 ISO（[裸机恢复手册](docs/manual/BMR.md#3-get-the-iso-and-make-the-boot-media)），或自行构建（[见下文](#-bare-metal-restore-iso)） |
-| Windows 7、8 或 8.1、32 位 Windows，或仅支持 32 位的计算机 | 可选版本，自 2.1 起的每个正式版本的 "Legacy systems" 下都有（[获取方法](README.md#optional-builds-for-older-computers)，英文） |
+| Windows 7、8 或 8.1、32 位 Windows，或仅支持 32 位的计算机 | 可选版本（[见下文](#optional-builds-for-older-computers)） |
 
 如果某个版本没有提供 Linux 软件包，可以用 `make deb`、`make pkgfedora` 或 `make pkgarch` 自行构建（[BUILD.md](BUILD.md)、[packaging/debian/README.md](packaging/debian/README.md)）。
+
+<a id="optional-builds-for-older-computers"></a>
+
+### 面向较旧计算机的可选版本
+
+这些版本由同一份代码构建，自 2.1 起的每个正式版本都包含它们，位于 "Legacy systems" 下。它们是尽力而为的，不提供任何保证，性能方面也一样：如果某个版本构建失败，该正式版本会在没有它的情况下发布，并在发布说明中注明。
+
+| 你的环境 | 使用 |
+|---|---|
+| Windows 7、8 或 8.1，或 Server 2008 R2 或 2012（64 位） | `Salvanza-<version>-windows7-x64.msi`，用 go-legacy-win7 构建，这是一个社区版 Go，恢复了官方 Go 已移除的 Windows 7 支持。它获得 Go 安全修复的时间可能晚于主构建。应用需要 WebView2 Runtime 109（[方法](docs/manual/GUI.md#windows-7-a-separate-build-best-effort)）。已在 Windows 7 Professional SP1 上测试 |
+| 32 位 Windows 7、8、8.1 或 10 | `Salvanza-<version>-windows7-x86.msi`，面向 32 位 Windows 的同一构建。它拒绝在 64 位 Windows 上安装。已在 Windows 7 Ultimate SP1 和 Windows 10（32 位）上测试 |
+| 处理器无法运行 64 位程序的计算机（许多 Windows XP 计算机） | `Salvanza-BMR-<version>-x86.iso`，基于 Clonezilla 最后一个 32 位版本构建的恢复 ISO，包含恢复向导和 Full Computer Backup Wizard（[32 位 ISO](docs/manual/BMR.md#12-the-32-bit-iso-for-computers-without-64-bit-support)）。已用 Windows XP 测试 |
+
+请从[发布页面](https://github.com/salvanza/salvanza_client/releases)下载。开发版构建：在 GitHub 的 **Actions** 中手动运行 **Build and Release**，并勾选 **Also build the Windows 7 installers** 和 **Also build the 32-bit restore ISO**，即可在该次运行的 **Artifacts** 中得到它们。也可以用 `make msi-win7`、`make msi-win7-x86` 和 `make clonezilla-x86` 自行构建（[BUILD.md](BUILD.md)）。无法从 U 盘启动的旧计算机可以从光盘启动 ISO。
 
 Linux 软件包会安装一个菜单项 **Salvanza for Proxmox Backup Server**，以当前用户身份启动应用。全新安装时会启用后台服务（`salvanza.service`）；升级时保留你之前的选择。`salvanza` 软件包取代之前的 `proxmoxbackupclient` 和 `pbsgo` 软件包。软件包依赖 polkit（pkexec），应用用它来连接服务。
 
@@ -197,7 +218,7 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 | 属性 | 默认值 | 含义 |
 | --- | --- | --- |
 | `SERVICEAUTOSTART` | `1` | `0` = 服务以 **Manual**（手动）方式安装并保持**停止**：已安装，但从不启用或自动启动 |
-| `AUTOSTART` | `1` | `0` = 每个用户登录时不在托盘中启动应用 |
+| `AUTOSTART` | `0` | `1` = 每个用户登录时在托盘中启动应用（安装程序中的 **Start Salvanza for Proxmox Backup Server when a user signs in** 复选框）。未指定时，升级会保留已安装版本的选择 |
 | `DESKTOPSHORTCUTS` | `1` | `0` = 不创建桌面快捷方式（“开始”菜单项总会添加） |
 | `CONFIGFILE` | | 用 **Preferences > Export Settings**（首选项 > 导出设置）保存的文件的完整路径：在服务启动前合并其中的 PBS 服务器和备份集。根据导出计算机名称生成的备份 ID，会改为根据每台计算机自己的名称生成。见 [installer/DEPLOYMENT.md](installer/DEPLOYMENT.md) |
 | `KEEP_CONFIG` | `1` | 仅用于卸载：`0` = 同时删除 `%ProgramData%\Salvanza` 状态目录（品牌版构建则删除它自己的目录，例如 `%ProgramData%\NimbusBackup`） |
@@ -211,7 +232,8 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 主要功能见 [2.1 新特性](#-new-in-21)和 [2.0 新特性](#-new-in-20)。此外还有：
 - 19 种界面语言：法语、英语、意大利语、德语、波兰语、西班牙语、保加利亚语、捷克语、希腊语、匈牙利语、拉脱维亚语、立陶宛语、荷兰语、葡萄牙语、罗马尼亚语、斯洛伐克语、土耳其语、乌克兰语和简体中文
 - 文件夹或整盘的**一次性备份**；机器备份可存储为 `host` 备份，也可存储为 Proxmox VE `vm` 备份，并提供连空闲空间一起读取的**取证副本**选项
-- **恢复**：支持文件搜索（通配符、正则表达式、完整路径）、选择性恢复、NTFS/POSIX ACL、备用数据流、Windows 创建时间，以及可选的校验步骤
+- **恢复**：支持文件搜索（通配符、正则表达式、完整路径）、选择性恢复和按模式勾选、NTFS/POSIX ACL、扩展属性、权限、所有者（在 Unix 上以 root 身份时也可映射为其他用户和组编号）和时间可各自单独选择，还可设定什么可以替换已有文件、备用数据流、Windows 创建时间，以及可选的校验步骤
+- **管理**服务器上的备份：备注、保护、删除快照和组、带预览的清理（prune）、命名空间、垃圾回收和服务器任务
 - 对正在运行的备份执行 **Pause, Resume and Stop**（暂停、继续和停止），在 Windows 上也可从托盘操作，后台服务执行的备份同样适用
 - 实时进度卡片（预计完成时间、已完成文件数、上传速度、已传输数据量、压缩率）、**Reports**（报告）、**Message Log**（消息日志）和 **View Full Logs**（查看完整日志）
 - 电子邮件通知、备份前后的操作、备份集克隆、设置导出和导入
@@ -223,10 +245,70 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 - `salvanza-cli backup-folder`：文件夹（pxar）备份，带重复数据删除和 `-change-detection-mode legacy|data|metadata`
 - `salvanza-cli backup-disk`：Windows（VSS）和 Linux（elastio-snap/dattobd）机器的在线整盘备份（fidx，增量，除非使用 `-readfreespace` 否则跳过空闲空间，`-type vm` 生成 Proxmox VE 备份，`-skippartition <disk>:<number>` 排除某个分区）
 - `salvanza-cli attach-nbd`：用于恢复磁盘备份的 NBD 服务器（Linux）
+- `salvanza-cli restore`、`list`、`snapshot`、`catalog dump`、`group`、`prune`、`garbage-collect`、`change-owner`、`namespace`、`status`、`task` 和 `key`：官方客户端的命令，名称和参数都相同；restore 另有 `-owner`、`-map-uid` 和 `-map-gid`
+- `salvanza-cli tui`：文本模式窗口，在终端中运行的应用（[见下文](#text-mode-window-salvanza-cli-tui)）
 - `salvanza-cli version` 显示版本，`salvanza-cli help` 列出子命令，`salvanza-cli <command> -help` 列出某个子命令的选项
 - 服务程序 `salvanza-svc`（Windows 上为 `salvanza-svc.exe`；在 Linux 上也可以用应用 `salvanza-gui`）：对 GUI 中定义的备份集执行 `-list-sets`、`-undelete` 和 `-rollback`
 
-这三个子命令接受 `-keyfile` 和 `-keyfile-passphrase`，用于加密快照。这些工具的旧名称 `proxmoxbackup-directory`、`proxmoxbackup-machine` 和 `proxmoxbackup-nbd`（以及 `pbsdirectorybackup`、`pbsmachinebackup`、`pbsnbd`）仍然以相同的参数运行相同的子命令，因此现有脚本可以继续使用。完整参考：[命令行手册](docs/manual/CLI.md)。
+`backup-folder`、`backup-disk` 和 `attach-nbd` 接受 `-keyfile` 和 `-keyfile-passphrase`，用于加密快照。这些工具的旧名称 `proxmoxbackup-directory`、`proxmoxbackup-machine` 和 `proxmoxbackup-nbd`（以及 `pbsdirectorybackup`、`pbsmachinebackup`、`pbsnbd`）仍然以相同的参数运行相同的子命令，因此现有脚本可以继续使用。完整参考：[命令行手册](docs/manual/CLI.md)。
+
+<a id="text-mode-window-salvanza-cli-tui"></a>
+
+### 文本模式窗口：`salvanza-cli tui`
+
+在终端中运行的应用，适用于服务器、SSH 会话和没有桌面的计算机：运行 `salvanza-cli tui`（加上 `-demo` 可用虚构的数据浏览一遍，无需服务）。它与应用一样通过后台服务工作，因此需要管理员权限（Linux 上为 root）。
+
+- 文件夹和整盘的 **Backup Set**（备份集；磁盘选择器可排除分区）、一次性备份，以及运行、暂停、停止、启用和编辑
+- **恢复**，也适用于加密备份和磁盘映像备份中的文件，可在服务器所有快照中搜索文件（`/`），并提供所有恢复选项（每项信息单独选择、什么可以替换已有内容、按模式勾选、原位恢复、所有者和校验）；**Undelete** 和 **Roll back**（带撤销）
+- **服务器**（测试、锁定证书指纹；测试会说明该账户在数据存储上能做什么）和**加密密钥**（密钥工具：主密钥、仅签名备份、新口令）、网络共享登录、首选项，以及设置的导出和导入
+- **管理**（0 号屏幕）：服务器上的备份，包括备注、保护、删除、清理（prune）、命名空间、垃圾回收和任务
+- 历史记录、消息日志、报告和日志文件
+- Ctrl+Q、Ctrl+G 和 Ctrl+S 在所有屏幕都可用，与 nano 相同，方向键用于在屏幕之间切换。它能适应 8 色、16 色、256 色和真彩色终端，包括 Linux 文本控制台
+
+打印纸质密钥仍在应用中进行；把整个磁盘映像写回磁盘则通过[裸机恢复](docs/manual/BMR.md)完成。每个屏幕和每个按键都在[文本模式窗口手册](docs/manual/TUI.md)中。
+
+<table>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-dashboard.png" width="280">](docs/screenshots/tui-dashboard.png)
+**仪表板**：备份集、正在运行的备份和最近的运行
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-disk-picker.png" width="280">](docs/screenshots/tui-disk-picker.png)
+**磁盘映像**：选择磁盘，并排除分区
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-restore.png" width="280">](docs/screenshots/tui-restore.png)
+**Restore**（恢复）：选择文件恢复到哪里以及恢复哪些信息，或按 / 搜索所有快照
+
+</td>
+</tr>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-undelete.png" width="280">](docs/screenshots/tui-undelete.png)
+**Undelete**（找回已删除文件）：备份中有、但磁盘上已不存在的文件
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-rollback.png" width="280">](docs/screenshots/tui-rollback.png)
+**Roll back**（回滚）：显示会有哪些变化，然后等待你的回答
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-servers-encryption.png" width="280">](docs/screenshots/tui-servers-encryption.png)
+**服务器和加密密钥**：生成、导入和查看密钥
+
+</td>
+</tr>
+</table>
 
 ### 📸 截图
 
@@ -336,7 +418,9 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 
 **GUI：** 打开 **Preferences > Account Information**（首选项 > 账户信息），编辑某台服务器，使用其 **Encryption**（加密）选项卡。用 **Import...**（导入）导入已有的密钥（密钥文件的副本，或用摄像头、扫描件、照片读取的纸质密钥，或手工输入），或用 **Generate...**（生成）新建一个。选项卡会显示密钥指纹。**Save a copy...**（保存副本）和 **Print a paper key...**（打印纸质密钥，带二维码）可在本机之外保留一份副本。Reports（报告）会显示每次备份是否已加密。**没有密钥文件就无法恢复快照：请把副本保存在安全的地方，并远离这台机器。**
 
-**受口令保护的密钥（scrypt 或 PBKDF2）：** **Ask me**（询问我）在一次应用会话期间把口令保存在内存中；**Remember on this computer**（在这台计算机上记住）像 PBS 令牌一样保存口令，适用于计划任务和后台服务。
+**受口令保护的密钥（scrypt 或 PBKDF2）：** **Ask me**（询问我）在一次应用会话期间把口令保存在内存中；**Remember on this computer**（在这台计算机上记住）像 PBS 令牌一样保存口令，适用于计划任务和后台服务。**Change the passphrase...**（更改口令）会为这样的密钥设置新口令，而不改变密钥本身。
+
+**主密钥和仅签名：** 使用主公钥时，每个备份还会存储一份用它锁定的加密密钥副本，因此丢失的密钥可以用主密钥的私钥部分从任何快照中找回（Encryption 选项卡上的 **Create master key...**、**Use a master public key file...** 和 **Recover a lost key with the master key...**，命令行中用 `salvanza-cli key`）。**Only sign the backups** 会以未加密的方式存储数据，并用密钥为每个快照签名（`-crypt-mode sign-only`）。文本模式窗口的 **Key tools** 中也有同样的功能。
 
 **命令行：**
 ```shell
@@ -346,7 +430,7 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 
 **裸机恢复：** 恢复 ISO 会询问密钥（无密钥、U 盘上的密钥文件，或手工输入的路径），对于受保护的密钥还会询问口令。密钥永远不会写入 ISO。
 
-恢复加密快照需要相同的密钥文件；密钥丢失后无法恢复。
+恢复加密快照需要相同的密钥文件；密钥丢失后无法恢复，除非备份设置了主密钥。
 
 ## 更快的文件夹备份：变更检测
 
@@ -384,9 +468,9 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 你的备份永远不会被本客户端绑定。标准归档之外还有两项附加内容，没有它们，官方客户端也能正常恢复文件：
 
 - 文件夹快照根目录下的 `.proxmox_backup_client_meta.json` 记录原始路径，官方客户端会把它当作普通文件恢复。
-- 每个文件夹快照中保存的 `proxmox-client-acls.json.gz.blob` 记录归档无法容纳的信息：Windows 上是 NTFS 权限、属性、创建时间、备用数据流和扩展属性；Linux 上是扩展属性和 POSIX ACL。官方客户端和 PBS 网页界面会忽略它；本客户端的恢复会把这些信息还原。
+- 每个文件夹快照中保存的 `proxmox-client-acls.json.gz.blob` 记录归档无法容纳的信息：Windows 上是 NTFS 权限、属性、创建时间、备用数据流和扩展属性；Linux 上是 SELinux 标签；macOS 上是 ACL、标志和创建时间；以及 BSD 和 Solaris 上归档无法容纳的信息。官方客户端和 PBS 网页界面会忽略它；本客户端的恢复会把这些信息还原。
 
-在 Linux 上，官方客户端把 POSIX ACL、扩展属性、文件 capabilities、文件属性、硬链接和特殊文件保存在归档本身中。从 2.1 版起，本客户端以同样的方式写入和读取这些内容，因此它们可以在两个客户端之间双向保留。
+在 Linux 上，官方客户端把 POSIX ACL、扩展属性、文件 capabilities、文件属性、配额项目 ID、硬链接、FIFO、套接字和设备节点保存在归档本身中。从 2.1 版起，本客户端以同样的方式写入和读取这些内容，因此它们可以在两个客户端之间双向保留（已用 `proxmox-backup-client` 4.2.8 测试）。macOS、FreeBSD、NetBSD、Solaris 和 illumos 的扩展属性和 POSIX ACL 同样保存在归档中。参见[支持的系统](docs/COMPATIBILITY.md)。
 
 ## 整机在线备份
 
@@ -408,9 +492,9 @@ Windows 机器备份使用 VSS。Linux 没有 VSS，因此备份正在运行的 
 
 必须满足两个条件，否则 Linux 机器备份会拒绝运行：
 
-1. **内核模块必须已安装并加载。** 请通过 DKMS 安装，这样每次内核更新后都会自动重新构建，并设置为每次启动时加载。GUI 手册中的 [Linux 快照：安装 elastio-snap 或 dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) 一节提供了在 Debian、Ubuntu、Mint 和 Fedora 上测试过的步骤，并介绍了 Secure Boot 和检查方法。截至 2026 年 11 月，这两个模块都无法在内核 7 上构建（更新后的 Fedora 44）。
+1. **内核模块必须已安装并加载。** 请通过 DKMS 安装，这样每次内核更新后都会自动重新构建，并设置为每次启动时加载。GUI 手册中的 [Linux 快照：安装 elastio-snap 或 dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) 一节提供了在 Debian、Ubuntu、Mint 和 Fedora 上测试过的步骤，并介绍了 Secure Boot 和检查方法。在内核 7（更新后的 Fedora 44）上，这两个模块按已发布的版本都无法构建；项目的脚本 `packaging/linux/elastio-snap/install-elastio-snap.sh` 会打上修复补丁后构建 elastio-snap。这两个模块都无法对 Fedora 默认的文件系统 **btrfs** 做快照：btrfs 上的分区和文件夹需要关闭快照（见下文）。
 
-2. **备份必须以 root 身份运行。** 该模块的控制接口仅限 root 使用，普通用户请求快照会被拒绝。后台服务以 root 身份运行；没有后台服务时，请在应用中使用 **Restart as administrator**（以管理员身份重新启动），或用 `sudo` 运行 `salvanza-cli backup-disk`。普通的文件夹备份不需要 root。
+2. **备份必须以 root 身份运行。** 该模块的控制接口仅限 root 使用，普通用户请求快照会被拒绝。后台服务以 root 身份运行；没有后台服务时，请在应用中使用 **Restart as administrator**（以管理员身份重新启动），或用 `sudo` 运行 `salvanza-cli backup-disk`。文件夹备份只有在同时做快照时才需要这两项（在备份集中勾选 **Use VSS**；在命令行中，除非给出 `-novss`）。无法做快照的备份会说明原因：不是 root、没有加载模块，或是模块无法做快照的文件系统。
 
 在 GUI 中，Linux 机器备份集可以取消勾选 **Use snapshots**（使用快照）并在线读取磁盘，但必须同时勾选第二个复选框（“Run without a snapshot: I accept the backup may be inconsistent”，即“不使用快照运行：我接受备份可能不一致”）。否则每次运行都会停止并说明原因。未挂载的分区会被直接读取。
 
@@ -455,9 +539,18 @@ salvanza-cli backup-folder
   -backup-id string          Backup ID (default: the hostname)
   -backupdir string          Source directory, must not be a symlink; repeat for several
   -change-detection-mode     legacy (default), data or metadata
+  -exclude string            Leave out files and folders matching the pattern; repeat for several
+  -exclude-style string      default, or official to read -exclude as proxmox-backup-client does
+  -all-file-systems, -include-dev string
+                             Linux: also back up file systems mounted inside the folder
+  -skip-lost-and-found, -skip-nodump
+                             Leave out lost+found; Linux: leave out files marked no dump
+  -dry-run                   Say what would be backed up, without connecting
   -novss                     Do not snapshot the source (VSS on Windows, elastio-snap/dattobd on Linux)
   -keyfile string            PBS encryption key file
   -keyfile-passphrase string Passphrase for a protected key (asked for when omitted)
+  -crypt-mode string         encrypt (default with a key), sign-only or none
+  -master-pubkey-file string RSA master public key: also store the key in each snapshot, locked with it
   -no-mtime                  Record 1970-01-01 as every file and folder time (see below)
   -backupstream string       Back up standard input as <name>.didx instead of a directory
   -pxarout string            Also write the archive to a local file (debugging)
@@ -551,6 +644,9 @@ make pkgfedora    # .rpm (in Docker)
 make pkgarch      # Arch package (on Arch)
 make msi          # Windows MSIs on Linux (Docker + Wine + WiX), one per brand
 make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.iso
+make msi-win7     # optional: the Windows 7 MSIs (go-legacy-win7), <Brand>-<version>-windows7-x64.msi
+make msi-win7-x86 # optional: the 32-bit Windows MSIs, <Brand>-<version>-windows7-x86.msi
+make clonezilla-x86  # optional: the 32-bit ISO, dist/Salvanza-BMR-<version>-x86.iso
 ```
 
 构建好的前端（`gui/frontend/dist`）已提交到仓库，因此只有修改前端时才需要 Node.js（在 `gui/frontend` 中运行 `npm install` 和 `npm run build`，或用 `wails dev` 进行热重载）。测试：`make test`。
@@ -570,9 +666,10 @@ make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.
 
 ### 💿 裸机恢复 ISO
 
-恢复 ISO 名为 Salvanza-BMR，是在标准 Clonezilla Live ISO 的基础上，加入 `pbsnbd` 二进制文件（即 `salvanza-cli attach-nbd` 的代码，由 `nbd/cmd/pbsnbd` 单独构建）和两个菜单项制成的。它可以从光盘、U 盘（用 `dd` 写入，或放在 Ventoy U 盘中）启动，支持 UEFI 和 BIOS 机器：
+恢复 ISO 名为 Salvanza-BMR，是在标准 Clonezilla Live ISO 的基础上，加入 `pbsnbd` 二进制文件（即 `salvanza-cli attach-nbd` 的代码，由 `nbd/cmd/pbsnbd` 单独构建）、一个静态的 `salvanza-cli` 和三个菜单项制成的。它可以从光盘、U 盘（用 `dd` 写入，或放在 Ventoy U 盘中）启动，支持 UEFI 和 BIOS 机器：
 
 - **`ocs-pbs-bare-metal-restore`**：启动菜单中的第一项，也是默认项，**PBS Bare Metal Restore**（PBS 裸机恢复）。它跳过 Clonezilla 的语言和键盘提示，从输入 PBS 凭据直接走到恢复完成：先尝试 DHCP（只有失败时才提示输入静态 IP），如果备份已加密则从 U 盘读取加密密钥，检测目标磁盘时绝不会把启动用的 U 盘列为目标。它同样能恢复 Windows 和 Linux 备份（恢复在块级别进行），恢复到裸机或空的虚拟机中。
+- **`ocs-pbs-full-computer-backup`**：启动菜单中的第二项，**PBS Full Computer Backup Wizard**。它用 `salvanza-cli backup-disk` 备份计算机的磁盘，适用于无法运行本客户端的计算机。两个向导共用 `pbs-server-details.sh`，由它在 U 盘上读取和保存服务器信息。
 - **`ocs-pbs-nbd`**：Clonezilla 自己的模式选择菜单中的 **pbs-nbd** 项。它会询问你的 PBS 连接信息和快照，把快照挂接到 `/dev/nbd0`，然后交给 Clonezilla 常规的磁盘恢复向导，由你手动操作。
 
 ```bash
@@ -583,7 +680,7 @@ make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.
   ./clonezilla-patch/ocs-pbs-nbd ./clonezilla-patch/ocs-pbs-bare-metal-restore
 ```
 
-`make clonezilla` 会下载标准 ISO，构建 `pbsnbd`，并完成同样的操作，生成 `dist/Salvanza-BMR-<version>-x64.iso`。完整细节（为什么要完整重建 ISO 而不是就地替换、前提条件、菜单流程、验证）见 **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**；使用方法见 **[裸机恢复手册](docs/manual/BMR.md)**。
+`make clonezilla` 会下载标准 ISO，构建 `pbsnbd`，并完成同样的操作，生成 `dist/Salvanza-BMR-<version>-x64.iso`；`make clonezilla-x86` 则基于 Clonezilla 最后一个 32 位版本构建可选的 32 位 ISO。完整细节（为什么要完整重建 ISO 而不是就地替换、前提条件、菜单流程、验证）见 **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**；使用方法见 **[裸机恢复手册](docs/manual/BMR.md)**。
 
 ### 构建 Windows GUI
 
@@ -645,7 +742,7 @@ GPLv3：见 [LICENSE](LICENSE) 文件。
 
 ## 🤝 参与贡献
 
-欢迎贡献，特别是：
+欢迎贡献。拉取请求请提交到 `develop` 分支：[CONTRIBUTING.md](CONTRIBUTING.md) 说明了做法，以及事先要检查什么。我们尤其希望在以下方面得到帮助：
 
 1. 2.0 版 README 和用户手册的翻译
 2. 数据块的异步 / 多核上传（机器备份已实现多核压缩）
