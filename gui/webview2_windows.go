@@ -14,7 +14,6 @@ import (
 const (
 	mbYesNo           = 0x00000004
 	mbIconWarning     = 0x00000030
-	mbIconInformation = 0x00000040
 	idYes             = 6
 )
 
@@ -87,13 +86,6 @@ func webview2Precheck() bool {
 		if webview2Ask(webview2LegacyText, mbIconWarning) {
 			openWebview2Manual()
 		}
-		return true
-	case webview2AskDownload:
-		writeDebugLog("WebView2 check: runtime missing; Wails will offer its download")
-		if webview2Ask(webview2DownloadText, mbIconInformation) {
-			return false
-		}
-		openWebview2Manual()
 		return true
 	}
 	return false

@@ -31,7 +31,7 @@ func TestDecideWebview2(t *testing.T) {
 		{"win7 missing", 6, false, webview2BlockLegacy},
 		{"win81 missing", 6, false, webview2BlockLegacy},
 		{"win7 installed", 6, true, webview2Continue},
-		{"win10 missing", 10, false, webview2AskDownload},
+		{"win10 missing", 10, false, webview2Continue},
 		{"win10 installed", 10, true, webview2Continue},
 		{"version unknown", 0, false, webview2Continue},
 		{"xp missing", 5, false, webview2BlockLegacy},
