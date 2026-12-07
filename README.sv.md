@@ -2,7 +2,7 @@
 
 [🇬🇧 English](README.md) · [🇫🇷 Français](README.fr.md) · [🇮🇹 Italiano](README.it.md) · [🇩🇪 Deutsch](README.de.md) · [🇪🇸 Español](README.es.md) · [🇷🇺 Русский](README.ru.md) · [🇨🇳 中文](README.zh.md) · [🇯🇵 日本語](README.ja.md) · [🇬🇷 Ελληνικά](README.el.md) · [🇷🇴 Română](README.ro.md) · [🇸🇪 Svenska](README.sv.md) · [🇸🇦 العربية](README.ar.md) · [🇮🇷 فارسی](README.fa.md)
 
-> ℹ️ Detta är en översättning av den [engelska README-filen](README.md). Där de skiljer sig åt är det den engelska som gäller.
+> ℹ️ De översatta README-filerna är gjorda utifrån den här engelska README-filen; där de skiljer sig åt är det den engelska som gäller.
 
 > 🌿 **Grenar:** utgåvor byggs från `master`. Den senaste koden finns på grenen [`develop`](https://github.com/salvanza/salvanza_client/tree/develop), och dit ska pull requests skickas: se [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -20,17 +20,16 @@ Projektets webbplats: **[salvanza.org](https://salvanza.org/)** · Källkod, ver
 
 Det är en **verktygssvit**:
 
-- **Salvanza-appen**, `salvanza-gui` (ursprungligen skapad av RDEM Systems som Nimbus Backup GUI, omarbetad och utökad av mjb-is): appen för Windows och Linux. **Backup Sets** (säkerhetskopieringsuppsättningar) som körs av utlösare (bestämda tider, händelser på datorn, servern inom räckhåll igen), säkerhetskopior av mappar och hela diskar med konsekventa ögonblicksbilder (VSS i Windows, elastio-snap/dattobd i Linux), återställning av filer från mapp- och datorsäkerhetskopior, **Undelete** (ångra borttagning) och **Roll back** (återgå), flera PBS-servrar, kryptering på klientsidan och en bakgrundstjänst, `salvanza-svc`, så att uppsättningarna körs utan att någon är inloggad.
+- **Salvanza-appen**, `salvanza-gui` (ursprungligen skapad av RDEM Systems som Nimbus Backup GUI, omarbetad och utökad av mjb-is): appen för Windows och Linux. **Backup Sets** (säkerhetskopieringsuppsättningar) som körs av utlösare (bestämda tider, händelser på datorn, servern inom räckhåll igen), säkerhetskopior av mappar och hela diskar med konsekventa ögonblicksbilder (VSS i Windows, elastio-snap/dattobd i Linux), återställning av filer från mapp- och datorsäkerhetskopior med alla återställningsalternativ, **Undelete** (ångra borttagning) och **Roll back** (återgå), flera PBS-servrar och hantering av säkerhetskopiorna på dem, kryptering på klientsidan med huvudnycklar (master keys) och en bakgrundstjänst, `salvanza-svc`, så att uppsättningarna körs utan att någon är inloggad.
 - **`salvanza-cli`**, ett enda kommandoradsverktyg med ett underkommando för varje uppgift:
   - **`salvanza-cli backup-folder`**: säkerhetskopiering av mappar (pxar) med deduplicering och ändringsidentifiering.
   - **`salvanza-cli backup-disk`**: säkerhetskopiering av hela diskar (fidx) under drift för Windows- och Linux-datorer. Avbilden är startbar efter en återställning.
   - **`salvanza-cli attach-nbd`**: ansluter en disksäkerhetskopia som en NBD-blockenhet (Linux).
-- **En ISO för bare metal-återställning** (Salvanza-BMR) byggd på Clonezilla Live, med guidad återställning från påslag till omstart.
+  - **`salvanza-cli restore`** och den officiella klientens kommandon för listning, ögonblicksbilder, grupper, rensning (prune), namnrymder, uppgifter och nycklar, så att servrar och datorer utan appen kan återställa och hantera säkerhetskopior från kommandoraden.
+- **En ISO för bare metal-återställning** (Salvanza-BMR) byggd på Clonezilla Live, med guidad återställning från påslag till omstart, och en guide som säkerhetskopierar en hel dator som inte kan köra klienten.
 - **Återställning till en mindre disk** när data får plats: ISO:n för återställning krymper en partition på vägen, behåller diskens och partitionernas ID:n och skriver aldrig till säkerhetskopian ([hur](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk)).
 
 > Nyckelord: salvanza · proxmox backup server client windows · PBS-klient · Windows-säkerhetskopiering med VSS · oföränderliga säkerhetskopior utanför huset · fysisk till virtuell (P2V) · bare metal-återställning · gränssnitt för Proxmox Backup Server.
-
-<a id="-new-in-20"></a>
 
 ## 💡 Varför använda den här klienten
 
@@ -39,18 +38,19 @@ Den officiella `proxmox-backup-client` är ett kommandoradsverktyg för Linux. D
 - **Windows.** Det finns ingen officiell klient för Windows. Här finns kommandoradsverktyg och en app, säkerhetskopior av mappar via VSS-ögonblicksbilder och livesäkerhetskopior av hela diskar.
 - **En app för Windows och Linux**: **Backup Sets** som körs på bestämda tider, när datorn startar, vaknar, någon loggar in eller den lämnas orörd, eller när deras server går att nå, och som körs av en bakgrundstjänst, så att ingen behöver vara inloggad, återställning med sökning, **Undelete** och **Roll back**, rapporter och e-post.
 - **Hela datorer**: startbara diskavbilder, enskilda filer ur dem och en guidad ISO för återställning från grunden (bare metal), till samma dator, ny hårdvara eller en virtuell maskin i Proxmox VE.
-- **Windows filinformation bevaras**: NTFS-behörigheter, attribut, alternativa dataströmmar, utökade attribut och skapandetider registreras med varje mappsäkerhetskopia, och den här klientens återställning lägger tillbaka dem.
+- **Windows filinformation bevaras**: NTFS-behörigheter, attribut, alternativa dataströmmar av valfri storlek, utökade attribut, skapande- och åtkomsttider, hårda länkar, tider på 100 ns, korta namn, objekt-ID:n, integritetsetiketter och länkar registreras med varje mappsäkerhetskopia, filer som kontot inte har behörighet att läsa säkerhetskopieras också när den körs som administratör, EFS-filer förblir krypterade, och den här klientens återställning lägger tillbaka allt detta.
 - **Ingen inlåsning**: det den här klienten säkerhetskopierar kan återställas med den officiella klienten, och det den officiella klienten säkerhetskopierar kan återställas med den här (se nedan).
 
 <a id="-new-in-21"></a>
+
 ## 🆕 Nytt i 2.1
 
 De stora nyheterna:
 
-- **Ett textläges-fönster: `salvanza-cli tui`.** Appen i en terminal, för servrar, SSH-sessioner och datorer utan skrivbord, Linux textkonsol inräknad. **Backup Sets** för mappar och hela diskar (kör, pausa, stoppa, redigera, lägg till), återställning (även av krypterade säkerhetskopior), **Undelete** och **Roll back**, PBS-servrar och krypteringsnycklar, nätverksresurser, inställningar, historik, meddelandeloggen och loggfiler. Se [handboken för textläges-fönstret](docs/manual/TUI.md).
+- **Ett textläges-fönster: `salvanza-cli tui`.** Appen i en terminal, för servrar, SSH-sessioner och datorer utan skrivbord, Linux textkonsol inräknad. **Backup Sets** för mappar och hela diskar (kör, pausa, stoppa, redigera, lägg till), återställning med sökning i alla ögonblicksbilder och alla återställningsalternativ (även av krypterade säkerhetskopior och av filer inuti diskavbilder), **Undelete** och **Roll back**, PBS-servrar, krypteringsnycklar och huvudnycklar (master keys), hantering av säkerhetskopiorna på en server, nätverksresurser, inställningar, historik, meddelandeloggen och loggfiler. Se [handboken för textläges-fönstret](docs/manual/TUI.md).
 - **Bare metal-återställning till en mindre disk.** En datorsäkerhetskopia krävde tidigare en disk som var minst lika stor som den som säkerhetskopierades. ISO:n för återställning kontrollerar nu om data får plats, visar planen, krymper en partition på vägen, behåller diskens och partitionernas ID:n och skriver aldrig till säkerhetskopian. Windows och Linux, MBR och GPT, UEFI och BIOS. Återställningsguiden är också tydligare, och varje version har sin egen ISO. Se [Återställning till en mindre disk](docs/manual/BMR.md#8-restoring-onto-a-smaller-disk).
 - **Säkerhetskopiera en hel dator från återställnings-ISO:n.** För en dator som inte kan köra Salvanza (Windows XP, ett gammalt Linux) eller som inte längre startar: ISO:ns andra menyval säkerhetskopierar dess diskar som en vanlig maskinsäkerhetskopia, som återställningsguiden listar. Båda guiderna kan spara serveruppgifterna på ett USB-minne, skyddade med ett lösenord. Se [Säkerhetskopiera en hel dator från ISO:n](docs/manual/BMR.md#10-backing-up-a-whole-computer-from-the-iso).
-- **Valfria byggen för äldre datorer.** Separata installationsprogram för Windows 7, 8 och 8.1 (`windows7-x64`) och för 32-bitars Windows 7 till 10 (`windows7-x86`), byggda från samma kod med go-legacy-win7, en communityversion av Go som lägger tillbaka stödet för Windows 7; i mån av möjlighet, utan garanti. Och en 32-bitars återställnings-ISO (`Salvanza-BMR-<version>-x86.iso`) för datorer vars processor inte kan köra 64-bitarsprogram, med båda guiderna: testad med Windows XP på en processor med enbart 32 bitar. De ingår i varje utgåva från 2.1, under "Legacy systems", i mån av möjlighet; se [Optional builds for older computers](README.md#optional-builds-for-older-computers) (på engelska).
+- **Valfria byggen för äldre datorer.** Separata installationsprogram för Windows 7, 8 och 8.1 (`windows7-x64`) och för 32-bitars Windows 7 till 10 (`windows7-x86`), byggda från samma kod med go-legacy-win7, en communityversion av Go som lägger tillbaka stödet för Windows 7; i mån av möjlighet, utan garanti. Och en 32-bitars återställnings-ISO (`Salvanza-BMR-<version>-x86.iso`) för datorer vars processor inte kan köra 64-bitarsprogram, med båda guiderna: testad med Windows XP på en processor med enbart 32 bitar. De ingår i varje utgåva från 2.1, under "Legacy systems"; se [Valfria byggen](#optional-builds-for-older-computers) nedan.
 - **Backup Sets körs av utlösare, och bärbara datorer säkerhetskopieras på natten.** En uppsättnings flik **When to run** (när den ska köras; tidigare fliken **Schedule**) listar dess utlösare, och ett schema är nu bara en av tre sorter:
   - **At set times** (på bestämda tider): scheman som förut, flera per uppsättning, och vart och ett har sitt eget val att väcka datorn ur strömsparläge eller viloläge för sina körningar, att vänta på servern när den inte går att nå på utsatt tid, och att bara köras på vissa nätverk.
   - **When the server can be reached** (när servern går att nå): en bärbar dator säkerhetskopierar så fort den är hemma eller på VPN igen, högst var N:e timme, om så önskas bara på vissa nätverk eller anslutningstyper och inte på anslutningar med datapriser.
@@ -60,8 +60,16 @@ De stora nyheterna:
 
 - **Krypterade säkerhetskopior komprimeras**, så som proxmox-backup-client komprimerar dem, så de tar mindre plats i datalagret och går fortare att skicka. Varje server med en nyckel har en brytare **Compress encrypted backups** (komprimera krypterade säkerhetskopior): avstängd förblir säkerhetskopiorna läsbara för version 2.0 och dess återställnings-ISO:er. Varje säkerhetskopia registrerar nu vilken version som gjorde den, så en äldre version som stöter på en nyare form säger vilken version som behövs i stället för att misslyckas halvvägs. Komprimeringen kan också stängas av helt (nivån None), för data som inte går att komprimera. Se [fliken Kryptering](docs/manual/GUI.md#encryption-tab).
 - **Undantag fungerar som den officiella klientens `.pxarexclude`.** Mönstren läses i ordning och det sista som matchar avgör. Ett mönster som börjar med `!` tar tillbaka det som mönstren före det uteslöt, så `*`, `!**/`, `!*.pst` säkerhetskopierar varje mapp och bara `.pst`-filerna i dem. `**` går genom valfritt antal mappar (`**/cache`), och ett mönster som slutar med `/` matchar bara mappar. En lista utan `!` utesluter precis det den uteslöt förut. Se [Undantag](docs/manual/GUI.md#exclusions).
+- **En mappsäkerhetskopia i Linux går igenom det den officiella klienten går igenom.** Den stannar kvar i filsystemet för den mapp som säkerhetskopieras (`-all-file-systems` och `-include-dev` ändrar det), går aldrig in i `/proc`, `/sys` och de andra virtuella filsystemen, följer `.pxarexclude`-filer och kan utesluta `lost+found` och filer som markerats med no dump. `-exclude-style official` läser mönstren enligt den officiella klientens regler, och `-dry-run` visar vad en säkerhetskopiering skulle göra utan en server. Appens flik Exclusions och textfönstrets uppsättningsredigerare har vart och ett av dessa val och en provkörning; Linux-uppsättningar som sparats före 2.1 fortsätter att säkerhetskopiera alla filsystem. Se [Vad en Linux-säkerhetskopia går igenom](docs/manual/CLI.md#what-a-linux-backup-walks).
+- **Säkerhetskopiorna innehåller det den officiella klienten behåller, åt båda hållen.** I Linux, macOS, FreeBSD, NetBSD, Solaris och illumos innehåller arkivet utökade attribut, ACL:er, hårda länkar, FIFO:er, sockets och enhetsnoder, och i Linux även filkapabiliteter, filattribut och kvotprojekt-ID:n, i samma poster som `proxmox-backup-client`, så varje klient återställer den andras säkerhetskopior med dem. Symboliska länkar och junctions i Windows säkerhetskopieras och återställs också. Se [Behörigheter, attribut och tider](docs/manual/CLI.md#permissions-attributes-and-dates).
+- **Alla återställningsalternativ i appen och textfönstret.** Åtkomstkontrollistor, utökade attribut, behörigheter, ägare och tider var för sig, vad som får ersätta en befintlig fil, markering av filer med mönster, återställning på plats och en verifieringsomgång, samma val som `salvanza-cli restore`. En återställning som root i Unix kan ge varje fil en ägare eller koppla användar- och gruppnummer till andra (`-owner`, `-map-uid`, `-map-gid` och fälten Owners i appen och textfönstret). En Unix-säkerhetskopia som återställs i Windows skriver sina ägare och rättigheter (modes) till `unix-permissions.salvanza.sh`. Se [Välj var och hur](docs/manual/GUI.md#94-choose-where-and-how).
+- **Hantera en server från appen och textfönstret.** Appens sida **Manage** (hantera) och textfönstrets skärm 0 gör det som kommandoradens kommandon `snapshot`, `group`, `prune`, `garbage-collect`, `namespace` och `task` gör: anteckningar och skydd, borttagning av ögonblicksbilder och grupper, rensning med förhandsgranskning, namnrymder, datalagrets användning, skräpinsamling och serverns uppgifter. Se [Hantera en server](docs/manual/GUI.md#18-manage-a-server).
+- **Huvudnycklar, säkerhetskopior som bara signeras och nya lösenfraser i appen och textfönstret.** Skapa en huvudnyckel (master key) så att en förlorad krypteringsnyckel kan återskapas från vilken ögonblicksbild som helst, lagra säkerhetskopior okrypterade men signerade, och ge en nyckel en ny lösenfras. Se [fliken Kryptering](docs/manual/GUI.md#encryption-tab).
+- **Nedladdningen av ISO:n för bare metal-återställning stämmer med appen.** **Tools > Download Bare Metal Restore ISO** (verktyg > hämta ISO för bare metal-återställning) öppnar versionssidan för den installerade versionen, vars ISO återställer allt som den versionen skriver.
 
-Dessutom: körningsloggar sparas i en fil per vecka i stället för en fil per körning, anslutningstestet säger vad kontot får göra i datalagret, och ett 28-tal rättelser. Se [CHANGELOG](CHANGELOG.md).
+Dessutom: versionsfilerna heter `<name>-<version>-<system>-<processor>` (till exempel `Salvanza-2.1.0-windows-x64.msi`; CHANGELOG listar de gamla och nya namnen), körningsloggar sparas i en fil per vecka i stället för en fil per körning, anslutningstestet säger vad kontot får göra i datalagret, en återställning lägger tillbaka behörigheterna för mappen den skapar och lämnar behörigheterna för redan befintliga mappar ifred, och ett 28-tal rättelser. Se [CHANGELOG](CHANGELOG.md).
+
+<a id="-new-in-20"></a>
 
 ## 🆕 Nytt i 2.0
 
@@ -109,15 +117,16 @@ Salvanza är det nya namnet på Proxmox Backup Client, och uppgraderingen sker a
 | **Filer tillbaka från datorsäkerhetskopior** | En bärbar dators C:-enhet på 127 GB med 430 000 filer listas på 4 till 15 sekunder. Ingenting monteras eller laddas ned först. |
 | **Bare metal-återställning** | Starta ISO:n (USB-minne, cd eller nätverk), ange PBS-uppgifterna, välj säkerhetskopian: en Windows-dator på 32 GB var tillbaka vid inloggningsskärmen 8 minuter efter påslag. |
 | **Undelete** | Efter att 39 GB raderats från en filresurs med 761 000 filer hittade en sökning med **Undelete** (ångra borttagning) i säkerhetskopiorna från de senaste 7 dagarna exakt de filerna på ungefär en minut och lade tillbaka dem. |
-| **Återställningens trohet** | NTFS-behörigheter, attribut, alternativa dataströmmar, utökade attribut, skapandetider och mapptider i Windows; rättigheter (mode), ägare, ACL:er, utökade attribut och symboliska länkar i Linux. |
+| **Återställningens trohet** | NTFS-behörigheter, attribut, alternativa dataströmmar, utökade attribut, hårda länkar, länkar, EFS, glesa (sparse) och komprimerade filer, skapande-, åtkomst- och mapptider i Windows; rättigheter (modes), ägare, ACL:er, utökade attribut, filkapabiliteter, hårda länkar, specialfiler och symboliska länkar i Linux, macOS, BSD-systemen och Solaris i den mån varje system har dem. |
 
 ## 📖 Användarhandböcker
 
 | Handbok | Innehåll |
 |---|---|
-| **[Handbok för det grafiska gränssnittet](docs/manual/GUI.md)** | Installation, PBS-servrar, **Backup Sets** (säkerhetskopieringsuppsättningar) och scheman, inkrementella säkerhetskopior, förlopp, återställning, **Undelete** (ångra borttagning), **Roll back** (återgå), **Reports** (rapporter), loggar, **Preferences** (inställningar), bakgrundstjänsten, felsökning |
-| **[Handbok för kommandoraden](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd`: varje flagga, konfigurationsfiler, slutkoder, schemaläggning |
-| **[Handbok för bare metal-återställning](docs/manual/BMR.md)** | Återställnings-ISO:n steg för steg; `vm`-säkerhetskopior till Proxmox VE; fysisk till virtuell; annan hårdvara |
+| **[Handbok för det grafiska gränssnittet](docs/manual/GUI.md)** | Installation, PBS-servrar och krypteringsnycklar, **Backup Sets** (säkerhetskopieringsuppsättningar) och scheman, inkrementella säkerhetskopior, förlopp, återställning, **Undelete** (ångra borttagning), **Roll back** (återgå), hantera en server, **Reports** (rapporter), loggar, **Preferences** (inställningar), bakgrundstjänsten, felsökning |
+| **[Handbok för textläges-fönstret](docs/manual/TUI.md)** | `salvanza-cli tui`: appen i en terminal, för servrar och SSH-sessioner: varje skärm och tangent |
+| **[Handbok för kommandoraden](docs/manual/CLI.md)** | `salvanza-cli backup-folder`, `backup-disk`, `attach-nbd`, `restore`, kommandona för listning och hantering samt `key`: varje flagga, konfigurationsfiler, slutkoder, schemaläggning |
+| **[Handbok för bare metal-återställning](docs/manual/BMR.md)** | Återställnings-ISO:n steg för steg; mindre diskar; `vm`-säkerhetskopior till Proxmox VE; fysisk till virtuell; annan hårdvara; säkerhetskopiera en hel dator från ISO:n; 32-bitars-ISO:n |
 | [Återställningsscenarier](docs/RESTORE_GUIDE.md) | Vilken återställning som ska användas när |
 | [Handboksindex](docs/manual/README.md) | En översikt över handböckerna |
 
@@ -139,9 +148,23 @@ Samma handböcker finns inbyggda i appen (**Help** (hjälp), F1), så de fungera
 | macOS | Tjänstearkivet för macOS, `salvanza-service-<version>-macos-arm64.tar.gz` (Apple silicon) eller `-macos-x64.tar.gz` (Intel): bakgrundstjänsten och `salvanza-cli`, som ställs in med textfönstret (`sudo salvanza-cli tui`). Packa upp det och kör `sudo sh install.sh` ([så här](docs/manual/CLI.md#macos-the-background-service)) |
 | Bara kommandoraden | `salvanza-cli`-arkiven per plattform |
 | En dator att återställa | ISO:n för bare metal-återställning ([handbok för bare metal-återställning](docs/manual/BMR.md#3-get-the-iso-and-make-the-boot-media)), eller bygg den själv ([nedan](#-bare-metal-restore-iso)) |
-| Windows 7, 8 eller 8.1, 32-bitars Windows eller en dator med enbart 32 bitar | De valfria byggena, i varje utgåva från 2.1 under "Legacy systems" ([hur du får dem](README.md#optional-builds-for-older-computers), på engelska) |
+| Windows 7, 8 eller 8.1, 32-bitars Windows eller en dator med enbart 32 bitar | De valfria byggena ([nedan](#optional-builds-for-older-computers)) |
 
 När en version inte innehåller något Linux-paket bygger du det med `make deb`, `make pkgfedora` eller `make pkgarch` ([BUILD.md](BUILD.md), [packaging/debian/README.md](packaging/debian/README.md)).
+
+<a id="optional-builds-for-older-computers"></a>
+
+### Valfria byggen för äldre datorer
+
+Dessa byggs från samma kod och ingår i varje utgåva från 2.1, under "Legacy systems". De tillhandahålls i mån av möjlighet, utan garanti, även för prestanda: om ett av dem inte går att bygga går den utgåvan ut utan det, och dess anteckningar säger det.
+
+| Du har | Använd |
+|---|---|
+| Windows 7, 8 eller 8.1, eller Server 2008 R2 eller 2012 (64-bitars) | `Salvanza-<version>-windows7-x64.msi`, byggd med go-legacy-win7, en communityversion av Go som lägger tillbaka det stöd för Windows 7 som officiella Go tog bort. Den kan få Go:s säkerhetsrättningar senare än huvudbygget. Appen behöver WebView2 Runtime 109 ([så här](docs/manual/GUI.md#windows-7-a-separate-build-best-effort)). Testad på Windows 7 Professional SP1 |
+| 32-bitars Windows 7, 8, 8.1 eller 10 | `Salvanza-<version>-windows7-x86.msi`, samma bygge för 32-bitars Windows. Den vägrar installeras på 64-bitars Windows. Testad på Windows 7 Ultimate SP1 och Windows 10 (32-bitars) |
+| En dator vars processor inte kan köra 64-bitarsprogram (många Windows XP-datorer) | `Salvanza-BMR-<version>-x86.iso`, återställnings-ISO:n byggd på Clonezillas sista 32-bitarsversion, med återställningsguiden och guiden Full Computer Backup ([32-bitars-ISO:n](docs/manual/BMR.md#12-the-32-bit-iso-for-computers-without-64-bit-support)). Testad med Windows XP |
+
+Hämta dem från [versionssidan](https://github.com/salvanza/salvanza_client/releases). För ett utvecklingsbygge: i GitHubs **Actions** ger en manuell körning av **Build and Release** med **Also build the Windows 7 installers** och **Also build the 32-bit restore ISO** ikryssade dem under körningens **Artifacts**. Eller bygg dem med `make msi-win7`, `make msi-win7-x86` och `make clonezilla-x86` ([BUILD.md](BUILD.md)). Äldre datorer som inte startar från ett USB-minne kan starta ISO:n från en cd.
 
 Linux-paketen installerar en menypost, **Salvanza for Proxmox Backup Server**, som startar appen som du. En ny installation slår på bakgrundstjänsten (`salvanza.service`); en uppgradering behåller det val du gjort. Paketet `salvanza` ersätter de tidigare paketen `proxmoxbackupclient` och `pbsgo`. Paketen behöver polkit (pkexec), som appen använder för att ansluta till tjänsten.
 
@@ -198,7 +221,7 @@ msiexec /x Salvanza-<version>-windows-x64.msi /quiet KEEP_CONFIG=0
 | Egenskap | Standard | Betydelse |
 | --- | --- | --- |
 | `SERVICEAUTOSTART` | `1` | `0` = tjänsten installeras som **Manual** (manuell) och lämnas **stoppad**: installerad, men aldrig aktiverad eller automatiskt startad |
-| `AUTOSTART` | `1` | `0` = starta inte appen i meddelandefältet när varje användare loggar in |
+| `AUTOSTART` | `0` | `1` = starta appen i meddelandefältet när varje användare loggar in (installationsprogrammets kryssruta **Start Salvanza for Proxmox Backup Server when a user signs in**). Om den inte anges behåller en uppgradering den installerade versionens val |
 | `DESKTOPSHORTCUTS` | `1` | `0` = ingen genväg på skrivbordet (posten i Start-menyn läggs alltid till) |
 | `CONFIGFILE` | | Fullständig sökväg till en fil som sparats med **Preferences > Export Settings** (inställningar > exportera inställningar): dess PBS-servrar och uppsättningar slås ihop innan tjänsten startar. Säkerhetskopierings-ID:n som bildats av den exporterande datorns namn bildas av varje dators eget namn. Se [installer/DEPLOYMENT.md](installer/DEPLOYMENT.md) |
 | `KEEP_CONFIG` | `1` | Endast avinstallation: `0` = ta även bort tillståndskatalogen `%ProgramData%\Salvanza` (ett bygge med varumärke har sin egen, till exempel `%ProgramData%\NimbusBackup`) |
@@ -212,7 +235,8 @@ Kör med förhöjd behörighet (administratör); slutkod `0` = lyckades, `3010` 
 Huvudfunktionerna finns listade under [Nytt i 2.1](#-new-in-21) och [Nytt i 2.0](#-new-in-20). Dessutom:
 - 19 gränssnittsspråk: franska, engelska, italienska, tyska, polska, spanska, bulgariska, tjeckiska, grekiska, ungerska, lettiska, litauiska, nederländska, portugisiska, rumänska, slovakiska, turkiska, ukrainska och kinesiska
 - **Engångssäkerhetskopior** av mappar eller hela diskar, och datorsäkerhetskopior lagrade som `host` eller som en `vm`-säkerhetskopia i Proxmox VE, med alternativet **Forensic copy** (kriminalteknisk kopia) som även läser ledigt utrymme
-- **Återställning** med filsökning (jokertecken, reguljära uttryck, fullständiga sökvägar), selektiv återställning, NTFS/POSIX-ACL:er, alternativa dataströmmar, skapandetider i Windows och en valfri verifieringsomgång
+- **Återställning** med filsökning (jokertecken, reguljära uttryck, fullständiga sökvägar), selektiv återställning och markering med mönster, NTFS/POSIX-ACL:er, utökade attribut, behörigheter, ägare (även kopplade till andra användar- och gruppnummer, som root i Unix) och tider var för sig, vad som får ersätta en befintlig fil, alternativa dataströmmar, skapandetider i Windows och en valfri verifieringsomgång
+- **Manage** (hantera) säkerhetskopiorna på en server: anteckningar, skydd, borttagning av ögonblicksbilder och grupper, rensning med förhandsgranskning, namnrymder, skräpinsamling och serveruppgifter
 - **Pause, Resume och Stop** (pausa, återuppta, stoppa) för en pågående säkerhetskopia, även från meddelandefältet i Windows och för körningar som bakgrundstjänsten gör
 - Förloppskort i realtid (beräknad sluttid, klara filer, uppladdningshastighet, överförda data, komprimeringsgrad), **Reports** (rapporter), **Message Log** (meddelandelogg) och **View Full Logs** (visa fullständiga loggar)
 - Aviseringar via e-post, åtgärder före och efter säkerhetskopiering, kloning av uppsättningar, export och import av inställningar
@@ -224,10 +248,70 @@ Huvudfunktionerna finns listade under [Nytt i 2.1](#-new-in-21) och [Nytt i 2.0]
 - `salvanza-cli backup-folder`: mappsäkerhetskopior (pxar) med deduplicering och `-change-detection-mode legacy|data|metadata`
 - `salvanza-cli backup-disk`: säkerhetskopior av hela diskar under drift för Windows- (VSS) och Linux-datorer (elastio-snap/dattobd) (fidx, inkrementella, ledigt utrymme hoppas över om inte `-readfreespace` anges, `-type vm` för en Proxmox VE-säkerhetskopia, `-skippartition <disk>:<number>` för att utesluta en partition)
 - `salvanza-cli attach-nbd`: NBD-server för att återställa disksäkerhetskopior (Linux)
+- `salvanza-cli restore`, `list`, `snapshot`, `catalog dump`, `group`, `prune`, `garbage-collect`, `change-owner`, `namespace`, `status`, `task` och `key`: den officiella klientens kommandon, med dess namn och argument, plus `-owner`, `-map-uid` och `-map-gid` vid återställning
+- `salvanza-cli tui`: textläges-fönstret, appen i en terminal ([nedan](#text-mode-window-salvanza-cli-tui))
 - `salvanza-cli version` skriver ut versionen, `salvanza-cli help` listar underkommandona och `salvanza-cli <command> -help` listar ett underkommandos alternativ
 - Tjänstprogrammet, `salvanza-svc` (`salvanza-svc.exe` i Windows; i Linux även appen, `salvanza-gui`): `-list-sets`, `-undelete` och `-rollback` för uppsättningar som definierats i det grafiska gränssnittet
 
-De tre underkommandona tar `-keyfile` och `-keyfile-passphrase` för krypterade ögonblicksbilder. Verktygens tidigare namn, `proxmoxbackup-directory`, `proxmoxbackup-machine` och `proxmoxbackup-nbd` (samt `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), kör fortfarande samma underkommandon med samma flaggor, så befintliga skript fortsätter att fungera. Fullständig referens: [handboken för kommandoraden](docs/manual/CLI.md).
+`backup-folder`, `backup-disk` och `attach-nbd` tar `-keyfile` och `-keyfile-passphrase` för krypterade ögonblicksbilder. Verktygens tidigare namn, `proxmoxbackup-directory`, `proxmoxbackup-machine` och `proxmoxbackup-nbd` (samt `pbsdirectorybackup`, `pbsmachinebackup`, `pbsnbd`), kör fortfarande samma underkommandon med samma flaggor, så befintliga skript fortsätter att fungera. Fullständig referens: [handboken för kommandoraden](docs/manual/CLI.md).
+
+<a id="text-mode-window-salvanza-cli-tui"></a>
+
+### Textläges-fönster: `salvanza-cli tui`
+
+Appen i en terminal, för servrar, SSH-sessioner och datorer utan skrivbord: kör `salvanza-cli tui` (lägg till `-demo` för att titta runt med påhittade data och utan tjänst). Den arbetar via bakgrundstjänsten, som appen gör, så den behöver administratörsbehörighet (root i Linux).
+
+- **Backup Sets** för mappar och för hela diskar (en diskväljare som kan utesluta partitioner), engångssäkerhetskopior, samt kör, pausa, stoppa, aktivera och redigera
+- **Restore** (återställ), även av krypterade säkerhetskopior och av filer inuti diskavbildssäkerhetskopior, med sökning efter en fil i alla ögonblicksbilder på en server (`/`) och alla återställningsalternativ (varje detalj för sig, vad som får ersätta det som finns, markering med mönster, på plats, ägare och verifiering), **Undelete** och **Roll back** med Undo (ångra)
+- **Servers** (servrar; testa, fäst certifikatets fingeravtryck; testet säger vad kontot får göra i datalagret) och **encryption keys** (krypteringsnycklar; nyckelverktyg: huvudnyckel, säkerhetskopior som bara signeras, ny lösenfras), inloggningar till nätverksresurser, inställningar samt export och import av inställningar
+- **Manage** (hantera; skärm 0): säkerhetskopiorna på en server, med anteckningar, skydd, borttagning, rensning, namnrymder, skräpinsamling och uppgifter
+- Historik, meddelandeloggen, rapporter och loggfiler
+- Ctrl+Q, Ctrl+G och Ctrl+S fungerar överallt, som i nano, och piltangenterna flyttar mellan skärmarna. Den anpassar sig till terminaler med 8, 16, 256 och true color, Linux textkonsol inräknad
+
+Utskrift av en pappersnyckel finns kvar i appen, och att lägga tillbaka en hel diskavbild på en disk görs med [bare metal-återställning](docs/manual/BMR.md). Varje skärm och tangent finns i [handboken för textläges-fönstret](docs/manual/TUI.md).
+
+<table>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-dashboard.png" width="280">](docs/screenshots/tui-dashboard.png)
+**Dashboard** (översikt): Backup Sets, säkerhetskopiorna som körs just nu och de senaste körningarna
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-disk-picker.png" width="280">](docs/screenshots/tui-disk-picker.png)
+**Diskavbilder**: välj diskarna och utesluta partitioner
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-restore.png" width="280">](docs/screenshots/tui-restore.png)
+**Restore** (återställ): välj vart filerna ska och vilka detaljer som kommer tillbaka, eller sök i alla ögonblicksbilder med /
+
+</td>
+</tr>
+<tr>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-undelete.png" width="280">](docs/screenshots/tui-undelete.png)
+**Undelete** (ångra borttagning): filer i säkerhetskopiorna som försvunnit från disken
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-rollback.png" width="280">](docs/screenshots/tui-rollback.png)
+**Roll back** (återgå): visar vad som skulle ändras och väntar sedan på ditt svar
+
+</td>
+<td width="33%">
+
+[<img src="docs/screenshots/tui-servers-encryption.png" width="280">](docs/screenshots/tui-servers-encryption.png)
+**Servrar och krypteringsnycklar**: generera, importera och granska en nyckel
+
+</td>
+</tr>
+</table>
 
 ### 📸 Skärmbilder
 
@@ -337,7 +421,9 @@ Mappsäkerhetskopior utesluter följande av sig själva:
 
 **Grafiskt gränssnitt:** öppna **Preferences > Account Information** (inställningar > kontoinformation), redigera en server och använd dess flik **Encryption** (kryptering). Med **Import...** (importera) hämtar du en nyckel du redan har (en kopia av nyckelfilen, eller en pappersnyckel som läses med kameran, från en skanning eller ett foto, eller skrivs in), eller så skapar du en ny med **Generate...** (generera). Fliken visar nyckelns fingeravtryck. **Save a copy...** (spara en kopia) och **Print a paper key...** (skriv ut en pappersnyckel, med QR-kod) håller en kopia borta från datorn. Rapporterna visar om varje säkerhetskopia var krypterad. **Utan nyckelfilen kan en ögonblicksbild inte återställas: förvara en kopia på ett säkert ställe, borta från den här datorn.**
 
-**Lösenfrasskyddade nycklar (scrypt eller PBKDF2):** **Ask me** (fråga mig) håller lösenfrasen i minnet under en appsession; **Remember on this computer** (kom ihåg på den här datorn) lagrar den som PBS-token och är valet för scheman och bakgrundstjänsten.
+**Lösenfrasskyddade nycklar (scrypt eller PBKDF2):** **Ask me** (fråga mig) håller lösenfrasen i minnet under en appsession; **Remember on this computer** (kom ihåg på den här datorn) lagrar den som PBS-token och är valet för scheman och bakgrundstjänsten. **Change the passphrase...** (ändra lösenfrasen) ger en sådan nyckel en ny lösenfras utan att nyckeln ändras.
+
+**Huvudnyckel och bara signering:** med en publik huvudnyckel (master public key) lagrar varje säkerhetskopia också en kopia av krypteringsnyckeln låst med den, så en förlorad nyckel kan återskapas från vilken ögonblicksbild som helst med huvudnyckelns privata halva (**Create master key...**, **Use a master public key file...** och **Recover a lost key with the master key...** på fliken Encryption, `salvanza-cli key` på kommandoraden). **Only sign the backups** (signera bara säkerhetskopiorna) lagrar data okrypterade och signerar varje ögonblicksbild med nyckeln (`-crypt-mode sign-only`). Textläges-fönstret har samma sak i sina **Key tools** (nyckelverktyg).
 
 **Kommandorad:**
 ```shell
@@ -347,7 +433,7 @@ salvanza-cli backup-folder -baseurl ... -backupdir "C:\data" -datastore store -k
 
 **Bare metal-återställning:** återställnings-ISO:n frågar efter nyckeln (ingen, en nyckelfil på ett USB-minne eller en inskriven sökväg) och efter lösenfrasen för en skyddad nyckel. Nyckeln skrivs aldrig till ISO:n.
 
-För att återställa en krypterad ögonblicksbild krävs samma nyckelfil; det finns inget sätt att återställa om den går förlorad.
+För att återställa en krypterad ögonblicksbild krävs samma nyckelfil; det finns inget sätt att återställa om den går förlorad, såvida inte säkerhetskopiorna fick en huvudnyckel.
 
 ## Snabbare mappsäkerhetskopior: ändringsidentifiering
 
@@ -385,9 +471,9 @@ Verifierat med `proxmox-backup-client` 3.4.9 och PBS 4.2:
 Dina säkerhetskopior är aldrig bundna till den här klienten. Två tillägg följer med standardarkiven, och den officiella klienten återställer filerna som vanligt även utan dem:
 
 - `.proxmox_backup_client_meta.json` i roten av en mappögonblicksbild registrerar den ursprungliga sökvägen. Den officiella klienten återställer den som en vanlig fil.
-- `proxmox-client-acls.json.gz.blob`, som sparas med varje mappögonblicksbild, registrerar det som arkivet inte har plats för i Windows (NTFS-behörigheter, attribut, skapandetider, alternativa dataströmmar och utökade attribut) och, i Linux, de utökade attributen och POSIX-ACL:erna. Den officiella klienten och PBS webbgränssnitt hoppar över den; den här klientens återställning lägger tillbaka dem.
+- `proxmox-client-acls.json.gz.blob`, som sparas med varje mappögonblicksbild, registrerar det som arkivet inte har plats för i Windows (NTFS-behörigheter, attribut, skapandetider, alternativa dataströmmar och utökade attribut), SELinux-etiketten i Linux, ACL:er, flaggor och födelsetider i macOS, samt de detaljer från BSD-systemen och Solaris som arkivet inte kan rymma. Den officiella klienten och PBS webbgränssnitt hoppar över den; den här klientens återställning lägger tillbaka dem.
 
-I Linux sparar den officiella klienten POSIX-ACL:er, utökade attribut, filkapabiliteter, filattribut, hårda länkar och specialfiler i själva arkivet. Från version 2.1 skriver och läser den här klienten dem på samma sätt, så de följer med mellan de två klienterna åt båda hållen.
+I Linux sparar den officiella klienten POSIX-ACL:er, utökade attribut, filkapabiliteter, filattribut, kvotprojekt-ID:n, hårda länkar, FIFO:er, sockets och enhetsnoder i själva arkivet. Från version 2.1 skriver och läser den här klienten dem på samma sätt, så de följer med mellan de två klienterna åt båda hållen (testat med `proxmox-backup-client` 4.2.8). De utökade attributen och POSIX-ACL:erna i macOS, FreeBSD, NetBSD, Solaris och illumos finns också i arkivet. Se [Stödda system](docs/COMPATIBILITY.md).
 
 ## Säkerhetskopiering av hela datorn under drift
 
@@ -409,9 +495,9 @@ Säkerhetskopiering av Windows-datorer använder VSS. Linux har ingen VSS, så e
 
 Två saker krävs, annars vägrar en Linux-datorsäkerhetskopia att köras:
 
-1. **Kärnmodulen måste vara installerad och inläst.** Installera den via DKMS, så att den byggs om efter varje kärnuppdatering, och se till att den läses in vid varje uppstart. Avsnittet [Ögonblicksbilder i Linux: installera elastio-snap eller dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) i handboken för det grafiska gränssnittet har testade steg för Debian, Ubuntu, Mint och Fedora, samt Secure Boot och kontroller. I november 2026 går ingen av modulerna att bygga på kärna 7 (Fedora 44 efter dess uppdateringar).
+1. **Kärnmodulen måste vara installerad och inläst.** Installera den via DKMS, så att den byggs om efter varje kärnuppdatering, och se till att den läses in vid varje uppstart. Avsnittet [Ögonblicksbilder i Linux: installera elastio-snap eller dattobd](docs/manual/GUI.md#linux-snapshots-installing-elastio-snap-or-dattobd) i handboken för det grafiska gränssnittet har testade steg för Debian, Ubuntu, Mint och Fedora, samt Secure Boot och kontroller. På kärna 7 (Fedora 44 efter dess uppdateringar) går ingen av modulerna att bygga som den publicerats; projektets skript `packaging/linux/elastio-snap/install-elastio-snap.sh` bygger elastio-snap med en patch som rättar det. Ingen av modulerna kan ta ögonblicksbilder av **btrfs**, Fedoras standardfilsystem: partitioner och mappar på btrfs kräver att ögonblicksbilder stängs av (nedan).
 
-2. **Säkerhetskopieringen måste köras som root.** Modulens styrgränssnitt är bara tillgängligt för root, och ögonblicksbilden nekas för en vanlig användare. Bakgrundstjänsten körs som root; utan den använder du **Restart as administrator** (starta om som administratör) i appen, eller kör `salvanza-cli backup-disk` med `sudo`. En vanlig mappsäkerhetskopia behöver inte root.
+2. **Säkerhetskopieringen måste köras som root.** Modulens styrgränssnitt är bara tillgängligt för root, och ögonblicksbilden nekas för en vanlig användare. Bakgrundstjänsten körs som root; utan den använder du **Restart as administrator** (starta om som administratör) i appen, eller kör `salvanza-cli backup-disk` med `sudo`. En mappsäkerhetskopia behöver båda bara när den också tar en ögonblicksbild (**Use VSS** ikryssat i en uppsättning; på kommandoraden om inte `-novss` anges). En säkerhetskopiering som inte kan ta sin ögonblicksbild säger varför: inte root, ingen modul inläst, eller ett filsystem som modulerna inte kan ta ögonblicksbilder av.
 
 I det grafiska gränssnittet kan en uppsättning för en Linux-dator avmarkera **Use snapshots** (använd ögonblicksbilder) och läsa sina diskar under drift, men bara om den andra rutan är ikryssad (”Run without a snapshot: I accept the backup may be inconsistent”, det vill säga ”kör utan ögonblicksbild: jag accepterar att säkerhetskopian kan vara inkonsekvent”). Utan den stoppar varje körning och förklarar varför. Partitioner som inte är monterade läses direkt.
 
@@ -456,9 +542,18 @@ salvanza-cli backup-folder
   -backup-id string          Backup ID (default: the hostname)
   -backupdir string          Source directory, must not be a symlink; repeat for several
   -change-detection-mode     legacy (default), data or metadata
+  -exclude string            Leave out files and folders matching the pattern; repeat for several
+  -exclude-style string      default, or official to read -exclude as proxmox-backup-client does
+  -all-file-systems, -include-dev string
+                             Linux: also back up file systems mounted inside the folder
+  -skip-lost-and-found, -skip-nodump
+                             Leave out lost+found; Linux: leave out files marked no dump
+  -dry-run                   Say what would be backed up, without connecting
   -novss                     Do not snapshot the source (VSS on Windows, elastio-snap/dattobd on Linux)
   -keyfile string            PBS encryption key file
   -keyfile-passphrase string Passphrase for a protected key (asked for when omitted)
+  -crypt-mode string         encrypt (default with a key), sign-only or none
+  -master-pubkey-file string RSA master public key: also store the key in each snapshot, locked with it
   -no-mtime                  Record 1970-01-01 as every file and folder time (see below)
   -backupstream string       Back up standard input as <name>.didx instead of a directory
   -pxarout string            Also write the archive to a local file (debugging)
@@ -552,6 +647,9 @@ make pkgfedora    # .rpm (in Docker)
 make pkgarch      # Arch package (on Arch)
 make msi          # Windows MSIs on Linux (Docker + Wine + WiX), one per brand
 make clonezilla   # the bare-metal restore ISO, dist/Salvanza-BMR-<version>-x64.iso
+make msi-win7     # optional: the Windows 7 MSIs (go-legacy-win7), <Brand>-<version>-windows7-x64.msi
+make msi-win7-x86 # optional: the 32-bit Windows MSIs, <Brand>-<version>-windows7-x86.msi
+make clonezilla-x86  # optional: the 32-bit ISO, dist/Salvanza-BMR-<version>-x86.iso
 ```
 
 Det byggda gränssnittet (`gui/frontend/dist`) är incheckat, så Node.js behövs bara för att ändra frontend-koden (`npm install` och `npm run build` i `gui/frontend`, eller `wails dev` för omladdning i realtid). Tester: `make test`.
@@ -571,9 +669,10 @@ En äldre konfiguration med en enda PBS migreras automatiskt till en server med 
 
 ### 💿 ISO för bare metal-återställning
 
-Återställnings-ISO:n, Salvanza-BMR, är en vanlig Clonezilla Live-ISO som patchats med binärfilen `pbsnbd` (koden för `salvanza-cli attach-nbd`, byggd separat från `nbd/cmd/pbsnbd`) plus två menyposter. Den startar från cd, från ett USB-minne (skrivet med `dd`, eller från ett Ventoy-minne), och på UEFI- eller BIOS-datorer:
+Återställnings-ISO:n, Salvanza-BMR, är en vanlig Clonezilla Live-ISO som patchats med binärfilen `pbsnbd` (koden för `salvanza-cli attach-nbd`, byggd separat från `nbd/cmd/pbsnbd`), en statisk `salvanza-cli` och tre menyposter. Den startar från cd, från ett USB-minne (skrivet med `dd`, eller från ett Ventoy-minne), och på UEFI- eller BIOS-datorer:
 
 - **`ocs-pbs-bare-metal-restore`**: den första posten i startmenyn, som är förvald, **PBS Bare Metal Restore**. Den hoppar över Clonezillas frågor om språk och tangentbord och går direkt från PBS-inloggningsuppgifter till en slutförd återställning: först DHCP (en fråga om statisk IP bara om det misslyckas), en krypteringsnyckel från ett USB-minne om säkerhetskopian är krypterad, och identifiering av måldisk som aldrig erbjuder minnet den startade från. Den återställer Windows- och Linux-säkerhetskopior lika bra (återställningen sker på blocknivå), till fysisk hårdvara eller till en tom virtuell maskin.
+- **`ocs-pbs-full-computer-backup`**: den andra posten i startmenyn, **PBS Full Computer Backup Wizard**. Den säkerhetskopierar datorns diskar med `salvanza-cli backup-disk`, för datorer som inte kan köra klienten. Båda guiderna delar `pbs-server-details.sh`, som läser in och sparar serveruppgifterna på ett USB-minne.
 - **`ocs-pbs-nbd`**: en post **pbs-nbd** i Clonezillas egen meny för val av läge. Den frågar efter dina PBS-anslutningsuppgifter och ögonblicksbilden, ansluter den till `/dev/nbd0` och lämnar sedan över till Clonezillas vanliga guide för diskåterställning, som du styr för hand.
 
 ```bash
@@ -584,7 +683,7 @@ En äldre konfiguration med en enda PBS migreras automatiskt till en server med 
   ./clonezilla-patch/ocs-pbs-nbd ./clonezilla-patch/ocs-pbs-bare-metal-restore
 ```
 
-`make clonezilla` hämtar den vanliga ISO:n, bygger `pbsnbd` och gör samma sak, och skriver `dist/Salvanza-BMR-<version>-x64.iso`. Alla detaljer (varför ISO:n byggs om helt i stället för att bytas ut på plats, förutsättningar, menyflöde, verifiering) finns i **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**; hur den används, i **[handboken för bare metal-återställning](docs/manual/BMR.md)**.
+`make clonezilla` hämtar den vanliga ISO:n, bygger `pbsnbd` och gör samma sak, och skriver `dist/Salvanza-BMR-<version>-x64.iso`; `make clonezilla-x86` bygger den valfria 32-bitars-ISO:n på Clonezillas sista 32-bitarsversion. Alla detaljer (varför ISO:n byggs om helt i stället för att bytas ut på plats, förutsättningar, menyflöde, verifiering) finns i **[PATCH-CLONEZILLA.md](PATCH-CLONEZILLA.md)**; hur den används, i **[handboken för bare metal-återställning](docs/manual/BMR.md)**.
 
 ### Bygga det grafiska gränssnittet för Windows
 
@@ -646,7 +745,7 @@ Om ett klagomål når någon av bidragsgivarna försöker vi ta kontakt; om inge
 
 ## 🤝 Bidra
 
-Bidrag är välkomna, särskilt:
+Bidrag är välkomna. Pull requests går till grenen `develop`: [CONTRIBUTING.md](CONTRIBUTING.md) förklarar hur, och vad du ska kontrollera först. Vi skulle särskilt vilja ha hjälp med:
 
 1. Översättningar av README-filerna och användarhandböckerna för version 2.0
 2. Asynkron / flerkärnig uppladdning av block (flerkärnig komprimering är redan implementerad för datorsäkerhetskopiering)
