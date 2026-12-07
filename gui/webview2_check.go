@@ -20,12 +20,6 @@ func webview2Messages() *wailswin.Messages {
 // on Windows 7, 8 and 8.1 (the bootstrapper fails there) and leaves the app
 // closing without a word. These are the pure parts: they hold no Windows calls.
 
-// webview2ClientID is the WebView2 Runtime's id under EdgeUpdate\Clients.
-const webview2ClientID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-
-// webview2ManualURL is the manual's steps for installing WebView2 109 by hand.
-const webview2ManualURL = "https://github.com/Salvanza/salvanza_client/blob/develop/docs/manual/GUI.md#installing-webview2-109-on-windows-7-8-and-81"
-
 // webview2PvInstalled reports whether a "pv" registry value names an installed
 // runtime: present, and not empty or the "0.0.0.0" an uninstalled one leaves.
 func webview2PvInstalled(pv string) bool {
@@ -58,15 +52,6 @@ func decideWebview2(major uint32, installed bool) webview2Action {
 	// what it shows if that fails.
 	return webview2Continue
 }
-
-const webview2Caption = "Salvanza"
-
-const webview2LegacyText = "The app window needs the Microsoft WebView2 Runtime, version 109. " +
-	"That is the last version for Windows 7, 8 and 8.1, and it cannot be downloaded automatically on this Windows.\n\n" +
-	"Download it from the Microsoft Update Catalog on any computer and install it as an administrator. " +
-	"The manual has the steps.\n\n" +
-	"Backups keep running through the service. The text window (salvanza-cli tui) and the command line work without it.\n\n" +
-	"Yes opens the manual with the steps. No closes this message."
 
 // webview2FailedText is shown by Wails when the installer runs but does not
 // install correctly. A download error shows Wails' raw error instead, so

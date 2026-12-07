@@ -12,10 +12,25 @@ import (
 
 // MessageBox flags and result (winuser.h), kept here as plain numbers.
 const (
-	mbYesNo           = 0x00000004
-	mbIconWarning     = 0x00000030
-	idYes             = 6
+	mbYesNo       = 0x00000004
+	mbIconWarning = 0x00000030
+	idYes         = 6
 )
+
+// webview2ClientID is the WebView2 Runtime's id under EdgeUpdate\Clients.
+const webview2ClientID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+
+// webview2ManualURL is the manual's steps for installing WebView2 109 by hand.
+const webview2ManualURL = "https://github.com/Salvanza/salvanza_client/blob/develop/docs/manual/GUI.md#installing-webview2-109-on-windows-7-8-and-81"
+
+const webview2Caption = "Salvanza"
+
+const webview2LegacyText = "The app window needs the Microsoft WebView2 Runtime, version 109. " +
+	"That is the last version for Windows 7, 8 and 8.1, and it cannot be downloaded automatically on this Windows.\n\n" +
+	"Download it from the Microsoft Update Catalog on any computer and install it as an administrator. " +
+	"The manual has the steps.\n\n" +
+	"Backups keep running through the service. The text window (salvanza-cli tui) and the command line work without it.\n\n" +
+	"Yes opens the manual with the steps. No closes this message."
 
 // webview2Installed looks for the runtime's "pv" value in the three places an
 // install leaves it (per machine on 64-bit and 32-bit, and per user).
