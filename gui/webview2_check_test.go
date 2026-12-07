@@ -2,6 +2,27 @@ package main
 
 import "testing"
 
+// Wails uses our message set in place of its defaults, so none may be blank.
+func TestWebview2MessagesKeepDefaults(t *testing.T) {
+	m := webview2Messages()
+	for name, v := range map[string]string{
+		"InstallationRequired": m.InstallationRequired,
+		"UpdateRequired":       m.UpdateRequired,
+		"MissingRequirements":  m.MissingRequirements,
+		"Webview2NotInstalled": m.Webview2NotInstalled,
+		"Error":                m.Error,
+		"FailedToInstall":      m.FailedToInstall,
+		"WebView2ProcessCrash": m.WebView2ProcessCrash,
+	} {
+		if v == "" {
+			t.Errorf("%s is empty", name)
+		}
+	}
+	if m.InstallationRequired != webview2InstallRequiredText || m.FailedToInstall != webview2FailedText {
+		t.Error("our texts were not applied")
+	}
+}
+
 func TestWebview2PvInstalled(t *testing.T) {
 	cases := []struct {
 		pv   string

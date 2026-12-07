@@ -162,12 +162,10 @@ func main() {
 			WindowIsTranslucent:  false,
 			DisableWindowIcon:    false,
 			WebviewUserDataPath:  roamingAppDir(),
-			// Shown by Wails when WebView2 is missing and its download fails
-			// (webview2_check.go). Other messages keep Wails' defaults.
-			Messages: &wailswin.Messages{
-				FailedToInstall: webview2FailedText,
-				DownloadPage:    webview2DownloadPageText,
-			},
+			// Shown by Wails when WebView2 is missing (webview2_check.go).
+			// Wails replaces its whole message set with ours, so start from
+			// its defaults and change only these two.
+			Messages: webview2Messages(),
 		},
 	}
 

@@ -1,6 +1,19 @@
 package main
 
-import "strings"
+import (
+	"strings"
+
+	wailswin "github.com/wailsapp/wails/v2/pkg/options/windows"
+)
+
+// webview2Messages starts from Wails' default messages, because Wails uses
+// ours in place of its defaults, and changes only the two we need.
+func webview2Messages() *wailswin.Messages {
+	m := wailswin.DefaultMessages()
+	m.InstallationRequired = webview2InstallRequiredText
+	m.FailedToInstall = webview2FailedText
+	return m
+}
 
 // The WebView2 pre-check (webview2_windows.go) runs before the window is
 // created. Wails' own "Missing Requirements" box is English only, cannot work
@@ -55,11 +68,18 @@ const webview2LegacyText = "The app window needs the Microsoft WebView2 Runtime,
 	"Backups keep running through the service. The text window (salvanza-cli tui) and the command line work without it.\n\n" +
 	"Yes opens the manual with the steps. No closes this message."
 
-// webview2FailedText is shown by Wails when its download or install fails.
+// webview2FailedText is shown by Wails when the installer runs but does not
+// install correctly. A download error shows Wails' raw error instead, so
+// webview2InstallRequiredText gives the offline route up front.
 const webview2FailedText = "The Microsoft WebView2 Runtime could not be downloaded or installed (for example, there is no internet connection).\n\n" +
 	"Install it yourself from Microsoft's WebView2 page: the Evergreen Standalone Installer works offline once it is copied to this computer. " +
 	"The Salvanza manual (GUI, Installing WebView2) has the steps.\n\n" +
 	"Backups keep running through the service."
 
-// webview2DownloadPageText is the text before Wails opens the download page.
-const webview2DownloadPageText = "Download the WebView2 Runtime: choose the Evergreen Standalone Installer on Microsoft's WebView2 page."
+// webview2InstallRequiredText replaces Wails' first "Missing Requirements"
+// prompt on Windows 10 and later.
+const webview2InstallRequiredText = "The app window needs the Microsoft WebView2 Runtime. " +
+	"Press OK to download and install it now. This needs an internet connection and runs silently, so please wait.\n\n" +
+	"With no internet, or if it fails, install it yourself from Microsoft's WebView2 page: the Evergreen Standalone Installer works offline once it is copied to this computer. " +
+	"The Salvanza manual (GUI, Installing WebView2) has the steps.\n\n" +
+	"Backups keep running through the service."
