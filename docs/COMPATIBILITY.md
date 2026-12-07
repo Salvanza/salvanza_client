@@ -12,9 +12,9 @@ system.
 |---|---|---|
 | Windows 10 and 11, Windows Server 2022 and 2025 (x64) | MSI, `windows-x64` | Tested |
 | Windows Server 2016 and 2019 (x64) | MSI, `windows-x64` | Expected to work |
-| Windows 7 SP1 (x64) | MSI, `windows7-x64` (legacy) | Tested, best effort: the app, and folder backups with and without a shadow copy; the app needs WebView2 Runtime 109 ([Windows 7](manual/GUI.md#windows-7-a-separate-build-best-effort)) |
+| Windows 7 SP1 (x64) | MSI, `windows7-x64` (legacy) | Tested, best effort: the app, and folder backups with and without a shadow copy; the app needs WebView2 Runtime 109 ([Windows 7](manual/GUI.md#windows-7-a-separate-build-best-effort), [installing it, also offline](manual/GUI.md#installing-webview2-109-on-windows-7-8-and-81)) |
 | Windows 8 and 8.1, Server 2008 R2 and 2012 (R2) (x64) | MSI, `windows7-x64` (legacy) | Expected to work with the Windows 7 build; not tested |
-| Windows 7 SP1 (32-bit) | MSI, `windows7-x86` (legacy) | Tested, best effort: the 32-bit build; the app needs WebView2 Runtime 109 for x86 |
+| Windows 7 SP1 (32-bit) | MSI, `windows7-x86` (legacy) | Tested, best effort: the 32-bit build; the app needs WebView2 Runtime 109 for x86 ([installing it, also offline](manual/GUI.md#installing-webview2-109-on-windows-7-8-and-81)) |
 | Windows 10 (32-bit) | MSI, `windows7-x86` (legacy) | Tested, best effort: the 32-bit build |
 | Windows 8 and 8.1 (32-bit) | MSI, `windows7-x86` (legacy) | Expected to work with the 32-bit build; not tested |
 | Windows Vista, Server 2008, XP and 2003 | | Not supported: Go, which the client is built with, does not run there. The whole computer can be backed up and restored with the recovery ISO ([below](#the-restore-iso)) |

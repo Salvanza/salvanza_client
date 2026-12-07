@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The GUI manual has step by step instructions for installing the WebView2 Runtime 109 on Windows 7, 8 and 8.1, also on a computer with no internet connection, with a second way using 7-Zip from andrixnet in [#162](https://github.com/Salvanza/salvanza_client/issues/162). It explains why the app's own WebView2 download cannot work there. The supported systems page links to it from the Windows 7 rows.
+
 ## [2.1.0] - 2026-12-06
 
 The headlines of 2.1, each detailed below:

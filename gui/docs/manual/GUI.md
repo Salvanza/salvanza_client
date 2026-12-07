@@ -64,14 +64,31 @@ Go, which Salvanza is written in, stopped running on Windows 7, 8 and Server 200
 It is in every release from 2.1 on, under "Legacy systems", with the 32-bit build, `Salvanza-<version>-windows7-x86.msi`. For a development build, run **Build and Release** by hand in the project's GitHub **Actions** with **Also build the Windows 7 installers** ticked: the run's **Artifacts** then hold `Salvanza-windows7-x64` and `Salvanza-windows7-x86`. Or build it with `make msi-win7` ([BUILD.md](../../BUILD.md)). It comes with no warranty, including on performance, and may get Go's security fixes later than the regular installer.
 
 * **Best effort.** It is tested on Windows 7 Professional SP1 (64-bit, with no updates beyond SP1): the installer, the background service, folder backups with shadow copies (VSS), encrypted backups and restores, Undelete, Roll back, the command line, the text-mode window and the app. It is not the main build: a problem that only shows there may wait for a later release. Windows 7 itself has had no security updates since January 2020 (2023 with the paid extended updates); keep such a computer off the open internet.
-* **The app needs the WebView2 Runtime, version 109**, the last one for Windows 7 (January 2023). Microsoft's current WebView2 installer no longer starts on Windows 7 (error 0x8007007F). Version 109 is in the [Microsoft Update Catalog](https://www.catalog.update.microsoft.com/Search.aspx?q=webview2%20109): download "Microsoft Edge-WebView2 Runtime Version 109 Update for x64 based Editions (Build 109.0.1518.140)" and run it from a command prompt opened as administrator:
-  ```
-  microsoftedgestandaloneinstallerx64_<...>.exe /silent /install "appguid={F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}&appname=Microsoft%20Edge%20WebView2%20Runtime&needsadmin=true"
-  ```
-  It installs in a minute or two (it then tries to reach Microsoft's update service, which is no longer there for Windows 7; that does no harm). The background service, the scheduled backups and the command line (with `salvanza-cli tui`, the text-mode window) work without it; only the app's window needs it.
+* **The app needs the WebView2 Runtime, version 109**, the last one for Windows 7, 8 and 8.1 (January 2023). Install it yourself before opening the app: see [Installing WebView2 109 on Windows 7, 8 and 8.1](#installing-webview2-109-on-windows-7-8-and-81), which also works on a computer with no internet. The background service, the scheduled backups and the command line (with `salvanza-cli tui`, the text-mode window) work without it; only the app's window needs it.
 * Install it only on Windows 7, 8 and 8.1, Server 2008 R2 and 2012 (R2). On Windows 10 and later use the regular installer, which follows Go's own security fixes first.
 * **32-bit Windows** has its own installer from the same build, `Salvanza-<version>-windows7-x86.msi` (and `salvanza-cli-<version>-windows7-x86.zip`), for 32-bit Windows 7, 8, 8.1 and 10: the regular installers are 64-bit only. Like the 64-bit Windows 7 build it is best effort, and it is in every release from 2.1 on under "Legacy systems" (or build it with `make msi-win7-x86`, or the same GitHub run as above). It is tested on Windows 7 Ultimate SP1 (32-bit) and Windows 10 (32-bit): the installer and an upgrade, the background service, folder backups with shadow copies (VSS), a backup of the whole system disk, the text-mode window and the app. On 64-bit Windows it refuses to install and says to use the 64-bit installer: Windows makes shadow copies (VSS) only for 64-bit programs there, so a 32-bit copy could not back up open files. For the app, 32-bit Windows 7 needs the WebView2 Runtime 109 "for x86 based Editions" from the same catalog page.
 * **The app draws its own icons**, so they show on Windows 7 as on any other system, without a font update. Only the text of a run's log, shown by **View log**, may still have a warning sign that Windows 7 draws as an empty box until it has Microsoft's update [KB2729094](https://www.catalog.update.microsoft.com/Search.aspx?q=KB2729094) (a newer Segoe UI Symbol font).
+
+#### Installing WebView2 109 on Windows 7, 8 and 8.1
+
+When WebView2 is missing, the app shows "The WebView2 runtime is required. Press Ok to download and install." On Windows 7, 8 and 8.1 that download cannot work: Microsoft's current WebView2 installer no longer runs there (error 0x8007007F), and on Windows 7 the download itself fails. The app then closes without a message, with or without an internet connection. Install version 109 by hand instead. It takes a few minutes, and the computer does not need an internet connection: only the download does.
+
+1. On any computer with internet, open the [Microsoft Update Catalog](https://www.catalog.update.microsoft.com/Search.aspx?q=webview2%20109) and download "Microsoft Edge-WebView2 Runtime Version 109 Update for x64 based Editions (Build 109.0.1518.140)", or the "x86 based Editions" one for 32-bit Windows. It is one file of about 150 MB, named `microsoftedgestandaloneinstallerx64_<...>.exe` (or `x86`).
+2. Copy it to the Windows 7, 8 or 8.1 computer, for example on a USB stick.
+3. Open a command prompt as administrator (right-click Command Prompt, Run as administrator), go to the folder with the file, and run:
+   ```
+   microsoftedgestandaloneinstallerx64_<...>.exe /silent /install "appguid={F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}&appname=Microsoft%20Edge%20WebView2%20Runtime&needsadmin=true"
+   ```
+   It shows nothing and finishes in about a minute. It installs WebView2 for every account on the computer, not the Edge browser. Afterwards it may try to reach Microsoft's update service, which no longer serves Windows 7; that does no harm. The `appguid` part is needed: without it the installer stops with error 0x80040c01.
+4. Check that "Microsoft Edge WebView2 Runtime 109.0.1518.140" is in Control Panel, Programs and Features, then open the app.
+
+Another way, if the command in step 3 does not work for you (thanks to andrixnet in [#162](https://github.com/Salvanza/salvanza_client/issues/162)): open the downloaded file with [7-Zip](https://www.7-zip.org/), extract `MicrosoftEdge_X64_109.0.1518.140.exe.{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}` (some 7-Zip versions show it only after you open the file a second time), rename it to `MicrosoftEdge_X64_109.0.1518.140.exe`, and run it from a command prompt opened as administrator:
+```
+MicrosoftEdge_X64_109.0.1518.140.exe --msedgewebview --system-level --verbose-logging --do-not-launch-msedge
+```
+The result is the same: WebView2 109 for every account, without the Edge browser. For 32-bit Windows the file names say `X86` instead of `X64`.
+
+Both ways were tested on Windows 7 Professional SP1 (64-bit) with no internet connection.
 
 ### Linux
 
