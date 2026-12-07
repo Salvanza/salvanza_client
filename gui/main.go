@@ -86,6 +86,12 @@ func main() {
 		os.Exit(0)
 	}
 
+	// Windows: without the WebView2 Runtime, say so in a box that works on
+	// every Windows (webview2_check.go) instead of Wails' own, then exit.
+	if webview2Precheck() {
+		os.Exit(0)
+	}
+
 	// Setup panic recovery for main
 	defer func() {
 		if r := recover(); r != nil {
