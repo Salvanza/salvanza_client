@@ -45,9 +45,12 @@ jobs:
         run: |
           mkdir -p dist/restore-matrix
           cd pbscommon
-          for t in linux/amd64 darwin/arm64 freebsd/amd64 openbsd/amd64 netbsd/amd64 solaris/amd64; do
-            CGO_ENABLED=0 GOOS="${t%/*}" GOARCH="${t#*/}" \
-              go test -c -trimpath -o "../dist/restore-matrix/pbscommon-test-${t%/*}" .
+          # name=GOOS/GOARCH; the name is the matrix's system
+          for t in linux=linux/amd64 darwin=darwin/arm64 darwin-intel=darwin/amd64 \
+                   freebsd=freebsd/amd64 openbsd=openbsd/amd64 netbsd=netbsd/amd64 solaris=solaris/amd64; do
+            name="${t%%=*}" target="${t#*=}"
+            CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" \
+              go test -c -trimpath -o "../dist/restore-matrix/pbscommon-test-$name" .
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -56,17 +59,22 @@ jobs:
 
   # Each system backs up and restores its own fixture, as root and as the
   # other users, and writes its archive for the others.
+  # The macOS jobs may fail without failing the run: GitHub often has no
+  # macOS runner free and gives up on the job. The job itself still shows
+  # red, and its summary shows any real test failure.
   produce:
     name: Back up on ${{ matrix.system }}
     needs: build
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional == true }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { system: linux,   runner: ubuntu-latest }
-          - { system: darwin,  runner: macos-latest }
+          - { system: darwin,  runner: macos-latest, optional: true }
+          - { system: darwin-intel, runner: macos-15-intel, optional: true }
           - { system: freebsd, runner: ubuntu-latest }
           - { system: openbsd, runner: ubuntu-latest }
           - { system: netbsd,  runner: ubuntu-latest }
@@ -79,7 +87,7 @@ jobs:
           path: dist/restore-matrix
 
       - name: Run on the runner
-        if: matrix.system == 'linux' || matrix.system == 'darwin'
+        if: matrix.system == 'linux' || startsWith(matrix.system, 'darwin')
         run: sudo sh testing/restore-matrix/run.sh produce ${{ matrix.system }}
 
       # `uses:` cannot take a matrix value, hence one step per system. The VM
@@ -127,13 +135,15 @@ jobs:
     needs: produce
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional == true }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { system: linux,   runner: ubuntu-latest }
-          - { system: darwin,  runner: macos-latest }
+          - { system: darwin,  runner: macos-latest, optional: true }
+          - { system: darwin-intel, runner: macos-15-intel, optional: true }
           - { system: freebsd, runner: ubuntu-latest }
           - { system: openbsd, runner: ubuntu-latest }
           - { system: netbsd,  runner: ubuntu-latest }
@@ -153,7 +163,7 @@ jobs:
         run: ls -l restore-matrix-in
 
       - name: Run on the runner
-        if: matrix.system == 'linux' || matrix.system == 'darwin'
+        if: matrix.system == 'linux' || startsWith(matrix.system, 'darwin')
         run: sudo sh testing/restore-matrix/run.sh restore ${{ matrix.system }}
       - name: Run on FreeBSD
         if: matrix.system == 'freebsd'

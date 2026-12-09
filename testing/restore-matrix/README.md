@@ -4,7 +4,7 @@ What a backup records and what a restore puts back, for every kind of file, owne
 
 ## What is tested
 
-**Systems:** Linux, macOS, FreeBSD, OpenBSD, NetBSD and Solaris. Each one backs up its own fixture, and every archive is restored on every system: an archive made on FreeBSD is restored on Linux, one made on Linux on Solaris, and so on. On Linux, the official `pxar` tool also restores each archive, as the reference reader.
+**Systems:** Linux, macOS (Apple silicon and Intel, as `darwin` and `darwin-intel`; GitHub is often short of macOS runners, so these two jobs may fail without failing the run), FreeBSD, OpenBSD, NetBSD and Solaris. Each one backs up its own fixture, and every archive is restored on every system: an archive made on FreeBSD is restored on Linux, one made on Linux on Solaris, and so on. On Linux, the official `pxar` tool also restores each archive, as the reference reader.
 
 **What is backed up** (as root, each set three times, owned by root, by a system account, uid 1, and by a user, uid 1000):
 

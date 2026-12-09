@@ -14,16 +14,17 @@
 # known gaps (TestRestoreGaps) to gaps-<step>-<system>.md.
 set -eu
 
-step="${1:?produce or restore}" sys="${2:?system (GOOS)}"
+step="${1:?produce or restore}" sys="${2:?system (GOOS, or darwin-intel)}"
 [ "$(id -u)" = 0 ] || { echo "run.sh: run as root" >&2; exit 1; }
 
 bin="./dist/restore-matrix/pbscommon-test-$sys"
 out="$PWD/restore-matrix-out"
 mkdir -p "$out"
 chmod +x "$bin"
+SALVANZA_PERM_SYSTEM="$sys"
 SALVANZA_PERM_REPORT="$out/report-$step-$sys.md"
 SALVANZA_GAP_REPORT="$out/gaps-$step-$sys.md"
-export SALVANZA_PERM_REPORT SALVANZA_GAP_REPORT
+export SALVANZA_PERM_SYSTEM SALVANZA_PERM_REPORT SALVANZA_GAP_REPORT
 : >"$SALVANZA_PERM_REPORT"
 : >"$SALVANZA_GAP_REPORT"
 echo "[restore-matrix] $(uname -a)"

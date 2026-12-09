@@ -111,7 +111,7 @@ type permEntry struct {
 }
 
 type permManifest struct {
-	System  string      `json:"system"`  // runtime.GOOS of the backup
+	System  string      `json:"system"`  // permSystem() of the backup
 	Release string      `json:"release"` // uname -sr
 	MadeBy  int         `json:"made_by"` // uid that made the backup
 	Entries []permEntry `json:"entries"`
@@ -312,7 +312,7 @@ func makePermFixture(t *testing.T, src string) permManifest {
 		must(os.Chtimes(dirs[i].path, tm, tm))
 	}
 
-	m := permManifest{System: runtime.GOOS, Release: permRelease(), MadeBy: os.Geteuid()}
+	m := permManifest{System: permSystem(), Release: permRelease(), MadeBy: os.Geteuid()}
 	must(filepath.Walk(src, func(p string, fi os.FileInfo, err error) error {
 		if err != nil || p == src {
 			return err
@@ -357,6 +357,16 @@ func permWanted(path string) uint32 {
 		return m
 	}
 	return 0
+}
+
+// permSystem names this system in the manifests and the report:
+// SALVANZA_PERM_SYSTEM when set (run.sh sets it, so that macOS on Apple
+// silicon and on Intel are told apart), runtime.GOOS otherwise.
+func permSystem() string {
+	if s := os.Getenv("SALVANZA_PERM_SYSTEM"); s != "" {
+		return s
+	}
+	return runtime.GOOS
 }
 
 func permRelease() string {
@@ -599,7 +609,7 @@ func permReport(t *testing.T, r permTally, m permManifest, how string) {
 	if r.fail > 0 {
 		status = "❌"
 	}
-	line := fmt.Sprintf("| %s | %s | %s | %s | %d | %d | %d |", runtime.GOOS, m.System, who, status, r.ok, r.design, r.fail)
+	line := fmt.Sprintf("| %s | %s | %s | %s | %d | %d | %d |", permSystem(), m.System, who, status, r.ok, r.design, r.fail)
 	t.Log(permReportTag + line)
 	if !isPermChild() {
 		addPermReport(line)
