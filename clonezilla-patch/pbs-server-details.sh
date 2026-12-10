@@ -78,17 +78,22 @@ sd_is_stick() {
 # which the restore may be about to overwrite.
 sd_partitions() {
   local ex=" ${1:-} " only="${2:-}" name fs size type pk label
-  while read -r name fs size type pk label; do
+  # The label is read per device, not as the last column of this listing: a
+  # whole disk with a file system and no partition table (a stick formatted
+  # "superfloppy" style) has an empty PKNAME, and read would then take the
+  # label as the PKNAME and show no label.
+  while read -r name fs size type pk; do
     [ -n "$fs" ] || continue
     case "$fs" in vfat|exfat|ntfs|ext2|ext3|ext4|xfs|btrfs) ;; *) continue ;; esac
     case "$type" in part) ;; disk) pk="$name" ;; *) continue ;; esac
+    label="$(lsblk -dno LABEL "$name" 2>/dev/null)"
     case "$pk" in /dev/nbd*|/dev/loop*|/dev/sr*|/dev/zram*|/dev/ram*|/dev/dm-*|"") continue ;; esac
     case "$ex" in *" $pk "*) continue ;; esac
     # Ventoy's own small start-up partition is Ventoy's, not the person's.
     [ "$label" = VTOYEFI ] && continue
     [ "$only" = sticks ] && ! sd_is_stick "$pk" && continue
     echo "$name $fs $size $pk ${label:-}"
-  done < <(lsblk -lnpo NAME,FSTYPE,SIZE,TYPE,PKNAME,LABEL 2>/dev/null)
+  done < <(lsblk -lnpo NAME,FSTYPE,SIZE,TYPE,PKNAME 2>/dev/null)
 }
 
 # sd_mount DEV FSTYPE ro|rw: DEV mounted on SD_MNT. Returns 1 when it cannot

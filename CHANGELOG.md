@@ -46,6 +46,10 @@ The headlines of 2.1, each detailed below:
 - The app, the text window and the command line have the same features.
 - The background service on macOS, and on Linux without systemd; the Windows 7 and 32-bit builds in every release.
 
+### Fixed
+
+- Recovery ISO: the label of a USB stick that holds the saved server details is now shown in the list of details found, also for a stick formatted without a partition table (it was left out for those).
+
 ### Added
 
 - **A text-mode window: `salvanza-cli tui`.** The desktop app's Backup Sets, running backups, history, Message Log, servers, reports, log files, preferences and restore in a terminal, for servers and SSH sessions. Run, pause, stop, enable, edit, add and delete Backup Sets, back up folders now, open a run's log, manage the Proxmox Backup Servers (add, edit, test, make default, pin the certificate fingerprint), change the backup options and the e-mail account, and browse a backup and restore ticked files, including encrypted backups (the key is the one the service holds; the passphrase is asked for when it is not stored), and manage encryption keys (generate, import a key file, inspect, restrict access, attach to a server, store the passphrase). It makes and edits disk image Backup Sets and backs disks up now, with a disk picker that can leave partitions out. Printing a paper key and reading one back stay in the desktop app. It also manages network share logins, exports and imports the settings file, and runs Undelete and Roll back for a Backup Set (through the service program's command line, which gains -list-rollbacks, -undo-rollback and -delete-rollback-copies). It works through the background service's local API, so it needs administrator or root. See [docs/manual/TUI.md](docs/manual/TUI.md).
