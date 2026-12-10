@@ -2104,6 +2104,16 @@ func (pbs *PBSClient) GetKnownSha265FromFIDX(archivename string) (*haxmap.Map[st
 // Callers should pass a context with a reasonable timeout (and/or one tied to
 // a cancel button) — see DIDXReaderAt.chunkAt.
 func (pbs *PBSClient) GetChunkData(ctx context.Context, digest string) ([]byte, error) {
+	blob, err := pbs.getChunkBlob(ctx, digest)
+	if err != nil {
+		return nil, err
+	}
+	return pbs.decodeChunkBlob(blob, digest)
+}
+
+// getChunkBlob fetches one chunk as the server stores it (a blob: compressed,
+// or compressed and encrypted), without decoding it.
+func (pbs *PBSClient) getChunkBlob(ctx context.Context, digest string) ([]byte, error) {
 	q := &url.Values{}
 
 	q.Add("digest", digest)
@@ -2130,7 +2140,14 @@ func (pbs *PBSClient) GetChunkData(ctx context.Context, digest string) ([]byte, 
 	if len(ret) < 12 {
 		return nil, fmt.Errorf("short chunk response for %s: %d bytes", digest, len(ret))
 	}
+	return ret, nil
+}
 
+// decodeChunkBlob turns a chunk blob from getChunkBlob into its plain bytes.
+func (pbs *PBSClient) decodeChunkBlob(ret []byte, digest string) ([]byte, error) {
+	if len(ret) < 12 {
+		return nil, fmt.Errorf("short chunk blob for %s: %d bytes", digest, len(ret))
+	}
 	if slices.Equal(ret[:8], blobUncompressedMagic) {
 		return ret[12:], nil
 	} else if slices.Equal(ret[:8], blobCompressedMagic) {

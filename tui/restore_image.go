@@ -53,6 +53,7 @@ func openImageSession(a Access, s SnapshotInfo, passphrase string) (*imageSessio
 			c.Close()
 			return nil, fmt.Errorf("opening the disk image %s: %w", name, err)
 		}
+		ra.SetBlobCacheBytes(pbscommon.ImageBrowseCacheBytes())
 		sess.disks = append(sess.disks, imagefs.Disk{Name: name, R: ra, Size: size, SetPrefetch: ra.SetPrefetchEnabled})
 	}
 	return sess, nil

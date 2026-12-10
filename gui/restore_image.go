@@ -151,6 +151,7 @@ func openImageSession(opts RestoreOptions, cancel func() bool) (*imageSession, e
 			client.Close()
 			return nil, fmt.Errorf("open disk image %s: %w", a, err)
 		}
+		ra.SetBlobCacheBytes(pbscommon.ImageBrowseCacheBytes())
 		ra.SetContext(opts.Ctx)
 		ra.SetCancelCheck(cancel)
 		s.readers[a], s.sizes[a] = ra, size

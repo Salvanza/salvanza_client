@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/bits"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -58,6 +59,7 @@ type DIDXReaderAt struct {
 	pbs      *PBSClient
 	idx      *didxIndex
 	cache    *chunkCache
+	blobs    *chunkCache // optional second level: chunks as stored on the server, see SetBlobCacheBytes
 	progress func(fetched, total int)
 	cancel   func() bool // optional; when it returns true, reads abort with ErrReadCancelled
 
@@ -348,7 +350,7 @@ func (r *DIDXReaderAt) chunkAt(ci int) ([]byte, error) {
 // caller racing a background prefetch worker, or two overlapping prefetch
 // triggers) into a single network fetch via the inflight map.
 func (r *DIDXReaderAt) ensureChunk(ci int) ([]byte, error) {
-	if data, ok := r.cache.get(ci); ok {
+	if data, ok := r.cachedChunk(ci); ok {
 		return data, nil
 	}
 
@@ -357,14 +359,14 @@ func (r *DIDXReaderAt) ensureChunk(ci int) ([]byte, error) {
 	// and taking the lock. fetchOnce caches before its inflight entry goes, so
 	// with ci not in flight the cache is now the whole truth. Without this the
 	// chunk was fetched twice, about 1 run in 8 of TestDIDXReaderAtCachesChunks.
-	if data, ok := r.cache.get(ci); ok {
+	if data, ok := r.cachedChunk(ci); ok {
 		r.inflightMu.Unlock()
 		return data, nil
 	}
 	if ch, ok := r.inflight[ci]; ok {
 		r.inflightMu.Unlock()
 		<-ch
-		if data, ok := r.cache.get(ci); ok {
+		if data, ok := r.cachedChunk(ci); ok {
 			return data, nil
 		}
 		// The in-flight attempt failed and isn't propagated to a second
@@ -385,6 +387,28 @@ func (r *DIDXReaderAt) ensureChunk(ci int) ([]byte, error) {
 	return data, err
 }
 
+// cachedChunk returns chunk ci from the decompressed cache or, when there is a
+// blob cache and the chunk is in it, decoded from there (and put back in the
+// decompressed cache). A blob that no longer decodes counts as not cached.
+func (r *DIDXReaderAt) cachedChunk(ci int) ([]byte, bool) {
+	if data, ok := r.cache.get(ci); ok {
+		return data, true
+	}
+	if r.blobs == nil {
+		return nil, false
+	}
+	blob, ok := r.blobs.get(ci)
+	if !ok {
+		return nil, false
+	}
+	data, err := r.pbs.decodeChunkBlob(blob, r.idx.digests[ci])
+	if err != nil {
+		return nil, false
+	}
+	r.cache.put(ci, data)
+	return data, true
+}
+
 // fetchOnce does the actual network fetch, validation, cache population and
 // progress bump for chunk ci. Callers arrange for it to run at most once per
 // index at a time (see ensureChunk) — this does no coalescing of its own.
@@ -396,7 +420,15 @@ func (r *DIDXReaderAt) fetchOnce(ci int) ([]byte, error) {
 	}
 	fetchStart := time.Now()
 	fetchCtx, cancelFetch := context.WithTimeout(ctx, chunkFetchTimeout)
-	chunk, err := r.pbs.GetChunkData(fetchCtx, digest)
+	var chunk, blob []byte
+	var err error
+	if r.blobs != nil {
+		if blob, err = r.pbs.getChunkBlob(fetchCtx, digest); err == nil {
+			chunk, err = r.pbs.decodeChunkBlob(blob, digest)
+		}
+	} else {
+		chunk, err = r.pbs.GetChunkData(fetchCtx, digest)
+	}
 	cancelFetch()
 	r.fetchNanos.Add(int64(time.Since(fetchStart)))
 	if err != nil {
@@ -418,6 +450,9 @@ func (r *DIDXReaderAt) fetchOnce(ci int) ([]byte, error) {
 		return nil, fmt.Errorf("chunk %s (index %d): content hash mismatch", digest, ci)
 	}
 	r.cache.put(ci, chunk)
+	if r.blobs != nil {
+		r.blobs.put(ci, blob)
+	}
 
 	r.mu.Lock()
 	r.fetched++
@@ -536,12 +571,18 @@ func (r *DIDXReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	return n, nil
 }
 
-// chunkCache is a small LRU cache of decompressed chunks keyed by chunk index.
+// chunkCache is an LRU cache of chunks keyed by chunk index. It is bounded by a
+// chunk count (cap, the usual kind, holding decompressed chunks) or by the
+// bytes it holds (maxBytes, see newByteChunkCache, for the blob level of a
+// disk image reader). Both bounds apply when both are set. The chunk just
+// stored is always kept, even when it alone is over maxBytes.
 type chunkCache struct {
-	mu    sync.Mutex
-	cap   int
-	ll    *list.List
-	items map[int]*list.Element
+	mu       sync.Mutex
+	cap      int   // most chunks held, 0 = no count limit
+	maxBytes int64 // most bytes held, 0 = no byte limit
+	bytes    int64 // bytes held now
+	ll       *list.List
+	items    map[int]*list.Element
 }
 
 type chunkCacheEntry struct {
@@ -555,6 +596,45 @@ func newChunkCache(capacity int) *chunkCache {
 		ll:    list.New(),
 		items: make(map[int]*list.Element, capacity),
 	}
+}
+
+// newByteChunkCache is a cache that holds up to maxBytes of chunk data however
+// many chunks that is. It fills as chunks are read, so a small read never
+// uses the whole allowance.
+func newByteChunkCache(maxBytes int64) *chunkCache {
+	return &chunkCache{
+		maxBytes: maxBytes,
+		ll:       list.New(),
+		items:    make(map[int]*list.Element),
+	}
+}
+
+// ImageBrowseCacheBytes is how much compressed chunk data a disk image
+// browsing session keeps beside its decompressed chunks (see SetBlobCacheBytes).
+// Reading a file system's metadata jumps between the same few hundred chunks.
+// Decompressed they are 4 MiB each, far more than fits in memory (listing a
+// 285 MB image touched 217 chunks, 868 MiB decompressed), but as stored they
+// are a fifth of that, so 192 MiB of them holds the lot. 32-bit builds (an
+// address space of 2 GiB on Windows) keep a quarter of it.
+func ImageBrowseCacheBytes() int64 {
+	if bits.UintSize == 32 {
+		return 48 << 20
+	}
+	return 192 << 20
+}
+
+// SetBlobCacheBytes adds a second cache level that holds up to n bytes of
+// chunks as they came from the server (compressed, and encrypted when the
+// snapshot is). The usual cache keeps a few chunks decompressed; a chunk that
+// leaves it is decoded again from here, which takes milliseconds, instead of
+// being fetched again, which takes a round trip and the chunk's bytes over the
+// link (and a read from S3 on an S3 datastore). n <= 0 adds nothing. Call it
+// right after construction, before the first read.
+func (r *DIDXReaderAt) SetBlobCacheBytes(n int64) {
+	if n <= 0 {
+		return
+	}
+	r.blobs = newByteChunkCache(n)
 }
 
 func (c *chunkCache) get(idx int) ([]byte, bool) {
@@ -572,17 +652,19 @@ func (c *chunkCache) put(idx int, data []byte) {
 	defer c.mu.Unlock()
 	if el, ok := c.items[idx]; ok {
 		c.ll.MoveToFront(el)
-		el.Value.(*chunkCacheEntry).data = data
-		return
+		e := el.Value.(*chunkCacheEntry)
+		c.bytes += int64(len(data)) - int64(len(e.data))
+		e.data = data
+	} else {
+		el := c.ll.PushFront(&chunkCacheEntry{idx: idx, data: data})
+		c.items[idx] = el
+		c.bytes += int64(len(data))
 	}
-	el := c.ll.PushFront(&chunkCacheEntry{idx: idx, data: data})
-	c.items[idx] = el
-	for c.ll.Len() > c.cap {
+	for c.ll.Len() > 1 && ((c.cap > 0 && c.ll.Len() > c.cap) || (c.maxBytes > 0 && c.bytes > c.maxBytes)) {
 		oldest := c.ll.Back()
-		if oldest == nil {
-			break
-		}
+		e := oldest.Value.(*chunkCacheEntry)
 		c.ll.Remove(oldest)
-		delete(c.items, oldest.Value.(*chunkCacheEntry).idx)
+		delete(c.items, e.idx)
+		c.bytes -= int64(len(e.data))
 	}
 }
