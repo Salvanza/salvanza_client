@@ -524,7 +524,7 @@ func archiveEntries(rc *pbscommon.PBSClient, m *pbscommon.BackupManifest, reader
 			return out, nil
 		}
 	}
-	list, err := reader.ListEntries()
+	list, err := reader.ListEntriesLazy()
 	if err != nil {
 		return nil, fmt.Errorf("listing %s: %w", name, err)
 	}

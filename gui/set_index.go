@@ -207,7 +207,7 @@ func loadSnapshotIndex(cfg *Config, job ScheduledJob, snap SetSnapshot, cancel f
 		for _, name := range snap.Archives {
 			var entries []IndexEntry
 			err := withSnapshotReader(opts, name, "Index", nil, nil, cancel, func(reader *pbscommon.PXARReader) error {
-				es, lerr := reader.ListEntries()
+				es, lerr := reader.ListEntriesLazy()
 				if lerr != nil {
 					return lerr
 				}

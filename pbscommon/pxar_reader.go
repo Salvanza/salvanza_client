@@ -1555,6 +1555,12 @@ func joinArchivePath(parent, child string) string {
 func (pr *PXARReader) ReadVirtualFile(name string) ([]byte, error) {
 	var found []byte
 	stopErr := errors.New("pxar: virtual file found")
+	// Only the matching file's content is read, so a split archive's payload
+	// headers are checked on that read, not for every file passed on the way
+	// (an archive without the sidecar would otherwise fetch its whole payload).
+	prevLazy := pr.lazyPayload
+	pr.lazyPayload = true
+	defer func() { pr.lazyPayload = prevLazy }()
 	err := pr.walk(func(e PXARTreeEntry, payload *io.SectionReader) error {
 		if e.IsDir || e.IsSymlink || payload == nil {
 			return nil
@@ -1591,6 +1597,22 @@ func (pr *PXARReader) ListEntries() ([]PXARTreeEntry, error) {
 		return nil
 	})
 	return entries, err
+}
+
+// ListEntriesLazy is ListEntries for a caller that reads no file content (the
+// browse tree): a split archive's PXAR_PAYLOAD headers are not checked, so the
+// payload stream is not read at all and a listing needs only the small
+// metadata stream. ListEntries checks one header per file, which on a payload
+// stream held in chunks downloads most of it (a listing of a 100 MB split
+// snapshot fetched all 90 of its chunks). A reference outside the payload
+// stream still fails here; one that points at a wrong header fails when that
+// file is read, never returning wrong bytes. Same as ListEntries for a
+// classic archive.
+func (pr *PXARReader) ListEntriesLazy() ([]PXARTreeEntry, error) {
+	prevLazy := pr.lazyPayload
+	pr.lazyPayload = true
+	defer func() { pr.lazyPayload = prevLazy }()
+	return pr.ListEntries()
 }
 
 // PathRewriter maps an archive-relative path (forward slash) to a filesystem

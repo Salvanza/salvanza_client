@@ -154,7 +154,7 @@ func walkSnapshot(a Access, s SnapshotInfo, passphrase string) ([]CatalogItem, e
 		if err != nil {
 			return nil, err
 		}
-		es, err := reader.ListEntries()
+		es, err := reader.ListEntriesLazy()
 		if err != nil {
 			return nil, fmt.Errorf("reading %s: %w", arch, err)
 		}

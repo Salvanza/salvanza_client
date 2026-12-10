@@ -981,7 +981,7 @@ func assembleSnapshotTree(opts RestoreOptions, archiveName, logTag string, cance
 	var entries []SnapshotEntry
 	var meta *BackupMeta
 	err := withSnapshotReader(opts, archiveName, logTag, nil, nil, cancel, func(reader *pbscommon.PXARReader) error {
-		es, lerr := reader.ListEntries()
+		es, lerr := reader.ListEntriesLazy()
 		if lerr != nil {
 			return fmt.Errorf("failed to parse archive: %v", lerr)
 		}
@@ -1018,7 +1018,7 @@ func listSnapshotByWalking(opts RestoreOptions, logTag string, cancel func() boo
 		}
 		entries = append(entries, SnapshotEntry{Path: display, IsDir: true})
 		werr := withSnapshotReader(opts, name, logTag, nil, nil, cancel, func(reader *pbscommon.PXARReader) error {
-			es, lerr := reader.ListEntries()
+			es, lerr := reader.ListEntriesLazy()
 			if lerr != nil {
 				return fmt.Errorf("failed to parse archive %s: %v", name, lerr)
 			}
