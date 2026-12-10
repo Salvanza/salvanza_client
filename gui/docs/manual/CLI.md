@@ -532,6 +532,8 @@ Template fields include `.Success`, `.Status`, `.NewChunks`, `.ReusedChunks`, `.
 | 4 | Not started: the computer is on battery and `-on-battery` does not let the backup start ([section 3](#3-backup-folder-folder-backups)) |
 | 5 | Cancelled: on battery, the charge dropped below `-cancel-below`; nothing from the run was saved |
 
+Exit code 3 is the same condition the app's Reports page calls "completed with warnings" ([GUI.md](GUI.md#12-reports)): the codes have not changed.
+
 Errors go to standard error. Options that are missing are named, for example `Missing options: -baseurl, -datastore`. A mistyped option, an argument that is not an option (such as a value after a switch, `-novss true`) and, on Windows, a path with a quote in it (`-backupdir "C:\"` passes `C:"`; write `C:\` or `"C:\\"`) stop the run before it starts, with code 1 and what to change. (In version 1.1 and earlier, on Windows, missing options and "another job is running" showed a message box, which waits for a click an unattended run never gets; the folder backup tool even carried on after the box.)
 
 ## 10. Scheduling

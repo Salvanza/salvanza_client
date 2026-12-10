@@ -600,7 +600,7 @@ A Backup Set is a saved backup with a name, its schedules and options. The **Bac
 | SHARED ID (amber) | Another set writes into the same backup group on PBS ([section 6.4](#64-destination-tab)). Hover it for the other set's name |
 | DISABLED (grey) | The set is out of its schedule (**More > Disable**, or the **Enabled** switch in its editor); Run Now still works |
 
-A set whose last run did not succeed says so under Last run: **Failed:** (or **Stopped:** for a run that was stopped) with the last part of the error, which is what PBS or the system answered, then **View this run**, which opens the run on the Reports page with its full error and log, and below it **Last successful run** with how long ago that was. These are the set's own runs: a renamed set keeps them, and a new set given the name of a deleted one starts with none.
+A set whose last run did not succeed says so under Last run: **Failed:** (or **Stopped:** for a run that was stopped, or, in amber, **Completed with warnings:** for a run that stored its snapshot but could not read some files) with the last part of the error, which is what PBS or the system answered, then **View this run**, which opens the run on the Reports page with its full error and log, and below it **Last successful run** with how long ago that was. These are the set's own runs: a renamed set keeps them, and a new set given the name of a deleted one starts with none.
 
 A Metadata set with a full read set up also shows, after Last run, when its last full read finished (**Last full read:** and the date, or "not recorded yet" until one has run with this version) and **Next full read in N runs** or **Next run: full read (reads every file)**.
 
@@ -1214,7 +1214,7 @@ There is no command line option for a full restore; use [Restore](#9-restore), o
 
 ## 12. Reports
 
-**Reports** lists every backup and restore run, newest first, with ✅ success, ❌ failed, ⏹️ cancelled or ⏳ running. The list also shows 🔒 Encrypted or Unencrypted, and for Metadata runs how many files were reused.
+**Reports** lists every backup and restore run, newest first, with ✅ success, ⚠️ completed with warnings, ❌ failed, ⏹️ cancelled or ⏳ running. A run **completed with warnings** when its snapshot was stored but some files could not be read (permission denied, locked, gone during the backup, an error reading the file) and were skipped; the rest of the backup is in the snapshot. The run's details say how many files were skipped, and the run's log names each one (**📄 View log**). A run is **failed** when no snapshot was stored, or when a whole folder of the set is missing from it. A run with warnings is not retried, does not show as failed on the Backup page or in the tray, and counts as the set's last good run for **When the server could be reached**. If the set sends e-mail, a run with warnings is reported with "completed with warnings" in the subject, to the on-completion address, or, if that is off, to the on-failure address. A machine backup with unreadable sectors is shown the same way. Runs saved by earlier versions with unreadable files stay as they were recorded (failed). The list also shows 🔒 Encrypted or Unencrypted, and for Metadata runs how many files were reused.
 
 Click a run for its details:
 
@@ -1226,7 +1226,7 @@ Click a run for its details:
 | Encryption | Encrypted or Unencrypted |
 | Change detection | Legacy, Data (split archive) or Metadata (unchanged files skipped), with "N unchanged files reused without reading, size" |
 | Duration, Backup size, Chunks, New/changed data, Data transferred, Compression ratio | A finished backup's figures. Chunks gives the total, New, Reused and, for a machine backup, Blank (reused chunks that are blank space). New/changed data is the size of the new chunks; Data transferred is what they took on the network once compressed (backups made before this version show New/changed data only). Warnings gives the number of files the backup could not read; Left out gives the sockets, pipes and system files it leaves out on purpose, which is not a problem. The backup log names each one |
-| Message | The result message, for a failed run, a run with errors or a machine backup with unreadable sectors (where they are) |
+| Message | The result message, for a failed run, a run completed with warnings (how many files could not be read) or a machine backup with unreadable sectors (where they are) |
 | Backup ID, VSS, Folders | |
 | Snapshot, Destination, Paths, Files, Size, Verification, Duration | Restores, Undeletes and Roll backs |
 
