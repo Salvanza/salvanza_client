@@ -188,7 +188,7 @@ Printing the key as a **paper key**, and reading a paper key back (from its QR c
 
 ## 7. Reports and log files
 
-**Reports** (7) shows, for each Backup Set, how many runs there were, how many succeeded and failed, the success rate and the last result, with the latest failures and their reasons below. **w** changes the period: all recorded runs, the last 7 days, the last 30 days.
+**Reports** (7) shows, for each Backup Set, how many runs there were, how many succeeded, how many completed with warnings (the snapshot was stored, but some files could not be read: amber), how many failed, the success rate (runs that stored a snapshot, with or without warnings) and the last result, with the latest failures and their reasons below. **w** changes the period: all recorded runs, the last 7 days, the last 30 days.
 
 **Logs** (8) lists the service's log files. **Enter** opens one. In a log, **/** filters the lines (type a word and press Enter; an empty filter shows everything), **c** leaves out the chunk lines, **Esc** goes back, and the arrow keys, **PgUp**, **PgDn**, **Home** and **End** scroll. History's **Enter** opens the log of that run the same way.
 
