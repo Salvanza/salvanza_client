@@ -1131,12 +1131,12 @@ func (a *App) UndoRollback(manifestPath string) (string, error) {
 		back++
 	}
 	for _, d := range m.RemovedDirs {
-		_ = os.MkdirAll(d, 0o755)
+		_ = os.MkdirAll(pbscommon.OSPath(d), 0o755)
 	}
 	dirs := append([]string(nil), m.CreatedDirs...)
 	sort.Slice(dirs, func(i, j int) bool { return len(dirs[i]) > len(dirs[j]) })
 	for _, d := range dirs {
-		_ = os.Remove(d) // only succeeds when empty
+		_ = os.Remove(pbscommon.OSPath(d)) // only succeeds when empty
 	}
 	if len(problems) == 0 {
 		m.Status = "undone"
@@ -1184,15 +1184,17 @@ func removeFileForce(p string) error {
 // removeEmptyTree removes root if it holds nothing but empty folders and keep.
 func removeEmptyTree(root, keep string) {
 	hasFiles := false
-	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && p != keep {
+	// The \\?\ form reaches kept copies named with a trailing dot or space.
+	lroot, lkeep := pbscommon.LongPath(root), pbscommon.LongPath(keep)
+	_ = filepath.WalkDir(lroot, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && p != lkeep {
 			hasFiles = true
 			return filepath.SkipAll
 		}
 		return nil
 	})
 	if !hasFiles {
-		_ = os.RemoveAll(root)
+		_ = os.RemoveAll(lroot)
 	}
 }
 
@@ -1218,7 +1220,8 @@ func (a *App) DeleteRollbackCopies(manifestPath string) error {
 			return err
 		}
 		// Kept copies can be read-only, which stops Windows deleting them.
-		_ = filepath.WalkDir(r, func(p string, d os.DirEntry, err error) error {
+		lr := pbscommon.LongPath(r) // reaches names ending in a dot or space
+		_ = filepath.WalkDir(lr, func(p string, d os.DirEntry, err error) error {
 			if err == nil && !d.IsDir() {
 				if fi, ierr := d.Info(); ierr == nil && fi.Mode().Perm()&0o200 == 0 {
 					_ = os.Chmod(p, fi.Mode().Perm()|0o200)
@@ -1226,7 +1229,7 @@ func (a *App) DeleteRollbackCopies(manifestPath string) error {
 			}
 			return nil
 		})
-		if err := os.RemoveAll(r); err != nil {
+		if err := os.RemoveAll(lr); err != nil {
 			return err
 		}
 	}

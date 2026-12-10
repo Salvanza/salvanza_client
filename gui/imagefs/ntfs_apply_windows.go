@@ -63,7 +63,7 @@ var restorePrivileges = sync.OnceFunc(func() {
 // openOwn opens the file, folder or link at path itself (never a link's
 // target) with the given access.
 func openOwn(path string, access uint32) (windows.Handle, error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(OSPath(path))
 	if err != nil {
 		return windows.InvalidHandle, err
 	}
@@ -85,7 +85,7 @@ func osSetSparse(f *os.File) error {
 // osSetDirCompression marks a folder compressed, so what is made in it later
 // starts compressed.
 func osSetDirCompression(path string) error {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(OSPath(path))
 	if err != nil {
 		return err
 	}
@@ -147,7 +147,7 @@ func osSetTimes(path string, created, mtime int64) error {
 
 // osWriteStream writes one alternate data stream of dest.
 func osWriteStream(dest, name string, src io.Reader, buf []byte) error {
-	p, err := windows.UTF16PtrFromString(dest + ":" + name)
+	p, err := windows.UTF16PtrFromString(OSPath(dest) + ":" + name)
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ func osSetEAs(path string, eas []EA) error {
 	// The structures hold 64-bit fields: Windows fails an unaligned buffer.
 	buf := alignedBuffer(len(built))
 	copy(buf, built)
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(OSPath(path))
 	if err != nil {
 		return err
 	}
@@ -281,7 +281,7 @@ func osSetSecurity(dest string, sd []byte, c MetaChoices, isLink bool) (applied,
 			defer windows.CloseHandle(h)
 			return windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, si, o, group, dacl, nil)
 		}
-		return windows.SetNamedSecurityInfo(dest, windows.SE_FILE_OBJECT, si, o, group, dacl, nil)
+		return windows.SetNamedSecurityInfo(OSPath(dest), windows.SE_FILE_OBJECT, si, o, group, dacl, nil)
 	}
 	err = set(si, owner)
 	if err != nil && si&windows.OWNER_SECURITY_INFORMATION != 0 &&
@@ -305,6 +305,7 @@ func osSetSecurity(dest string, sd []byte, c MetaChoices, isLink bool) (applied,
 // folder with a mount point reparse point, a symbolic link with
 // CreateSymbolicLink, then given the recorded names exactly.
 func osMakeLink(dest string, e Entry, lk NTFSLink, overwrite bool) (reason string, expected bool) {
+	dest = OSPath(dest) // a name ending in a dot or space needs the \\?\ form
 	if _, err := os.Lstat(dest); err == nil {
 		a, aerr := windowsAttrs(dest)
 		if aerr == nil && a&windows.FILE_ATTRIBUTE_DIRECTORY != 0 && a&windows.FILE_ATTRIBUTE_REPARSE_POINT == 0 {
@@ -363,7 +364,7 @@ func osMakeLink(dest string, e Entry, lk NTFSLink, overwrite bool) (reason strin
 }
 
 func windowsAttrs(path string) (uint32, error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(OSPath(path))
 	if err != nil {
 		return 0, err
 	}

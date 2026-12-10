@@ -247,7 +247,22 @@ func calculateDirSizeFilesCtx(ctx context.Context, path string, excludes []strin
 	}
 	volumeRoot := pbscommon.IsVolumeRoot(excludeRoot)
 
-	err := filepath.WalkDir(path, func(filePath string, d os.DirEntry, err error) error {
+	// Walk the \\?\ form on Windows: it reaches folders and files whose names
+	// end in a dot or space (Linux-made), which Win32 would look up under
+	// another name. The callback sees the plain path again, so the root test,
+	// the exclusion patterns and the messages are as before.
+	walkRoot := path
+	if filepath.IsAbs(path) {
+		walkRoot = pbscommon.LongPath(path)
+	}
+	err := filepath.WalkDir(walkRoot, func(filePath string, d os.DirEntry, err error) error {
+		if walkRoot != path {
+			if filePath == walkRoot {
+				filePath = path
+			} else {
+				filePath = filepath.Join(path, strings.TrimPrefix(filePath, walkRoot))
+			}
+		}
 		if ctx.Err() != nil {
 			// Deadline/cancel: stop walking and report what we have so far.
 			return ctx.Err()
@@ -2383,7 +2398,7 @@ var folderFailHook func(folder string, written uint64) error
 
 // openableDir reports why dir cannot be opened and listed, or nil.
 func openableDir(dir string) error {
-	f, err := os.Open(dir)
+	f, err := os.Open(pbscommon.OSPath(dir))
 	if err != nil {
 		return err
 	}

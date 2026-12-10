@@ -35,6 +35,20 @@ func TestOSPath(t *testing.T) {
 		{`\\?\C:\data\com1`, `\\?\C:\data\com1`},
 		{`\\?\GLOBALROOT\Device\X\nul`, `\\?\GLOBALROOT\Device\X\nul`},
 		{``, ``},
+		// A name ending in a dot or space: Win32 would strip it.
+		{`C:\data\notes.`, `\\?\C:\data\notes.`},
+		{`C:\data\dir.\file.txt`, `\\?\C:\data\dir.\file.txt`},
+		{`C:\data\dir \file.txt`, `\\?\C:\data\dir \file.txt`},
+		{`C:/data/a./b`, `\\?\C:\data\a.\b`},
+		{`\\server\share\x.\a`, `\\?\UNC\server\share\x.\a`},
+		{`C:\data\...`, `\\?\C:\data\...`},
+		{`\\?\C:\data\notes.`, `\\?\C:\data\notes.`},
+		{`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\data\notes.`, `\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\data\notes.`},
+		// Not a trailing dot: the "." and ".." elements, inner dots, a leading dot.
+		{`C:\data\.\file.txt`, `C:\data\.\file.txt`},
+		{`C:\data\..\file.txt`, `C:\data\..\file.txt`},
+		{`C:\data\.hidden`, `C:\data\.hidden`},
+		{`C:\data\a.b.c`, `C:\data\a.b.c`},
 	} {
 		if got := OSPath(c[0]); got != c[1] {
 			t.Errorf("OSPath(%q) = %q, want %q", c[0], got, c[1])

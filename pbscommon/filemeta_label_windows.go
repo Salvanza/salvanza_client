@@ -21,6 +21,6 @@ const labelSecurityInformation windows.SECURITY_INFORMATION = 0x00000010
 // what it points at): a restore must change a link's own permissions through
 // a handle on the link, never by name, which follows it to the target.
 func isLinkPath(path string) bool {
-	fi, err := os.Lstat(path)
+	fi, err := os.Lstat(OSPath(path))
 	return err == nil && isLinkEntry(path, fi)
 }

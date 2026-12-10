@@ -12,7 +12,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"path/filepath"
 	"pbscommon"
 	"retry"
 	"runtime"
@@ -1170,7 +1169,7 @@ func backup(client *pbscommon.PBSClient, newchunk, reusechunk *atomic.Uint64, px
 
 	notice("Starting backup of %s", backupdir)
 	originalPath := backupdir
-	if abs, aerr := filepath.Abs(backupdir); aerr == nil {
+	if abs, aerr := pbscommon.AbsPath(backupdir); aerr == nil {
 		originalPath = abs
 	}
 	// Walk the folder by its absolute, cleaned path. The archive writer takes

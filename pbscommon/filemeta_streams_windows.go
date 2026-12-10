@@ -115,7 +115,7 @@ func streamsAndEAsOf(h windows.Handle, path string, budget *int64, pend *[]Pendi
 
 // openStreamSource opens a stream ("file:name") to be stored, with backup
 // rights when they are on.
-func openStreamSource(path string) (io.ReadCloser, error) { return openPlain(path) }
+func openStreamSource(path string) (io.ReadCloser, error) { return openPlain(OSPath(path)) }
 
 // ReadStreamsAndEAs lists a file's alternate data streams (with content, up
 // to MaxStreamBytes each) and extended attributes, as a backup records them.

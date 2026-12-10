@@ -127,7 +127,7 @@ func verifyOneFile(f PXARExtractedFile) (reason string, notCompared bool) {
 }
 
 func verifyPlainFile(f PXARExtractedFile) string {
-	fh, err := os.Open(f.Path)
+	fh, err := os.Open(OSPath(f.Path)) // the \\?\ form for a name ending in a dot or space
 	if err != nil {
 		return fmt.Sprintf("cannot be read back (%v)", err)
 	}

@@ -17,6 +17,10 @@ import (
 	"github.com/salvanza/salvanza_client/gui/imagefs"
 )
 
+// imagefs cannot import pbscommon, so it is handed the OS path mapping (the
+// \\?\ form for a name ending in a dot or space, or a device name).
+func init() { imagefs.OSPath = pbscommon.OSPath }
+
 // Files from a machine (disk image) backup: a snapshot whose only archives
 // are drive-*.img.fidx is browsed and restored by reading the partition
 // table and the file systems inside the image (gui/imagefs: NTFS, FAT,
@@ -570,12 +574,12 @@ func restoreImageSnapshot(opts RestoreOptions, mode RestoreMode, progress func(f
 	// may overwrite. Looked at before any is created: creating one creates
 	// the missing folders above it.
 	for i := range dirs {
-		if _, err := os.Lstat(dirs[i].dest); err == nil && !opts.Overwrite {
+		if _, err := os.Lstat(pbscommon.OSPath(dirs[i].dest)); err == nil && !opts.Overwrite {
 			dirs[i].keep = true
 		}
 	}
 	for i, d := range dirs {
-		if err := os.MkdirAll(d.dest, 0o755); err != nil {
+		if err := os.MkdirAll(pbscommon.OSPath(d.dest), 0o755); err != nil {
 			dirs[i].keep = true
 			extracted = append(extracted, pbscommon.PXARExtractedFile{Path: d.dest, IsDir: true, Skipped: true, SkipReason: err.Error()})
 			continue
@@ -718,13 +722,14 @@ func writeImageFile(opts RestoreOptions, rs *imagefs.Restorer, vol imagefs.Volum
 		res.Skipped, res.Expected, res.SkipReason = true, expected, why
 		return res
 	}
-	if _, err := os.Lstat(dest); err == nil && !opts.Overwrite {
+	osd := pbscommon.OSPath(dest) // the \\?\ form for a name ending in a dot or space
+	if _, err := os.Lstat(osd); err == nil && !opts.Overwrite {
 		return skip(true, "already exists")
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(osd), 0o755); err != nil {
 		return skip(false, err.Error())
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(dest), pbscommon.PartTempPattern(filepath.Base(dest)))
+	tmp, err := os.CreateTemp(filepath.Dir(osd), pbscommon.PartTempPattern(filepath.Base(dest)))
 	if err != nil {
 		return skip(false, err.Error())
 	}
@@ -748,18 +753,18 @@ func writeImageFile(opts RestoreOptions, rs *imagefs.Restorer, vol imagefs.Volum
 		return skip(false, cerr.Error())
 	}
 	clearReadOnly(dest)
-	if err := os.Rename(tmp.Name(), dest); err != nil {
+	if err := os.Rename(tmp.Name(), osd); err != nil {
 		_ = os.Remove(tmp.Name())
 		return skip(false, err.Error())
 	}
-	applyImageOwnerMode(dest, e)
+	applyImageOwnerMode(osd, e)
 	// Streams and extended attributes first (writing a stream changes the
 	// modification time), then the times, then the attributes (a read-only
 	// file takes no more writes).
 	rs.Data(vol, dest, e)
 	if !opts.KeepNewTimes {
 		mt := time.Unix(res.ModTime, int64(res.ModNanos))
-		if err := os.Chtimes(dest, mt, mt); err != nil {
+		if err := os.Chtimes(osd, mt, mt); err != nil {
 			writeBackupLog(fmt.Sprintf("Time not set on %s: %v", dest, err))
 		}
 	}
@@ -781,18 +786,19 @@ func restoreImageSymlink(opts RestoreOptions, dest string, e imagefs.Entry, vol 
 		res.Skipped, res.SkipReason = true, "symbolic link whose target this file system reader does not give"
 		return res
 	}
-	if _, err := os.Lstat(dest); err == nil {
+	osd := pbscommon.OSPath(dest) // the \\?\ form for a name ending in a dot or space
+	if _, err := os.Lstat(osd); err == nil {
 		if !opts.Overwrite {
 			res.Skipped, res.Expected, res.SkipReason = true, true, "already exists"
 			return res
 		}
-		_ = os.Remove(dest)
+		_ = os.Remove(osd)
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(osd), 0o755); err != nil {
 		res.Skipped, res.SkipReason = true, err.Error()
 		return res
 	}
-	if err := os.Symlink(e.LinkTarget, dest); err != nil {
+	if err := os.Symlink(e.LinkTarget, osd); err != nil {
 		res.Skipped, res.SkipReason = true, "symbolic link to "+e.LinkTarget+" not created: "+err.Error()
 		return res
 	}

@@ -87,7 +87,7 @@ func (c *NTFSMetaCollector) Notes() []string {
 // Paths passed to Collect must live under this root; the collector records them
 // as relative paths (forward slashes) in the output.
 func NewNTFSMetaCollector(root, hostname string) *NTFSMetaCollector {
-	absRoot, err := filepath.Abs(root)
+	absRoot, err := AbsPath(root)
 	if err != nil {
 		absRoot = root
 	}

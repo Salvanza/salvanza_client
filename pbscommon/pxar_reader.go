@@ -2472,6 +2472,6 @@ func folderKeepsOwnTime(archivePath, fullPath string, includes []string, overwri
 	if overwrite {
 		return false
 	}
-	_, err := os.Lstat(fullPath)
+	_, err := os.Lstat(OSPath(fullPath))
 	return !os.IsNotExist(err)
 }

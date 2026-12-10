@@ -131,7 +131,7 @@ func (c RestoreChoices) OverwriteRewriter(reader *PXARReader, base PathRewriter)
 		if dst == "" {
 			return ""
 		}
-		fi, err := os.Lstat(dst)
+		fi, err := os.Lstat(OSPath(dst))
 		if err != nil || fi.IsDir() {
 			return dst
 		}
@@ -146,7 +146,7 @@ func (c RestoreChoices) OverwriteRewriter(reader *PXARReader, base PathRewriter)
 // already holds something when allowExisting is off (as the official
 // client's restore without --allow-existing-dirs).
 func CheckRestoreTarget(target string, allowExisting bool) error {
-	fi, err := os.Stat(target)
+	fi, err := os.Stat(OSPath(target))
 	if err != nil {
 		return nil
 	}
@@ -154,7 +154,7 @@ func CheckRestoreTarget(target string, allowExisting bool) error {
 		return fmt.Errorf("the target %s is a file, not a folder", target)
 	}
 	if !allowExisting {
-		if ents, _ := os.ReadDir(target); len(ents) > 0 {
+		if ents, _ := os.ReadDir(OSPath(target)); len(ents) > 0 {
 			return fmt.Errorf("the target folder %s is not empty: allow existing folders to restore into it (folders already there are merged into)", target)
 		}
 	}

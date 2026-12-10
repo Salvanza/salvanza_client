@@ -233,10 +233,10 @@ func Extract(picks []Pick, o ExtractOptions, cancel func() bool, onFile func(pat
 			// After the folders: making a link makes the folder it is in.
 			linkPicks = append(linkPicks, p)
 		case p.Entry.IsDir:
-			if _, err := os.Lstat(p.Dest); err == nil && !o.Overwrite {
+			if _, err := os.Lstat(OSPath(p.Dest)); err == nil && !o.Overwrite {
 				keepDir[p.Dest] = true
 			}
-			if err := os.MkdirAll(p.Dest, 0o755); err != nil {
+			if err := os.MkdirAll(OSPath(p.Dest), 0o755); err != nil {
 				fail(p.Dest, err)
 				continue
 			}
@@ -333,16 +333,17 @@ func writeLink(dest, target string, overwrite bool) (kept bool, err error) {
 	if target == "" {
 		return false, errors.New("symbolic link whose target this file system reader does not give")
 	}
-	if _, err := os.Lstat(dest); err == nil {
+	osd := OSPath(dest) // the \\?\ form for a name ending in a dot or space
+	if _, err := os.Lstat(osd); err == nil {
 		if !overwrite {
 			return true, nil
 		}
-		_ = os.Remove(dest)
+		_ = os.Remove(osd)
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(osd), 0o755); err != nil {
 		return false, err
 	}
-	if err := os.Symlink(target, dest); err != nil {
+	if err := os.Symlink(target, osd); err != nil {
 		return false, fmt.Errorf("symbolic link to %s not created: %w", target, err)
 	}
 	return false, nil
@@ -351,13 +352,14 @@ func writeLink(dest, target string, overwrite bool) (kept bool, err error) {
 // writeFile copies one file to p.Dest through a .part file. kept: the file was
 // already there and is left alone. verified: it was read back and matches.
 func writeFile(p Pick, f FileReader, o ExtractOptions, rs *Restorer, onWrite func(int64)) (kept, verified bool, err error) {
-	if _, e := os.Lstat(p.Dest); e == nil && !o.Overwrite {
+	osd := OSPath(p.Dest) // the \\?\ form for a name ending in a dot or space
+	if _, e := os.Lstat(osd); e == nil && !o.Overwrite {
 		return true, false, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(p.Dest), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(osd), 0o755); err != nil {
 		return false, false, err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p.Dest), partTempPattern(filepath.Base(p.Dest)))
+	tmp, err := os.CreateTemp(filepath.Dir(osd), partTempPattern(filepath.Base(p.Dest)))
 	if err != nil {
 		return false, false, err
 	}
@@ -377,14 +379,14 @@ func writeFile(p Pick, f FileReader, o ExtractOptions, rs *Restorer, onWrite fun
 		return false, false, cerr
 	}
 	if o.Overwrite {
-		_ = os.Chmod(p.Dest, 0o644) // a read-only file blocks the rename on Windows
+		_ = os.Chmod(osd, 0o644) // a read-only file blocks the rename on Windows
 	}
-	if err := os.Rename(tmp.Name(), p.Dest); err != nil {
+	if err := os.Rename(tmp.Name(), osd); err != nil {
 		_ = os.Remove(tmp.Name())
 		return false, false, err
 	}
 	if o.Verify {
-		back, err := os.Open(p.Dest)
+		back, err := os.Open(osd)
 		if err != nil {
 			return false, false, fmt.Errorf("verify: %w", err)
 		}
@@ -419,7 +421,7 @@ func applyMeta(dest string, e Entry, o ExtractOptions) {
 	}
 	if o.Times && e.MTime > 0 {
 		mt := time.Unix(UnixSeconds(e.MTime), (e.MTime%10000000)*100)
-		_ = os.Chtimes(dest, mt, mt)
+		_ = os.Chtimes(OSPath(dest), mt, mt)
 	}
 }
 

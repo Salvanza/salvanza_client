@@ -378,12 +378,12 @@ func (r *Restorer) Link(dest string, e Entry, overwrite bool) (reason string, ex
 	if !ok {
 		return "link whose target could not be read from the disk image", false
 	}
-	if _, err := os.Lstat(dest); err == nil {
+	if _, err := os.Lstat(OSPath(dest)); err == nil {
 		if !overwrite {
 			return "already exists", true
 		}
 	}
-	if err := os.MkdirAll(parentDir(dest), 0o755); err != nil {
+	if err := os.MkdirAll(OSPath(parentDir(dest)), 0o755); err != nil {
 		return err.Error(), false
 	}
 	reason, expected = osMakeLink(dest, e, lk, overwrite)
