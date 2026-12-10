@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -575,14 +576,14 @@ func (pbs *PBSClient) ObtainTicket() error {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("ticket login failed: HTTP %d - %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return fmt.Errorf("ticket login failed: HTTP %d - %s", resp.StatusCode, redactBody(strings.TrimSpace(string(body))))
 	}
 	var tr ticketResp
 	if err := json.Unmarshal(body, &tr); err != nil {
 		return fmt.Errorf("failed to parse ticket response: %w", err)
 	}
 	if tr.Data.Ticket == "" {
-		return fmt.Errorf("ticket login returned no ticket: %s", strings.TrimSpace(string(body)))
+		return fmt.Errorf("ticket login returned no ticket: %s", redactBody(strings.TrimSpace(string(body))))
 	}
 	pbs.Ticket = tr.Data.Ticket
 	pbs.CSRFToken = tr.Data.CSRFPreventionToken
@@ -977,6 +978,17 @@ func redactedHeaders(h http.Header) http.Header {
 		}
 	}
 	return out
+}
+
+// credentialJSONRe matches the "ticket" and "CSRFPreventionToken" members of a
+// PBS login response, in any case, so the body can be logged or put in an error
+// without the session credentials.
+var credentialJSONRe = regexp.MustCompile(`(?i)("(?:ticket|CSRFPreventionToken)"\s*:\s*)"(?:[^"\\]|\\.)*"`)
+
+// redactBody masks the ticket and CSRF token values of a PBS login response
+// body, like redactedHeaders does for the request headers.
+func redactBody(body string) string {
+	return credentialJSONRe.ReplaceAllString(body, `${1}"<redacted>"`)
 }
 
 func (pbs *PBSClient) CreateDynamicIndex(name string) (uint64, error) {

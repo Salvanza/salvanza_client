@@ -3,6 +3,7 @@ package pbscommon
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -48,6 +49,36 @@ func TestRedactedHeadersAnySpelling(t *testing.T) {
 	dump := fmt.Sprintf("%+v", redactedHeaders(h))
 	if strings.Contains(dump, "SECRETCSRF") || strings.Contains(dump, "SECRETTICKET") {
 		t.Fatalf("debug headers show a credential: %s", dump)
+	}
+}
+
+// The login response body carries the ticket and the CSRF token; both are
+// masked and the rest stays readable.
+func TestRedactBodyHidesLoginResponse(t *testing.T) {
+	body := `{"data":{"ticket":"PBS:u@pbs:SECRETTICKET","CSRFPreventionToken":"SECRETCSRF","username":"u@pbs"}}`
+	got := redactBody(body)
+	if strings.Contains(got, "SECRETTICKET") || strings.Contains(got, "SECRETCSRF") {
+		t.Fatalf("login body shows a credential: %s", got)
+	}
+	if !strings.Contains(got, "u@pbs") || !strings.Contains(got, `"username"`) {
+		t.Fatalf("other fields must stay readable: %s", got)
+	}
+}
+
+// A ticket login that fails after PBS answered must not put the credentials in
+// the error text.
+func TestObtainTicketErrorHidesCredentials(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"ticket":"","CSRFPreventionToken":"SECRETCSRF","note":"visible"}}`))
+	}))
+	defer srv.Close()
+	pbs := &PBSClient{BaseURL: srv.URL, Username: "u@pbs", Password: "pw"}
+	err := pbs.ObtainTicket()
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.Contains(err.Error(), "SECRETCSRF") || !strings.Contains(err.Error(), "visible") {
+		t.Fatalf("error text wrong: %v", err)
 	}
 }
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The ticket and the CSRF token of a username and password login are masked in every debug line and error text, including the body of a failed `/api2/json/access/ticket` answer, as the login cookie already was.
+
 ### Changed
 
 - The app checks for the WebView2 Runtime before it opens. On Windows 7, 8 and 8.1 without it, a message explains that version 109 must be installed by hand and offers the manual's steps, instead of the app closing without a word. On Windows 10 and later, if the runtime's download fails, the message now points to the offline installer and the manual.
