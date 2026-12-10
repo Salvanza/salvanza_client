@@ -1363,6 +1363,10 @@ body {
        The fallback #c9a227 beside the var() is only 2.4:1. The Dark theme sets
        its own in theme-dark.css (:root.theme-dark wins). */
     --fg-c9a227: #9a5b00;
+    /* The red of the last run line when the run failed: the app's own
+       --tone-error, 5.6:1 on white. The fallback #d9534f beside the var() is
+       only 4.0:1. The Dark theme sets its own in theme-dark.css. */
+    --fg-d9534f: #c62828;
 }
 .tone-success { color: var(--tone-success); }
 .tone-error { color: var(--tone-error); }

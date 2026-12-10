@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The red of the Backup page's last run line (a failed run) is darker in the Light theme, so it can be read on white: contrast 5.6 to 1 instead of 4.0 to 1. The Dark theme is unchanged.
+
 - The amber of the Backup page's last run line (completed with warnings, held back, stopped) is darker in the Light theme, so it can be read on white: contrast 5.4 to 1 instead of 2.4 to 1. The Dark theme is unchanged.
 
 - Showing the files of a snapshot made with the official client's split archive (a `.mpxar` and a `.ppxar` pair, as the metadata and data change detection modes write) no longer downloads the whole backup. The file list is read from the small metadata archive only; before, one 16 byte check per file spread over the data archive made the app (and the server, with a datastore on S3) fetch every chunk of it, twice. Measured on a 100 MB snapshot on an S3 datastore: all 90 data chunks and 106 MB to the app before, 1.7 MB after. See [#177](https://github.com/Salvanza/salvanza_client/issues/177).
