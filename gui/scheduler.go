@@ -802,9 +802,10 @@ func (a *App) AddJobHistory(entry JobHistory) error {
 		return a.appendJobHistory(entry)
 	}
 	level := "info"
-	if entry.Status == "failed" {
+	switch entry.Status {
+	case "failed":
 		level = "error"
-	} else if entry.Status == "warning" {
+	case "warning":
 		level = "warning"
 	}
 	LogMessage("Backup", level, fmt.Sprintf("%s: %s", entry.Name, entry.Message), entry.Name, entry.MessageKey, entry.MessageParams)
