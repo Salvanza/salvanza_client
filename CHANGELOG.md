@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The ticket and the CSRF token of a username and password login are masked in every debug line and error text, including the body of a failed `/api2/json/access/ticket` answer, as the login cookie already was.
 
-### Fixed
+### Added
 
-- Showing the files of a snapshot made with the official client's split archive (a `.mpxar` and a `.ppxar` pair, as the metadata and data change detection modes write) no longer downloads the whole backup. The file list is read from the small metadata archive only; before, one 16 byte check per file spread over the data archive made the app (and the server, with a datastore on S3) fetch every chunk of it, twice. Measured on a 100 MB snapshot on an S3 datastore: all 90 data chunks and 106 MB to the app before, 1.7 MB after. See [#177](https://github.com/Salvanza/salvanza_client/issues/177).
+- An Alpine Linux package, `salvanza-<version>-r0-x86_64.apk` (Alpine 3.22 and newer): the app (built against musl and webkit2gtk-4.1), the background service with its OpenRC script, `salvanza-cli` and the menu entry, installed with `apk add --allow-untrusted`. A fresh install starts the service; `apk del salvanza` stops it and keeps the settings. Built by `make pkgalpine` (`packaging/alpine/APKBUILD`) and in the release workflow. See the Alpine section of the GUI manual.
 
 ### Changed
 
@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app checks for the WebView2 Runtime before it opens. On Windows 7, 8 and 8.1 without it, a message explains that version 109 must be installed by hand and offers the manual's steps, instead of the app closing without a word. On Windows 10 and later, if the runtime's download fails, the message now points to the offline installer and the manual.
 
 - The GUI manual has step by step instructions for installing the WebView2 Runtime 109 on Windows 7, 8 and 8.1, also on a computer with no internet connection, with a second way using 7-Zip from andrixnet in [#162](https://github.com/Salvanza/salvanza_client/issues/162). It explains why the app's own WebView2 download cannot work there. The supported systems page links to it from the Windows 7 rows.
+
+### Fixed
+
+- Showing the files of a snapshot made with the official client's split archive (a `.mpxar` and a `.ppxar` pair, as the metadata and data change detection modes write) no longer downloads the whole backup. The file list is read from the small metadata archive only; before, one 16 byte check per file spread over the data archive made the app (and the server, with a datastore on S3) fetch every chunk of it, twice. Measured on a 100 MB snapshot on an S3 datastore: all 90 data chunks and 106 MB to the app before, 1.7 MB after. See [#177](https://github.com/Salvanza/salvanza_client/issues/177).
 
 ## [2.1.0] - 2026-12-06
 

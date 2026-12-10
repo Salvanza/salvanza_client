@@ -1,7 +1,7 @@
 # Salvanza for Proxmox Backup Server - build system
 # Builds the command line (salvanza-cli), the app (salvanza-gui) and the service (salvanza-svc)
 
-.PHONY: all cli gui deb pkgarch pkgfedora service-archive service-archive-macos stage-source msi msi-win7 msi-win7-x86 clonezilla clonezilla-x86 clonezilla-i686 clean test help install-deps
+.PHONY: all cli gui deb pkgarch pkgfedora pkgalpine service-archiveservice-archive-macos stage-source msi msi-win7 msi-win7-x86 clonezilla clonezilla-x86 clonezilla-i686 clean test help install-deps
 
 # Version from git tag (exact match) or git short SHA
 # Falls back to wails.json if not in a git repo
@@ -57,7 +57,8 @@ help:
 	@echo "  deb          - Build the Debian package (salvanza, Linux)"
 	@echo "  pkgarch      - Build the Arch package (salvanza, on Arch)"
 	@echo "  pkgfedora    - Build the Fedora RPM (docker fedora:44)"
-	@echo "  service-archive - Service + command line for Linux without a package (Slackware, Alpine)"
+	@echo "  pkgalpine    - Build the Alpine package (docker alpine:3.23)"
+	@echo "  service-archive - Service + command line for Linux without a package (Slackware)"
 	@echo "  service-archive-macos - Service + command line for macOS (x64 and arm64, launchd)"
 	@echo "  stage-source - Stage the source tarball used by pkgarch"
 	@echo "  msi          - Build the Windows MSI installers on Linux (docker + wine): <Brand>-<version>-windows-x64.msi"
@@ -151,6 +152,10 @@ stage-source:
 # Fedora RPM (built in a fedora:44 Docker container)
 pkgfedora:
 	@sh packaging/fedora/build-rpm.sh $(BUILD_DIR)
+
+# Alpine package (.apk), built in an alpine:3.23 container, as the release does
+pkgalpine:
+	@sh packaging/build-linux-package.sh alpine $(BUILD_DIR)
 
 # Windows MSI installers built on Linux (Docker + Wine + WiX), one per brand:
 # <Brand>-<version>-windows-x64.msi. Needs Docker; see

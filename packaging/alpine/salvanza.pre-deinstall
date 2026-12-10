@@ -1,0 +1,9 @@
+#!/bin/sh
+# salvanza.pre-deinstall: stop the service and turn it off. /var/lib/salvanza
+# (the Backup Sets and keys) is kept. An upgrade runs pre-upgrade instead.
+
+if [ -d /run/openrc ] && rc-service -e salvanza >/dev/null 2>&1; then
+	rc-service salvanza stop >/dev/null 2>&1 || true
+fi
+command -v rc-update >/dev/null 2>&1 && rc-update del salvanza default >/dev/null 2>&1
+exit 0

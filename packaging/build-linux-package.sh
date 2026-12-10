@@ -3,15 +3,18 @@
 # standard container, the same way on a developer's machine and in GitHub
 # Actions (.github/workflows/build-and-release.yml, job linux-packages).
 #
-# Usage: packaging/build-linux-package.sh <deb|rpm|arch|service> [output-dir]
+# Usage: packaging/build-linux-package.sh <deb|rpm|arch|alpine|service|macos-service> [output-dir]
 #
 #   deb      ubuntu:22.04, the oldest base supported (Ubuntu 22.04, Linux Mint
 #            21, Debian 12 and newer): packaging/debian/build-deb.sh
 #   rpm      fedora:44: rpmbuild with packaging/fedora/salvanza.spec
 #   arch     archlinux: make pkgarch (packaging/arch/PKGBUILD); x86_64 only,
 #            there is no official Arch Linux image for arm64
+#   alpine   alpine:3.23: abuild with packaging/alpine/APKBUILD, the app built
+#            against musl (x86_64 and aarch64); signed with a throwaway key, so
+#            it installs with apk add --allow-untrusted
 #   service  golang:<PBS_GO>-trixie: the service archive for Linux with no
-#            Salvanza package (Slackware, Alpine...),
+#            Salvanza package (Slackware...),
 #            packaging/linux/service/build-service-archive.sh
 #   macos-service  golang:<PBS_GO>-trixie: the service archive for macOS (the
 #            service and the command line, cross-built without cgo, with the
@@ -45,8 +48,8 @@ set -eu
 
 KIND=${1:-}
 case "$KIND" in
-    deb | rpm | arch | service | macos-service) : ;;
-    *) echo "usage: $0 <deb|rpm|arch|service|macos-service> [output-dir]" >&2; exit 2 ;;
+    deb | rpm | arch | alpine | service | macos-service) : ;;
+    *) echo "usage: $0 <deb|rpm|arch|alpine|service|macos-service> [output-dir]" >&2; exit 2 ;;
 esac
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -96,6 +99,7 @@ case "$KIND" in
     deb) IMAGE=ubuntu:22.04 ;;
     rpm) IMAGE=fedora:44 ;;
     arch) IMAGE=archlinux:latest ;;
+    alpine) IMAGE=alpine:3.23 ;;
     service | macos-service) IMAGE=golang:$GO_SERIES-trixie ;;
 esac
 # The container's processor: the package's, except for macOS, which is
@@ -187,6 +191,18 @@ arch)
     done
     p=$(ls /tmp/pkg/*.pkg.tar.zst)
     check_installer "$(tar -tf "$p")"
+    ;;
+alpine)
+    apk add --no-cache alpine-sdk go gtk+3.0-dev webkit2gtk-4.1-dev tar >/dev/null
+    echo "==> $(go version)"
+    copy_source /build
+    cd /build
+    PBS_VERSION="$VERSION" sh packaging/alpine/build-apk.sh /tmp/pkg
+    p=$(ls /tmp/pkg/*.apk)
+    # The app, the service, the command line, the OpenRC script, the menu entry.
+    n=$(tar -tzf "$p" 2>/dev/null | grep -cE '^(usr/lib/salvanza/salvanza-gui|usr/libexec/salvanza/salvanza-svc|usr/bin/salvanza-cli|etc/init\.d/salvanza|usr/share/applications/salvanza\.desktop)$' || true)
+    echo "==> files in the package: $n of 5"
+    [ "$n" = 5 ]
     ;;
 service)
     export GOFLAGS=-buildvcs=false

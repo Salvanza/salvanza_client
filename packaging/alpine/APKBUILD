@@ -1,0 +1,115 @@
+# Maintainer: Salvanza contributors <noreply@salvanza.org>
+#
+# salvanza for Alpine Linux, the same layout as the .deb, .rpm and Arch
+# package (packaging/debian/README.md):
+#   /usr/bin/salvanza-cli          the command line: backup-folder, backup-disk,
+#                                  attach-nbd (root)
+#   /usr/bin/proxmoxbackup-{directory,machine,nbd}  its earlier names (links)
+#   /usr/bin/salvanza-gui          the app, as the current user
+#   /usr/bin/salvanza-gui-root     the app as root (machine backups)
+#   /usr/lib/salvanza/salvanza-gui
+#   /usr/libexec/salvanza/salvanza-svc  the background service
+#   /etc/init.d/salvanza           the OpenRC script (a fresh install turns the
+#       service on and starts it, see salvanza.post-install)
+#   /usr/share/applications/salvanza.desktop
+#   /usr/share/icons/hicolor/256x256/apps/salvanza.png
+#
+# Not in this package, unlike the others: the snapshot module installer
+# (usr/share/salvanza/elastio-snap), which knows apt, dnf and pacman only.
+#
+# Build host (Alpine 3.22 or newer) requirements: alpine-sdk, go, gtk+3.0-dev,
+# webkit2gtk-4.1-dev. The app is built against musl with cgo; the command line
+# and the service are static Go programs. The GUI frontend is prebuilt and
+# committed under gui/frontend/dist, so Node.js is not required.
+#
+# Source: like the Arch package, built from salvanza-<pkgver>.tar.gz in THIS
+# directory, staged from the current working tree by packaging/stage-source.sh.
+# packaging/alpine/build-apk.sh does it all (staging, a throwaway signing key,
+# abuild); pkgver is the app's version, with a prerelease or development build
+# as _rcN or _preN (which sort before the release, as 2.1.0~rc.1 does).
+#
+# The package is signed with whatever key abuild finds (abuild-keygen -a); the
+# release's is a throwaway one, so install it with
+#   apk add --allow-untrusted salvanza-<version>-r0-x86_64.apk
+
+pkgname=salvanza
+pkgver=2.1.0
+pkgrel=0
+pkgdesc="Backup for Proxmox Backup Server (app, service and command line)"
+url="https://salvanza.org/"
+arch="x86_64 aarch64"
+license="GPL-3.0-or-later"
+# polkit (pkexec): the app asks for an administrator's password through it to
+# connect to the service, whose API token is root's alone. The libraries the
+# programs link (gtk3, webkit2gtk-4.1, libsoup3...) are found by abuild itself.
+depends="polkit hicolor-icon-theme"
+makedepends="go gtk+3.0-dev webkit2gtk-4.1-dev"
+install="$pkgname.post-install $pkgname.pre-upgrade $pkgname.post-upgrade $pkgname.pre-deinstall"
+# The Go programs are built without a test run here (CI does that); net lets the
+# build download the Go modules.
+options="!check net"
+source="$pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$pkgver"
+
+build() {
+	cd "$builddir"
+	export GOFLAGS="-buildvcs=false -modcacherw"
+	export GOCACHE="$srcdir/go-cache" GOMODCACHE="$srcdir/go-mod"
+	local v
+	v=$(sed -n 's/.*"productVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' gui/wails.json | head -n1)
+	case "$pkgver" in
+	"$v" | "$v"_*) : ;;
+	*) echo "error: wails.json productVersion ($v) does not match pkgver ($pkgver)" >&2; return 1 ;;
+	esac
+
+	# the command line (workspace mode, go.work from the tarball)
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$pkgver" \
+		-o "$srcdir/salvanza-cli" ./cli
+
+	# the app: the production tag for the desktop frontend, webkit2_41 for
+	# webkit2gtk-4.1 (Wails defaults to 4.0)
+	(
+		cd gui
+		CGO_ENABLED=1 go build -trimpath -tags production,webkit2_41 \
+			-ldflags "-s -w -X main.appVersion=$pkgver" \
+			-o "$srcdir/salvanza-gui" .
+		CGO_ENABLED=0 go build -trimpath -tags service \
+			-ldflags "-s -w -X main.appVersion=$pkgver" \
+			-o "$srcdir/salvanza-svc" .
+	)
+
+	# the OpenRC script, from the template the app writes itself
+	# (Preferences > Advanced > Run as Service), as the service archive does
+	sed -e "s|@NAME@|$pkgname|g" \
+		-e "s|@EXE@|/usr/libexec/$pkgname/salvanza-svc|g" \
+		-e "s|@TITLE@|Salvanza for Proxmox Backup Server|g" \
+		gui/initscripts/service.openrc >"$srcdir/salvanza.openrc"
+}
+
+check() {
+	return 0
+}
+
+package() {
+	local lin="$builddir/packaging/linux"
+	install -Dm755 "$srcdir/salvanza-cli" "$pkgdir/usr/bin/salvanza-cli"
+	local old
+	for old in proxmoxbackup-directory proxmoxbackup-machine proxmoxbackup-nbd; do
+		ln -s salvanza-cli "$pkgdir/usr/bin/$old"
+	done
+	install -Dm755 "$srcdir/salvanza-gui" "$pkgdir/usr/lib/$pkgname/salvanza-gui"
+	install -Dm755 "$srcdir/salvanza-svc" "$pkgdir/usr/libexec/$pkgname/salvanza-svc"
+	install -Dm755 "$lin/salvanza-gui" "$pkgdir/usr/bin/salvanza-gui"
+	install -Dm755 "$lin/salvanza-gui-root" "$pkgdir/usr/bin/salvanza-gui-root"
+	install -Dm755 "$srcdir/salvanza.openrc" "$pkgdir/etc/init.d/$pkgname"
+	install -Dm644 "$lin/salvanza.desktop" "$pkgdir/usr/share/applications/salvanza.desktop"
+	install -Dm644 "$builddir/gui/Icon.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
+	install -Dm644 "$builddir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+	install -Dm644 "$builddir/CHANGELOG.md" "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+	install -d "$pkgdir/usr/share/doc/$pkgname/manual"
+	install -m644 "$builddir"/docs/manual/*.md "$pkgdir/usr/share/doc/$pkgname/manual/"
+}
+
+# Rewritten by "abuild checksum" for the tarball staged this time
+# (build-apk.sh does so): there is no fixed sum to pin.
+sha512sums="0"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# salvanza.post-upgrade: start the service again if it is turned on for this
+# computer's default runlevel (the user's choice, Preferences > Advanced > Run
+# as Service, is kept).
+
+command -v rc-update >/dev/null 2>&1 || exit 0
+if [ -d /run/openrc ] && rc-update show default 2>/dev/null | grep -qw salvanza; then
+	rc-service salvanza start >/dev/null 2>&1 || true
+fi
+exit 0

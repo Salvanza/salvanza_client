@@ -1,0 +1,8 @@
+#!/bin/sh
+# salvanza.pre-upgrade: stop a running service before its program is replaced
+# (post-upgrade starts it again). A service the user turned off stays off.
+
+if [ -d /run/openrc ] && rc-service -e salvanza >/dev/null 2>&1; then
+	rc-service salvanza stop >/dev/null 2>&1 || true
+fi
+exit 0

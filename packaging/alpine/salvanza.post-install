@@ -1,0 +1,13 @@
+#!/bin/sh
+# salvanza.post-install: the service steps of the other packages
+# (packaging/debian/README.md). A fresh install turns the service on and starts
+# it, so the Backup Sets run on schedule with nobody logged in. An install into
+# a root that is not running (apk --root, an image build) only turns it on.
+# /var/lib/salvanza (the Backup Sets and keys) is never touched.
+
+command -v rc-update >/dev/null 2>&1 || exit 0
+rc-update add salvanza default >/dev/null 2>&1 || true
+if [ -d /run/openrc ] && [ "$(id -u)" = 0 ] && [ -z "${ROOT:-}" ]; then
+	rc-service salvanza start >/dev/null 2>&1 || echo "salvanza: the service did not start; see rc-service salvanza status" >&2
+fi
+exit 0

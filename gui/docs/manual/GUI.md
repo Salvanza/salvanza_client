@@ -92,13 +92,26 @@ Both ways were tested on Windows 7 Professional SP1 (64-bit) with no internet co
 
 ### Linux
 
-* **Packages**: `.deb` (Debian, Ubuntu, Mint), `.rpm` (Fedora) and an Arch package (built from [packaging/arch/PKGBUILD](../../packaging/arch/PKGBUILD) with `make pkgarch`), package name `salvanza`. They install the app in `/usr/lib/salvanza/` (started by `/usr/bin/salvanza-gui`), the command line `salvanza-cli` ([CLI.md](CLI.md)), the manuals, the background service (turned on by a fresh install) and one menu entry, **Salvanza for Proxmox Backup Server**, which starts the app as you. With the service it asks for your password once to connect to it ([section 15](#connecting-to-the-background-service)). For the few things that need the app itself as root (machine backups without the service, restoring into folders only root may write), the app offers **Restart as administrator**, which runs `salvanza-gui-root` (pkexec from the desktop, sudo from a terminal). The `salvanza` package replaces the earlier `proxmoxbackupclient` (and `pbsgo`) package; the service moves the earlier settings, `/var/lib/proxmoxbackupclient`, to `/var/lib/salvanza` the first time it starts, and the app moves each user's `~/.proxmox-backup-guardian` to `~/.salvanza`, keeping a copy of the settings files in a `pre-salvanza-<date>` folder there.
+* **Packages**: `.deb` (Debian, Ubuntu, Mint), `.rpm` (Fedora), an Arch package (built from [packaging/arch/PKGBUILD](../../packaging/arch/PKGBUILD) with `make pkgarch`) and an Alpine package ([below](#alpine)), package name `salvanza`. They install the app in `/usr/lib/salvanza/` (started by `/usr/bin/salvanza-gui`), the command line `salvanza-cli` ([CLI.md](CLI.md)), the manuals, the background service (turned on by a fresh install) and one menu entry, **Salvanza for Proxmox Backup Server**, which starts the app as you. With the service it asks for your password once to connect to it ([section 15](#connecting-to-the-background-service)). For the few things that need the app itself as root (machine backups without the service, restoring into folders only root may write), the app offers **Restart as administrator**, which runs `salvanza-gui-root` (pkexec from the desktop, sudo from a terminal). The `salvanza` package replaces the earlier `proxmoxbackupclient` (and `pbsgo`) package; the service moves the earlier settings, `/var/lib/proxmoxbackupclient`, to `/var/lib/salvanza` the first time it starts, and the app moves each user's `~/.proxmox-backup-guardian` to `~/.salvanza`, keeping a copy of the settings files in a `pre-salvanza-<date>` folder there.
 
 The app needs the WebKitGTK runtime that Wails programs use; most desktop distributions already have it. Folder backups run as a normal user. **Machine** backups need root. Linux has no VSS: a consistent snapshot of a mounted disk needs the `elastio-snap` (or `dattobd`) kernel module loaded and root rights. Installing the module is described below.
 
+#### Alpine
+
+Alpine Linux 3.22 and newer (x86_64) has its own package, `salvanza-<version>-r0-x86_64.apk`: the app, the background service, the command line and the menu entry, as the other Linux packages. The app is built against musl and webkit2gtk-4.1. Tested on Alpine 3.23.
+
+1. From the [releases page](https://github.com/salvanza/salvanza_client/releases), download the `.apk` and check it against `SHA256SUMS.txt`.
+2. As root, install it. The project has no apk repository, so the package is signed with a throwaway key that apk does not know, and apk is told to accept it:
+   ```
+   apk add --allow-untrusted salvanza-<version>-r0-x86_64.apk
+   ```
+   apk fetches GTK 3, WebKitGTK 4.1 and polkit from Alpine's own repositories (the `main` and `community` ones must be enabled, as they are by default).
+3. A fresh install adds the service to the default run level and starts it (`rc-service salvanza status`). The app needs a desktop session (X11 or Wayland) and, for the administrator password, a polkit agent (the one of your desktop). Without a desktop, use the [text-mode window](TUI.md): `salvanza-cli tui` as root.
+
+`apk del salvanza` stops the service, takes it out of the run level and removes the program; the settings, Backup Sets and keys in `/var/lib/salvanza` are kept. An earlier install from the service archive below is taken over by the package (same files and same init script), so no `install.sh remove` is needed first. The snapshot module installer that the other packages bring does not know Alpine, so the package leaves it out.
 #### Linux without a package (Slackware, Alpine and others)
 
-Slackware, Alpine, Gentoo, Void and other Linux systems have no Salvanza package. For them each release has the **service archive**: the background service and the command line, with a script that installs them. It has no app: you set up servers and Backup Sets in the [text-mode window](TUI.md), and the service runs them. Both programs are static, so the same archive works with glibc (Slackware) and musl (Alpine).
+Slackware, Gentoo, Void and other Linux systems have no Salvanza package (Alpine has [one](#alpine), which is the better choice there if you want the app). For them each release has the **service archive**: the background service and the command line, with a script that installs them. It has no app: you set up servers and Backup Sets in the [text-mode window](TUI.md), and the service runs them. Both programs are static, so the same archive works with glibc (Slackware) and musl (Alpine).
 
 1. From the [releases page](https://github.com/salvanza/salvanza_client/releases), download `salvanza-service-<version>-linux-x64.tar.gz` (or `-linux-arm64.tar.gz` for 64-bit ARM) and check it against `SHA256SUMS.txt`:
    ```

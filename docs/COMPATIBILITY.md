@@ -23,7 +23,8 @@ system.
 | Fedora (x86_64, aarch64) | .rpm | Tested |
 | Arch Linux (x86_64) | .pkg.tar.zst | Tested |
 | Devuan 5 and 6 (sysvinit, amd64) | .deb | Tested: the service, and on Devuan 6 the app with Xfce, including Run as Service |
-| Alpine 3.23 (OpenRC), Slackware 15 (x86_64) | Service archive | The service and the command line tested; no app package |
+| Alpine 3.23 (OpenRC, x86_64) | .apk | Tested: the service under OpenRC, the command line, the text window and the app (musl, webkit2gtk-4.1); install, removal. No aarch64 package yet |
+| Slackware 15 (x86_64) | Service archive | The service and the command line tested; no app package |
 
 The legacy builds, `windows7-x64` for Windows 7, 8 and 8.1 and Server 2008 R2
 and 2012, and `windows7-x86` for 32-bit Windows 7 to 10, are in every release
@@ -36,7 +37,7 @@ See [Optional builds for older computers](../README.md#optional-builds-for-older
 
 On Linux the app needs WebKitGTK, and polkit to connect to the service. The
 background service runs under systemd, SysV init, Slackware's rc.d or OpenRC.
-For a computer with no Salvanza package, the service archive
+Alpine has an .apk with the app ([Alpine](manual/GUI.md#alpine)). For a computer with no Salvanza package, the service archive
 (`salvanza-service-<version>-linux-x64.tar.gz` or `-linux-arm64.tar.gz`) installs the service and the
 command line with `install.sh`; see [Linux without a package](manual/GUI.md#linux-without-a-package-slackware-alpine-and-others)
 in the GUI manual. Without any service, the app still

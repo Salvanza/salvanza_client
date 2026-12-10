@@ -9,6 +9,7 @@
 *.patch text eol=lf
 clonezilla-patch/* text eol=lf
 packaging/linux/* text eol=lf
+packaging/alpine/* text eol=lf
 packaging/arch/* text eol=lf
 packaging/debian/* text eol=lf
 packaging/fedora/* text eol=lf
