@@ -733,7 +733,7 @@ func (a *PXARArchive) tryReuseFile(path, basename string, fileInfo os.FileInfo, 
 	size := uint64(fileInfo.Size())
 	// A change in the file's attributes, ACL, capabilities or flags counts as
 	// a change too (official: metadata == previous metadata, create.rs).
-	pf, ok := a.Reuse.Lookup(a.archivePath(path), uint32(mode), uid, gid, int64(secs), nanos, size, meta.Key())
+	pf, ok := a.Reuse.Lookup(a.archivePath(path), uint32(mode), uid, gid, int64(secs), nanos, size, meta.ReuseKey())
 	if !ok {
 		return CatalogFile{}, false, nil
 	}

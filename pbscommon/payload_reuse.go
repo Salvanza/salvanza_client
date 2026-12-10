@@ -111,7 +111,7 @@ func NewPreviousSplitArchive(entries []PXARTreeEntry, payloadIndex []byte) (*Pre
 		}
 		p.Files[e.Path] = PreviousFile{
 			Mode: e.Mode, UID: e.UID, GID: e.GID, Secs: e.ModTime, Nanos: e.ModNanos,
-			Size: e.Size, Offset: e.PayloadOffset, Meta: e.Meta.Key(),
+			Size: e.Size, Offset: e.PayloadOffset, Meta: e.Meta.ReuseKey(),
 		}
 	}
 	return p, nil
