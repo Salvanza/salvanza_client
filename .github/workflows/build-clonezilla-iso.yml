@@ -245,6 +245,7 @@ jobs:
             "$PATCH_SRC/ocs-pbs-nbd" \
             "$PATCH_SRC/ocs-pbs-bare-metal-restore" \
             "$PATCH_SRC/pbs-shrink-restore" \
+            "$PATCH_SRC/pbs-grow-restore" \
             "$PATCH_SRC/ocs-pbs-full-computer-backup" \
             "$PATCH_SRC/pbs-server-details.sh"
 

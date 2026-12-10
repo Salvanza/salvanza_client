@@ -227,7 +227,7 @@ CLONEZILLA_OUT      := $(BUILD_DIR)/Salvanza-BMR-$(VERSION)$(CLONEZILLA_SUFFIX).
 CLONEZILLA_PBSNBD   := $(CLONEZILLA_CACHE)/pbsnbd
 CLONEZILLA_CLI      := $(CLONEZILLA_CACHE)/salvanza-cli
 CLONEZILLA_SCRIPTS  := clonezilla-patch/ocs-pbs-nbd clonezilla-patch/ocs-pbs-bare-metal-restore clonezilla-patch/pbs-shrink-restore \
-                       clonezilla-patch/ocs-pbs-full-computer-backup clonezilla-patch/pbs-server-details.sh
+                       clonezilla-patch/pbs-grow-restore clonezilla-patch/ocs-pbs-full-computer-backup clonezilla-patch/pbs-server-details.sh
 CLONEZILLA_PATCHES  := $(wildcard clonezilla-patch/patches/*.patch)
 CLONEZILLA_DEPS     := patch-clonezilla.sh $(CLONEZILLA_PATCHES) $(CLONEZILLA_SCRIPTS)
 

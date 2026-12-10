@@ -1321,6 +1321,44 @@ if [ -n "$SRC_BYTES" ] && [ -n "$TGT_BYTES" ] && [ "$SRC_BYTES" -gt "$TGT_BYTES"
   SHRINK=1
 fi
 
+# 8b. a larger disk (not a smaller one): a Windows disk has its Recovery
+# partition right after C:, so the extra space would be of no use to C:.
+# pbs-grow-restore -n works out from the backup's partition table whether it
+# can be moved to the end of the disk and the space given to C: (only a layout
+# recognised exactly: see that script), and nothing is written here. When it
+# can, the choice is offered, Yes first: whoever restores onto a larger disk
+# wants the room, a failure of the step leaves the plain restore (the disk is
+# only changed after the restore is complete and checks run before each
+# change), and No keeps today's result. When it is a Windows disk that cannot
+# be done (BitLocker, more than the Recovery partition after C:, too little
+# room), the confirmation says why.
+GROW=0
+GROW_TOOL="/usr/local/sbin/pbs-grow-restore"
+GROW_LINE=""
+GROW_MSG=""
+GROW_LOG="${ocs_log_dir:-/var/log/clonezilla}"
+if [ "$SHRINK" != "1" ] && [ -x "$GROW_TOOL" ] && [ -n "$SRC_BYTES" ] && [ -n "$TGT_BYTES" ] && [ "$TGT_BYTES" -gt "$SRC_BYTES" ]; then
+  GROW_PLAN="$("$GROW_TOOL" -n "$NBDDEV" "$TARGET" 2>>"$GROW_LOG/pbs-grow-plan.log")"
+  GRC=$?
+  echo "pbs-grow-restore -n: exit $GRC: $GROW_PLAN" >> "$GROW_LOG/pbs-grow-plan.log"
+  case "$GRC" in
+    0)
+      T="The new disk ${TARGET} ($(gib "$TGT_BYTES")) is larger than the backed up disk ($(gib "$SRC_BYTES")).\n\n${GROW_PLAN}\n\nUse the extra space for the Windows partition? If you choose No, the disk is restored as it was backed up, and the extra space stays unused (it can be added in Windows later, see the manual)."
+      mapfile -t lbl < <(yes_no_labels "Yes, use it" "No, as backed up")
+      if dia --backtitle "$msg_nchc_free_software_labs" --title "$TITLE - larger disk" "${lbl[@]}" \
+         --yesno "$T" $(box_hw "$T"); then
+        GROW=1
+        GROW_LINE="\nExtra space  : the Windows partition (C:) is given the extra space; its Recovery partition moves to the end of the disk"
+      else
+        GROW_LINE="\nExtra space  : not used (as you chose)"
+      fi
+      ;;
+    5)
+      GROW_LINE="\nExtra space  : stays unused: ${GROW_PLAN}. It can be added in Windows later, see the manual"
+      ;;
+  esac
+fi
+
 # 9. confirmation before the destructive write: shows source+target+sizes.
 # Deliberately just the one dialog here, not also a typed device-name
 # step -- ocs-onthefly itself (below, no -batch) still asks its own two
@@ -1337,7 +1375,7 @@ if [ "$SHRINK" = "1" ]; then
   plan_ask "$TITLE - confirm (smaller disk)" "$T" "$Q"
 else
 dia --backtitle "$msg_nchc_free_software_labs" --title "$TITLE - confirm" \
---yesno "Restore from : ${KEY_NAME}, backup of ${DT_NAME}  (${SRC_SIZE:-unknown size})\nRestore onto : ${TARGET}  (${TGT_SIZE:-unknown size}), a disk in this computer${NOT_ELIGIBLE_BLOCK}\n\nEVERYTHING on ${TARGET} will be PERMANENTLY OVERWRITTEN. The backup on the server is only read, never changed.\n\nClonezilla then asks you to confirm twice more before it writes anything.\n\nStart the restore?" 0 0
+--yesno "Restore from : ${KEY_NAME}, backup of ${DT_NAME}  (${SRC_SIZE:-unknown size})\nRestore onto : ${TARGET}  (${TGT_SIZE:-unknown size}), a disk in this computer${GROW_LINE}${NOT_ELIGIBLE_BLOCK}\n\nEVERYTHING on ${TARGET} will be PERMANENTLY OVERWRITTEN. The backup on the server is only read, never changed.\n\nClonezilla then asks you to confirm twice more before it writes anything.\n\nStart the restore?" 0 0
 fi
 [ "$?" = "0" ] || stopped
 
@@ -1430,6 +1468,22 @@ else
   RC=$?
 fi
 [ "$RC" = "0" ] && remove_snapshot_stores
+# The extra space for the Windows partition, chosen above: only when the
+# restore itself finished. Whatever happens here, the restore is complete and
+# the disk starts Windows as it did; the box below says what was done.
+if [ "$RC" = "0" ] && [ "$GROW" = "1" ]; then
+  T="The restore is complete. Now giving the extra space to the Windows partition: copying its Recovery partition to the end of the disk, then enlarging C: ..."
+  dia --backtitle "$msg_nchc_free_software_labs" --title "$TITLE - larger disk" \
+  --infobox "$T" $(box_hw "$T")
+  "$GROW_TOOL" -y "$TARGET" > /tmp/pbs-grow-logs-out.txt 2> /tmp/pbs-grow-logs-err.txt
+  GRC=$?
+  cp -a /tmp/pbs-grow-logs "$GROW_LOG/" 2>/dev/null
+  if [ "$GRC" = "0" ]; then
+    GROW_MSG="The extra space was given to the Windows partition: C: now fills the room in front of its Recovery partition, which is at the end of the disk."
+  else
+    GROW_MSG="The extra space could not be given to the Windows partition. $(sed -n 's/^STOP: //p' /tmp/pbs-grow-logs-err.txt | tail -n 1)\n\nThe full log is in ${GROW_LOG}/pbs-grow-logs."
+  fi
+fi
 if [ "$RC" != "0" ] && [ "$SHRINK" = "1" ]; then
   T="The restore onto the smaller disk did not finish. The last lines of its log:\n\n$(tail -n 8 /tmp/pbs-shrink-logs/run.log 2>/dev/null | sed 's/^STOP: //' | cut -c1-150)\n\n${SEP}\n${TARGET} may be partly written and will probably not start. Do not use it until a restore has finished. The backup on the server was only read and has not changed.\n\nWhat you can do:\n\na) Start the restore again. If it stops at the same step, the logs say why.\n\nb) Restore onto a disk of at least $(gib "$SRC_BYTES"), the size of the backed up disk. That needs no shrinking.\n\nThe logs are in ${ocs_log_dir}/pbs-shrink-logs (run.log first). Exit code: $RC.\n\nPress OK to continue."
   plan_msg "$TITLE - restore failed" "$T"
@@ -1444,7 +1498,7 @@ else
   # from it. Off, the stick comes out safely and the next start is the
   # restored disk.
   dia --backtitle "$msg_nchc_free_software_labs" --title "$TITLE - complete" \
-  --msgbox "The restore is complete.\n\nPress OK to switch the computer off. Then remove the restore stick or disc and switch the computer on again: it starts from the restored disk ${TARGET}.\n\nIf it starts this restore system again, choose the restored disk in the firmware's boot menu." 0 0 $DIA_ESC
+  --msgbox "The restore is complete.${GROW_MSG:+\n\n$GROW_MSG}\n\nPress OK to switch the computer off. Then remove the restore stick or disc and switch the computer on again: it starts from the restored disk ${TARGET}.\n\nIf it starts this restore system again, choose the restored disk in the firmware's boot menu." 0 0 $DIA_ESC
   poweroff
 fi
 

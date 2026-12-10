@@ -1,0 +1,264 @@
+#!/bin/bash
+# pbs-grow-restore: after a restore onto a LARGER disk, give the extra space to
+# the Windows partition.
+#
+#   pbs-grow-restore -n SOURCE TARGET   what could be done: nothing is written.
+#                                       SOURCE is the backup's disk (/dev/nbd0), read only;
+#                                       TARGET the disk to restore onto (only its size is read).
+#   pbs-grow-restore -y TARGET          do it, on the restored disk TARGET.
+#
+# A Windows disk is EFI, MSR, C: and the Windows Recovery partition directly
+# after C:. Restored onto a larger disk, the extra space lies behind the
+# Recovery partition, so C: cannot take it. This moves the Recovery
+# partition(s) to the end of the disk and enlarges C: (and its NTFS file
+# system) to fill the room in front of them.
+#
+# Only a layout that is recognised exactly is touched: a GPT disk with 512 byte
+# sectors in which one to three Windows Recovery partitions (NTFS) are the last
+# partitions and the partition in front of them is NTFS (not BitLocker), with
+# at least as much extra room as the partitions to move. salvanza-cli grow-plan
+# does the recognising and the sums (it has the unit tests); this script does
+# the reading and writing. Anything else: nothing is changed, and the reason is
+# given.
+#
+# Order of the writes, so that a stop half way leaves a disk that starts:
+#   1. checks, and a dry run of the NTFS resize (nothing written)
+#   2. the Recovery partition(s) are copied to the end of the disk, into free
+#      space, and compared (the partition table still says the old thing)
+#   3. a copy of the partition table is kept, the backup table is moved to the
+#      end of the disk, and the new table is written in one go (the partitions
+#      keep their numbers, GUIDs, names and attributes); it is checked, and the
+#      old table put back when it is not right
+#   4. the file system of C: is enlarged (ntfsresize) and checked. Stopped
+#      before this, C: simply has room it does not use yet; Windows can extend it
+#   5. the moved Recovery partition(s) learn their new start (the NTFS boot
+#      sector's hidden sectors field)
+#
+# Exit: -n: 0 something can be offered (a description on stdout), 4 nothing to
+# offer (silent), 5 a Windows disk that cannot be done, the reason on stdout.
+# -y: 0 done, 1 stopped before anything was changed (the restore is as it
+# was), 2 stopped after the table was changed (see the last line), 3 nothing
+# to do. The last line on stderr of a failure starts with "STOP: ".
+
+set -u
+CLI=/usr/local/sbin/salvanza-cli
+LOGDIR=/tmp/pbs-grow-logs
+W=/tmp/pbs-grow-work
+MODE=""
+case "${1:-}" in
+  -n) MODE=plan; shift ;;
+  -y) MODE=apply; shift ;;
+esac
+USAGE="usage: $0 -n SOURCE TARGET | -y TARGET"
+if [ "$MODE" = plan ]; then
+  [ $# -eq 2 ] || { echo "$USAGE" >&2; exit 2; }
+  SRC="$1"; TGT="$2"
+elif [ "$MODE" = apply ]; then
+  [ $# -eq 1 ] || { echo "$USAGE" >&2; exit 2; }
+  SRC="$1"; TGT="$1"
+else
+  echo "$USAGE" >&2; exit 2
+fi
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 2; }
+mkdir -p "$LOGDIR" "$W"
+LOOP=""
+
+say() { echo "$*" >>"$LOGDIR/run.log"; [ "$MODE" = apply ] && echo "$*"; return 0; }
+cleanup() {
+  [ -n "$LOOP" ] && losetup -d "$LOOP" >/dev/null 2>&1
+  LOOP=""
+  return 0
+}
+trap cleanup EXIT
+# stop N REASON: leaves with exit code N (1 before any change, 2 after), the
+# reason on stderr and in the log.
+stop() {
+  say "STOP: $2"
+  echo "STOP: $2" >&2
+  exit "$1"
+}
+has() { command -v "$1" >/dev/null 2>&1; }
+human() { numfmt --to=iec-i --suffix=B --format=%.1f "$(( $1 * 512 ))" | sed -E 's/\.0([KMGTP]iB)$/\1/; s/([0-9])([KMGTP]?i?B)$/\1 \2/'; }
+partdev() { if [[ "$TGT" =~ [0-9]$ ]]; then echo "${TGT}p$1"; else echo "${TGT}$1"; fi; }
+# kv KEY FILE: the value of KEY= in the plan's output.
+kv() { sed -n "s/^$1=//p" "$2" | head -n 1; }
+# fsof DEV SECTOR: ntfs, bitlocker or other, from the boot sector at SECTOR.
+fsof() {
+  case "$(dd if="$1" bs=512 skip="$2" count=1 status=none 2>/dev/null | dd bs=1 skip=3 count=8 status=none 2>/dev/null | tr -d '\0')" in
+    "NTFS    ") echo ntfs ;;
+    "-FVE-FS-") echo bitlocker ;;
+    *) echo other ;;
+  esac
+}
+
+for t in sfdisk blockdev dd numfmt; do has "$t" || { [ "$MODE" = plan ] && exit 4; stop 1 "This restore system lacks the tool $t."; }; done
+[ -x "$CLI" ] || { [ "$MODE" = plan ] && exit 4; stop 1 "This restore system lacks salvanza-cli (grow-plan)."; }
+
+# make_plan: PLAN (the grow-plan output) for the table of SRC and the size of
+# TGT, SCRIPT the new table. Returns grow-plan's verdict: 0 ok, 1 skip.
+make_plan() {
+  local sectors fs gs
+  [ "$(blockdev --getss "$TGT" 2>/dev/null)" = 512 ] || { REASON="only disks with 512 byte sectors are handled"; SILENT=1; return 1; }
+  [ -b "$SRC" ] && [ -b "$TGT" ] || { REASON="not a disk"; SILENT=1; return 1; }
+  sfdisk -d "$SRC" >"$W/dump" 2>/dev/null || { REASON="the partition table could not be read"; SILENT=1; return 1; }
+  sectors="$(blockdev --getsz "$TGT")"
+  "$CLI" grow-plan -dump "$W/dump" -sectors "$sectors" -fs ntfs -script "$W/new.sfdisk" >"$W/plan" 2>>"$LOGDIR/run.log" || { REASON="the layout could not be worked out"; SILENT=1; return 1; }
+  if [ "$(kv RESULT "$W/plan")" = ok ]; then
+    # The real file system of the partition that would grow.
+    gs="$(kv GROW_START "$W/plan")"
+    fs="$(fsof "$SRC" "$gs")"
+    if [ "$fs" != ntfs ]; then
+      "$CLI" grow-plan -dump "$W/dump" -sectors "$sectors" -fs "$fs" >"$W/plan" 2>>"$LOGDIR/run.log" || { REASON="the layout could not be worked out"; SILENT=1; return 1; }
+    fi
+  fi
+  if [ "$(kv RESULT "$W/plan")" != ok ]; then
+    REASON="$(kv REASON "$W/plan")"; SILENT="$(kv SILENT "$W/plan")"
+    return 1
+  fi
+  # Each Recovery partition to move must be NTFS (it gets its new start written
+  # into its boot sector).
+  local i n m num old
+  n="$(kv MOVE_COUNT "$W/plan")"
+  for ((i = 1; i <= n; i++)); do
+    m="$(kv MOVE_$i "$W/plan")"
+    read -r num old _ <<<"$m"
+    if [ "$(fsof "$SRC" "$old")" != ntfs ]; then
+      REASON="the Windows Recovery partition (number $num) is not NTFS"; SILENT=0
+      return 1
+    fi
+  done
+  return 0
+}
+
+if [ "$MODE" = plan ]; then
+  : >"$LOGDIR/run.log"
+  if ! make_plan; then
+    say "plan: no ($REASON)"
+    if [ "${SILENT:-1}" = 1 ]; then exit 4; fi
+    echo "$REASON"
+    exit 5
+  fi
+  old="$(kv OLD_SECTORS "$W/plan")"; new="$(kv NEW_SECTORS "$W/plan")"; n="$(kv MOVE_COUNT "$W/plan")"
+  rec=0
+  for ((i = 1; i <= n; i++)); do read -r _ _ _ sz <<<"$(kv MOVE_$i "$W/plan")"; rec=$((rec + sz)); done
+  say "plan: C: $old -> $new sectors, $n recovery partition(s) of $rec sectors move"
+  echo "The Windows partition (C:), now $(human "$old"), becomes $(human "$new"): it takes the extra space. The Windows Recovery partition ($(human "$rec")), which sits right after it, is moved to the end of the disk and keeps working."
+  exit 0
+fi
+
+# ---------------------------------------------------------------- apply
+: >"$LOGDIR/run.log"
+say "grow-restore on $TGT"
+for t in sgdisk ntfsresize cmp partprobe losetup; do has "$t" || stop 1 "This restore system lacks the tool $t, so the extra space is not given to Windows."; done
+partprobe "$TGT" >/dev/null 2>&1
+udevadm settle --timeout=10 >/dev/null 2>&1
+make_plan || { say "nothing to do: $REASON"; echo "STOP: $REASON" >&2; exit 3; }
+G="$(kv GROW_NUM "$W/plan")"; GS="$(kv GROW_START "$W/plan")"; NEWSEC="$(kv NEW_SECTORS "$W/plan")"; OLDSEC="$(kv OLD_SECTORS "$W/plan")"
+NMOVE="$(kv MOVE_COUNT "$W/plan")"
+GP="$(partdev "$G")"
+[ -b "$GP" ] || stop 1 "The Windows partition $GP is not there."
+mount | grep -q "^$GP " && stop 1 "$GP is mounted."
+
+# 1. a dry run of the file system resize, over a view of the partition as large as it will be
+LOOP="$(losetup -f --show -o $((GS * 512)) --sizelimit $((NEWSEC * 512)) "$TGT")" || stop 1 "A loop device could not be made."
+if ! printf 'y\n' | ntfsresize --no-action "$LOOP" >"$W/dry.log" 2>&1; then
+  say "$(tail -n 3 "$W/dry.log")"
+  # The usual cause: Windows was not shut down completely (Fast Startup or hibernation).
+  stop 1 "The file system of the Windows partition cannot be enlarged ($(grep -iE 'error|dirty|check|hibernat|unclean' "$W/dry.log" | head -n 1 | cut -c1-150)). Windows starts as before."
+fi
+losetup -d "$LOOP" >/dev/null 2>&1; LOOP=""
+say "dry run of the resize: ok"
+
+# 2. copy the Recovery partition(s) to the end of the disk, into free space
+for ((i = 1; i <= NMOVE; i++)); do
+  read -r num old new size <<<"$(kv MOVE_$i "$W/plan")"
+  say "copying partition $num: sector $old to $new ($size sectors)"
+  dd if="$TGT" of="$TGT" bs=1M iflag=skip_bytes,count_bytes oflag=seek_bytes skip=$((old * 512)) seek=$((new * 512)) count=$((size * 512)) conv=fsync,notrunc status=none \
+    || stop 1 "The Recovery partition could not be copied (dd failed). The disk has not been changed."
+done
+sync
+echo 3 >/proc/sys/vm/drop_caches 2>/dev/null
+blockdev --flushbufs "$TGT" >/dev/null 2>&1
+for ((i = 1; i <= NMOVE; i++)); do
+  read -r num old new size <<<"$(kv MOVE_$i "$W/plan")"
+  cmp -n $((size * 512)) "$TGT" "$TGT" $((old * 512)) $((new * 512)) >>"$LOGDIR/run.log" 2>&1 \
+    || stop 1 "The copy of the Recovery partition does not match the original. The disk has not been changed."
+done
+say "copies compared: ok"
+
+# 3. the partition table
+sgdisk --backup="$W/gpt-before.bin" "$TGT" >>"$LOGDIR/run.log" 2>&1 || stop 1 "The partition table could not be saved first. The disk has not been changed."
+cp "$W/gpt-before.bin" "$LOGDIR/gpt-before.bin" 2>/dev/null
+if ! sfdisk --no-reread --wipe never --wipe-partitions never "$TGT" <"$W/new.sfdisk" >>"$LOGDIR/run.log" 2>&1; then
+  sgdisk --load-backup="$W/gpt-before.bin" "$TGT" >>"$LOGDIR/run.log" 2>&1
+  stop 1 "The new partition table could not be written. The old one was put back."
+fi
+sgdisk -e "$TGT" >>"$LOGDIR/run.log" 2>&1
+# The table must be as planned: same GUIDs and names, no problems.
+sfdisk -d "$TGT" >"$W/dump-after" 2>/dev/null
+tab_ok=1
+sgdisk -v "$TGT" >"$W/verify.log" 2>&1 || tab_ok=0
+grep -q 'No problems found' "$W/verify.log" || tab_ok=0
+for u in $(grep -oE 'uuid=[0-9A-Fa-f-]+' "$W/dump"); do grep -q "$u" "$W/dump-after" || tab_ok=0; done
+"$CLI" grow-plan -dump "$W/dump-after" -sectors "$(blockdev --getsz "$TGT")" -fs ntfs >"$W/plan-after" 2>>"$LOGDIR/run.log"
+grep -q 'at the end of the disk already' "$W/plan-after" || tab_ok=0
+if [ "$tab_ok" != 1 ]; then
+  say "$(cat "$W/verify.log")"
+  sgdisk --load-backup="$W/gpt-before.bin" "$TGT" >>"$LOGDIR/run.log" 2>&1
+  partprobe "$TGT" >/dev/null 2>&1
+  stop 1 "The new partition table did not check out. The old one was put back."
+fi
+say "partition table written and checked"
+partprobe "$TGT" >/dev/null 2>&1
+udevadm settle --timeout=10 >/dev/null 2>&1
+[ -b "$GP" ] || stop 2 "The new partition table is in place, but $GP did not appear. The Windows partition has the extra room; extend it in Windows (Disk Management)."
+
+# 4. the file system of C:
+if ! printf 'y\n' | ntfsresize "$GP" >"$W/resize.log" 2>&1; then
+  say "$(tail -n 5 "$W/resize.log")"
+  stop 2 "The Windows partition has the extra room, but its file system could not be enlarged. Windows starts as before; extend C: in Windows (Disk Management, Extend Volume)."
+fi
+say "ntfsresize: ok"
+if ! ntfsresize --check "$GP" >"$W/check.log" 2>&1; then
+  say "$(tail -n 5 "$W/check.log")"
+  stop 2 "The file system of the Windows partition was enlarged but did not check out. Start Windows and let it check the disk, or run chkdsk C: /f."
+fi
+say "ntfsresize check: ok"
+# ntfsresize leaves the volume marked dirty so that Windows checks it at its next
+# start. Windows (tested on Server 2022) does not act on that mark by itself, and
+# shows C: as "Scan Needed" and refuses to resize or shrink it until someone runs
+# chkdsk. The file system has just been checked in full (ntfsresize --check), so
+# the mark is cleared (ntfsfix --clear-dirty, which mounts the volume to see it
+# is sound first). When that fails the mark stays and Windows deals with it.
+if has ntfsfix; then
+  if ntfsfix --clear-dirty "$GP" >"$W/fix.log" 2>&1; then say "volume dirty mark cleared"; else say "volume dirty mark kept: $(tail -n 2 "$W/fix.log" | tr '\n' ' ')"; fi
+fi
+
+# 5. the moved partitions: the boot sector's hidden sectors field (start of the partition)
+hidden() { # hidden DEV SECTOR VALUE: 4 bytes little endian at offset 0x1C of the sector
+  local v=$3 b
+  b="$(printf '\\x%02x\\x%02x\\x%02x\\x%02x' $((v & 255)) $(((v >> 8) & 255)) $(((v >> 16) & 255)) $(((v >> 24) & 255)))"
+  # shellcheck disable=SC2059
+  printf "$b" | dd of="$1" bs=1 seek=$(($2 * 512 + 28)) conv=notrunc status=none
+}
+for ((i = 1; i <= NMOVE; i++)); do
+  read -r num old new size <<<"$(kv MOVE_$i "$W/plan")"
+  [ "$new" -lt 4294967295 ] || continue
+  hidden "$TGT" "$new" "$new"
+  # The spare boot sector in the last sector of the volume, when it has one.
+  if [ "$(fsof "$TGT" $((new + size - 1)))" = ntfs ]; then hidden "$TGT" $((new + size - 1)) "$new"; fi
+done
+sync
+partprobe "$TGT" >/dev/null 2>&1
+udevadm settle --timeout=10 >/dev/null 2>&1
+for ((i = 1; i <= NMOVE; i++)); do
+  read -r num _ <<<"$(kv MOVE_$i "$W/plan")"
+  rp="$(partdev "$num")"
+  if [ -b "$rp" ] && ! ntfsresize --info "$rp" >"$W/rinfo.log" 2>&1; then
+    say "$(tail -n 4 "$W/rinfo.log")"
+    stop 2 "The Windows partition has its extra room, but the moved Recovery partition ($rp) did not check out. Windows starts; in Windows run reagentc /info to see whether Windows Recovery is enabled."
+  fi
+done
+say "done: C: $OLDSEC -> $NEWSEC sectors"
+echo "DONE"
+exit 0
