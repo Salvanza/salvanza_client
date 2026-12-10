@@ -24,12 +24,23 @@ import (
 // once and may take away the right to change the rest.
 
 // DownloadFileMeta reads the side-car of the snapshot the reader session pbs
-// is open on. A snapshot without one (made before it existed, by the official
-// client, or with nothing to record) gives nil and no error.
+// is open on: the blob, or the store (FileMetaStoreName) when the details were
+// too large for a blob. A snapshot without one (made before it existed, by the
+// official client, or with nothing to record) gives nil and no error.
 func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
 	raw, err := pbs.DownloadBlob(FileMetaBlobName)
 	if err != nil {
-		return nil, nil
+		// No blob: the details of a snapshot too large for one are in the
+		// store (filemeta_large.go).
+		meta, ok, derr := decodeFileMetaStore(pbs)
+		if !ok {
+			return nil, nil
+		}
+		if derr != nil {
+			return nil, derr
+		}
+		AttachStreamStores(pbs, meta)
+		return meta, nil
 	}
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {

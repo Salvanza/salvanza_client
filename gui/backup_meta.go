@@ -1,12 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"compress/gzip"
-	"encoding/json"
-	"fmt"
-	"io"
-
 	"pbscommon"
 )
 
@@ -35,28 +29,17 @@ func SerializeFileMeta(meta *BackupFileMeta) ([]byte, error) {
 // restore must proceed without ACL/attribute application either way, never
 // fail because of it.
 func downloadCombinedBackupFileMeta(client *pbscommon.PBSClient) (*CombinedBackupFileMeta, error) {
-	raw, err := client.DownloadBlob(BackupAclsFilename)
-	if err != nil {
-		writeBackupLog(fmt.Sprintf("NTFS ACL/attributes blob not available for this snapshot (restoring without it): %v", err))
-		return nil, nil
-	}
-	gz, err := gzip.NewReader(bytes.NewReader(raw))
+	// The blob, or the store of a snapshot whose details were too large for
+	// one; streams too large for either are in stream stores of the snapshot,
+	// read through this session: keep it open while the restore runs.
+	meta, err := client.DownloadFileMeta()
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = gz.Close() }()
-	payload, err := io.ReadAll(gz)
-	if err != nil {
-		return nil, err
+	if meta == nil {
+		writeBackupLog("NTFS ACL/attributes details not available for this snapshot (restoring without them)")
 	}
-	var meta CombinedBackupFileMeta
-	if err := json.Unmarshal(payload, &meta); err != nil {
-		return nil, err
-	}
-	// Streams too large for the blob are in stream stores of the snapshot, read
-	// through this session: keep it open while the restore runs.
-	pbscommon.AttachStreamStores(client, &meta)
-	return &meta, nil
+	return meta, nil
 }
 
 // BackupMeta stores metadata about the backup, injected as a virtual file

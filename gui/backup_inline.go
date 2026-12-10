@@ -1665,15 +1665,15 @@ func runBackupInlineInternal(opts BackupOptions) (returnErr error) {
 		}
 
 		if len(combinedACLs.Archives) > 0 {
-			spilled, dropped, aclErr := pbscommon.UploadFileMetaBlob(client, combinedACLs, pbscommon.MaxFileMetaBlobBytes)
-			if spilled > 0 {
-				runLog(opts.Ctx, fmt.Sprintf("File metadata too large for one PBS blob: the content of %d small alternate data streams went to %s", spilled, pbscommon.SpillStoreName))
+			up, aclErr := pbscommon.UploadFileMeta(client, combinedACLs, pbscommon.FileMetaBlobLimit())
+			if up.InStore {
+				runLog(opts.Ctx, fmt.Sprintf("File metadata too large for one PBS blob (limit %s): stored as %s (%s) instead, nothing left out", formatByteSize(uint64(pbscommon.FileMetaBlobLimit())), pbscommon.FileMetaStoreName, formatByteSize(uint64(up.StoreBytes))))
 			}
-			if dropped > 0 {
-				runLog(opts.Ctx, fmt.Sprintf("WARNING: file metadata too large for one PBS blob: the content of %d alternate data streams was left out (permissions and attributes kept)", dropped))
+			if up.Fallback {
+				runLog(opts.Ctx, fmt.Sprintf("WARNING: file metadata too large for one PBS blob and could not be stored as %s (%v): kept in a smaller form, the content of %d small alternate data streams went to %s and that of %d was left out (permissions and attributes kept)", pbscommon.FileMetaStoreName, up.StoreErr, up.Spilled, pbscommon.SpillStoreName, up.Dropped))
 			}
 			if aclErr != nil {
-				runLog(opts.Ctx, fmt.Sprintf("WARNING: failed to upload combined NTFS metadata blob: %v", aclErr))
+				runLog(opts.Ctx, fmt.Sprintf("WARNING: the file metadata (NTFS permissions, attributes, alternate data streams) could not be stored in this snapshot, restore will put back none of it: %v. Files are still compared and reused as before.", aclErr))
 			}
 		}
 

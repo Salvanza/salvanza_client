@@ -1122,15 +1122,17 @@ func backup_real(client *pbscommon.PBSClient, newchunk, reusechunk *atomic.Uint6
 			},
 		}
 		entries, _, metaErrs := metaCollector.Stats()
-		spilled, dropped, uerr := pbscommon.UploadFileMetaBlob(client, combined, pbscommon.MaxFileMetaBlobBytes)
-		if spilled > 0 {
-			notice("File metadata too large for one PBS blob: the content of %d small alternate data streams went to %s", spilled, pbscommon.SpillStoreName)
+		up, uerr := pbscommon.UploadFileMeta(client, combined, pbscommon.FileMetaBlobLimit())
+		if up.InStore {
+			notice("File metadata too large for one PBS blob (limit %s): stored as %s (%s) instead, nothing left out",
+				clientcommon.FormatBytes(int64(pbscommon.FileMetaBlobLimit())), pbscommon.FileMetaStoreName, clientcommon.FormatBytes(up.StoreBytes))
 		}
-		if dropped > 0 {
-			fmt.Fprintf(os.Stderr, "warning: file metadata too large for one PBS blob: the content of %d alternate data streams was left out\n", dropped)
+		if up.Fallback {
+			fmt.Fprintf(os.Stderr, "warning: file metadata too large for one PBS blob and could not be stored as %s (%v): kept in a smaller form, the content of %d small alternate data streams went to %s and that of %d was left out (permissions and attributes kept)\n",
+				pbscommon.FileMetaStoreName, up.StoreErr, up.Spilled, pbscommon.SpillStoreName, up.Dropped)
 		}
 		if uerr != nil {
-			fmt.Fprintf(os.Stderr, "warning: failed to upload file metadata blob: %v\n", uerr)
+			fmt.Fprintf(os.Stderr, "warning: the file metadata (NTFS permissions, attributes, alternate data streams) could not be stored in this snapshot, restore will put back none of it: %v. Files are still compared and reused as before.\n", uerr)
 		} else {
 			notice("File metadata: %d entries, %d errors", entries, metaErrs)
 			if streams, skipped, eas := metaCollector.StreamStats(); streams+skipped+eas > 0 {

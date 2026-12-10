@@ -27,7 +27,8 @@ import (
 const StreamStoreSuffix = ".pstr1.didx"
 
 // SpillStoreName is the store a backup puts small streams in when the details
-// file would otherwise pass PBS's blob limit.
+// file would pass PBS's blob limit and the details store (FileMetaStoreName)
+// could not be written: the fallback of UploadFileMeta.
 const SpillStoreName = "meta-spill" + StreamStoreSuffix
 
 // StreamStoreName is the store of the archive named base (without
@@ -397,28 +398,6 @@ func (r *sliceReader) Read(p []byte) (int, error) {
 }
 
 func bytesReader(b []byte) io.Reader { return &sliceReader{b} }
-
-// UploadFileMetaBlob serializes the combined details and uploads them as the
-// snapshot's details blob. When the blob would pass PBS's blob limit, the
-// small streams kept inside it are moved to the spill store first; only if it
-// is still too large are stream contents dropped (SerializeCapped), and that
-// number is returned.
-func UploadFileMetaBlob(client *PBSClient, combined *CombinedBackupFileMeta, limit int) (spilled, dropped int, err error) {
-	blob, err := combined.Serialize()
-	if err != nil {
-		return 0, 0, err
-	}
-	if len(blob) > limit {
-		// A spill that failed leaves the streams where they were: what is
-		// still too large is then dropped, as before the stream store.
-		spilled, _ = SpillStreams(client, combined)
-		blob, dropped, err = combined.SerializeCapped(limit)
-		if err != nil {
-			return spilled, dropped, err
-		}
-	}
-	return spilled, dropped, client.UploadBlob(FileMetaBlobName, blob)
-}
 
 // streamStores gives restores access to the stream stores of the snapshot a
 // reader session is open on, each opened once.
