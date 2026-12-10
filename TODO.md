@@ -26,7 +26,7 @@ What is still open after 2.0. Finished work is in [CHANGELOG.md](CHANGELOG.md).
 - [x] **Windows fidelity.** Done for 2.1: a backup run as an administrator or as the service uses the backup privilege (files its account cannot read are backed up); EFS files stay encrypted; sparse and compressed files, large alternate data streams (in a stream store), the audit list, integrity label, 8.3 names, object IDs, case-sensitive folders, pinned and unpinned files, the access time, hard links, 100 ns times and the hidden, system and archive flags are recorded and put back, from a folder backup and from a disk image, in the app and in the text window.
 - [x] A status of its own (warning, "Completed with warnings") in Reports for a run that stored its snapshot but could not read some files; it showed as failed before.
 - [ ] Maybe: options per schedule (the monthly schedule does a full read, or goes to another server).
-- [ ] Maybe: an empty-block marker in machine backups, skipping the 4 MiB copy for blank chunks (a few minutes off a half-hour laptop run).
+- [x] Blank chunks in machine backups: already done (zeroChunkDetector in machinebackuplib/progress.go, used by uploadWorker: a zero check replaces hashing, the digest is worked out once per session with the client's own digest so encrypted backups are covered, and the known-chunk set uploads the blank chunk at most once). Index and chunks are the same as before, so nothing needed a marker. What is left is the disk read itself, which cannot be skipped without knowing the block is blank (used-space maps already do that for filesystems); a short tail chunk is still hashed (one chunk, no gain).
 
 ## Restoring
 
