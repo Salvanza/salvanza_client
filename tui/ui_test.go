@@ -97,7 +97,15 @@ func (h *harness) screen() string {
 
 func (h *harness) waitFor(s string) {
 	h.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	h.waitForWithin(s, 5*time.Second)
+}
+
+// waitForWithin is waitFor with a longer allowance, for a step that follows a
+// long run of typed keys: the screen redraws after each key, and under the race
+// detector the redraws queued behind them can take longer than 5 seconds.
+func (h *harness) waitForWithin(s string, d time.Duration) {
+	h.t.Helper()
+	deadline := time.Now().Add(d)
 	for time.Now().Before(deadline) {
 		if strings.Contains(h.screen(), s) {
 			return

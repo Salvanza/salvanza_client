@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"pbscommon"
@@ -153,7 +154,7 @@ func TestImportAKeyFileChecksItAndShowsTheFingerprint(t *testing.T) {
 	h.key(tcell.KeyTab, 0) // passphrase
 	h.key(tcell.KeyTab, 0) // Read
 	h.key(tcell.KeyEnter, 0)
-	h.waitFor("Import this key?")
+	h.waitForWithin("Import this key?", 30*time.Second)
 	// The dialog wraps the long fingerprint, and where it breaks depends on
 	// the random key (it broke after "3d:" once), so look for all of it in
 	// the dialog's own text with the lines joined.
