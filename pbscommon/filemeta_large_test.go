@@ -260,6 +260,25 @@ func TestUploadFileMetaLargeGoesToStoreAndReadsBack(t *testing.T) {
 	}
 }
 
+func TestUploadFileMetaStoreEncrypted(t *testing.T) {
+	f, c := newFakeWriterPBS(t)
+	c.Crypt = testCryptConfig(t)
+	m := bigMeta(3000)
+	up, err := UploadFileMeta(c, m, 20000)
+	if err != nil || !up.InStore {
+		t.Fatalf("up=%+v err=%v", up, err)
+	}
+	for _, ch := range f.chunks {
+		if bytes.Contains(ch, []byte("Zone.Identifier")) || bytes.Contains(ch, []byte("file1.txt")) {
+			t.Fatal("a stored chunk holds plain text of the details")
+		}
+	}
+	got, err := c.DownloadFileMeta()
+	if err != nil || got == nil || marshalled(t, got) != marshalled(t, m) {
+		t.Fatalf("read back with the key: %v", err)
+	}
+}
+
 func TestUploadFileMetaSecondDayReusesChunks(t *testing.T) {
 	f, c := newFakeWriterPBS(t)
 	m := bigMeta(5000)
