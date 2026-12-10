@@ -1358,6 +1358,11 @@ body {
     --tone-warning: #b36b00;
     --tone-info: #2b6cb0;
     --tone-muted: #718096;
+    /* The amber of the last run line (warning, held back, stopped): text, so
+       4.5:1 on white and on the light greys it sits on (5.4:1 on white).
+       The fallback #c9a227 beside the var() is only 2.4:1. The Dark theme sets
+       its own in theme-dark.css (:root.theme-dark wins). */
+    --fg-c9a227: #9a5b00;
 }
 .tone-success { color: var(--tone-success); }
 .tone-error { color: var(--tone-error); }
