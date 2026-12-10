@@ -23,7 +23,7 @@ system.
 | Fedora (x86_64, aarch64) | .rpm | Tested |
 | Arch Linux (x86_64) | .pkg.tar.zst | Tested |
 | Devuan 5 and 6 (sysvinit, amd64) | .deb | Tested: the service, and on Devuan 6 the app with Xfce, including Run as Service |
-| Alpine 3.23 (OpenRC, x86_64) | .apk | Tested: the service under OpenRC, the command line, the text window and the app (musl, webkit2gtk-4.1); install, removal. No aarch64 package yet |
+| Alpine 3.23 (OpenRC, x86_64, aarch64) | .apk | Tested: the service under OpenRC, the command line, the text window and the app (musl, webkit2gtk-4.1); install, removal. On aarch64: build, install, command line, app libraries, removal (Raspberry Pi 5) |
 | Slackware 15 (x86_64) | Service archive | The service and the command line tested; no app package |
 
 The legacy builds, `windows7-x64` for Windows 7, 8 and 8.1 and Server 2008 R2

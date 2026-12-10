@@ -42,7 +42,8 @@ What is still open after 2.0. Finished work is in [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] The official client's `mount`, `map`, `catalog shell`, `benchmark` and `key paperkey` are not in `salvanza-cli` (the app browses snapshots, `attach-nbd` attaches images and the app prints paper keys).
 - [x] **An app package for Alpine** (x86_64 `.apk`, tested on Alpine 3.23). Done for 2.1.
-- [ ] Alpine: an aarch64 package (the same build on the arm64 runner, untried), and a real apk repository with a project signing key instead of `--allow-untrusted`.
+- [x] **Alpine: an aarch64 package** (the same build on the arm64 runner).
+- [ ] Alpine: a real apk repository with a project signing key instead of `--allow-untrusted`.
 - [ ] Apple silicon: the macOS service for arm64 is built and expected to work, but has not been tried on a real Apple silicon Mac.
 - [ ] Per-user rights on the service API, from the caller identity the system already provides (#163).
 - [ ] A Docker image of `salvanza-cli` for Synology and QNAP NAS (#164).

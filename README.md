@@ -138,7 +138,7 @@ The same manuals are built into the app (**Help**, F1), so they work offline and
 | Debian, Ubuntu, Mint | `sudo apt install ./salvanza_<version>_amd64.deb` |
 | Fedora | `sudo dnf install ./salvanza-<version>-*.rpm` |
 | Arch | The package built from [packaging/arch/PKGBUILD](packaging/arch/PKGBUILD) (`make pkgarch`) |
-| Alpine 3.22 and newer | `apk add --allow-untrusted salvanza-<version>-r0-x86_64.apk` as root: the app, the service and `salvanza-cli` ([how](docs/manual/GUI.md#alpine)) |
+| Alpine 3.22 and newer | `apk add --allow-untrusted salvanza-<version>-r0-<x86_64 or aarch64>.apk` as root: the app, the service and `salvanza-cli` ([how](docs/manual/GUI.md#alpine)) |
 | Slackware and other Linux without a package | The service archive, `salvanza-service-<version>-linux-x64.tar.gz`: the background service and `salvanza-cli`, without the app. Unpack it and run `sh install.sh` as root ([how](docs/manual/GUI.md#linux-without-a-package-slackware-alpine-and-others)) |
 | macOS | The macOS service archive, `salvanza-service-<version>-macos-arm64.tar.gz` (Apple silicon) or `-macos-x64.tar.gz` (Intel): the background service and `salvanza-cli`, set up with the text window (`sudo salvanza-cli tui`). Unpack it and run `sudo sh install.sh` ([how](docs/manual/CLI.md#macos-the-background-service)) |
 | Command line only | The per-platform `salvanza-cli` archives |

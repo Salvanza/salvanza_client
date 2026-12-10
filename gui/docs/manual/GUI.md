@@ -98,12 +98,12 @@ The app needs the WebKitGTK runtime that Wails programs use; most desktop distri
 
 #### Alpine
 
-Alpine Linux 3.22 and newer (x86_64) has its own package, `salvanza-<version>-r0-x86_64.apk`: the app, the background service, the command line and the menu entry, as the other Linux packages. The app is built against musl and webkit2gtk-4.1. Tested on Alpine 3.23.
+Alpine Linux 3.22 and newer (x86_64 and aarch64) has its own package, `salvanza-<version>-r0-x86_64.apk` or `...-r0-aarch64.apk`: the app, the background service, the command line and the menu entry, as the other Linux packages. The app is built against musl and webkit2gtk-4.1. Tested on Alpine 3.23.
 
 1. From the [releases page](https://github.com/salvanza/salvanza_client/releases), download the `.apk` and check it against `SHA256SUMS.txt`.
 2. As root, install it. The project has no apk repository, so the package is signed with a throwaway key that apk does not know, and apk is told to accept it:
    ```
-   apk add --allow-untrusted salvanza-<version>-r0-x86_64.apk
+   apk add --allow-untrusted salvanza-<version>-r0-<x86_64 or aarch64>.apk
    ```
    apk fetches GTK 3, WebKitGTK 4.1 and polkit from Alpine's own repositories (the `main` and `community` ones must be enabled, as they are by default).
 3. A fresh install adds the service to the default run level and starts it (`rc-service salvanza status`). The app needs a desktop session (X11 or Wayland) and, for the administrator password, a polkit agent (the one of your desktop). Without a desktop, use the [text-mode window](TUI.md): `salvanza-cli tui` as root.
