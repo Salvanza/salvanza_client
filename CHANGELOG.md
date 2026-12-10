@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Showing the files of a snapshot made with the official client's split archive (a `.mpxar` and a `.ppxar` pair, as the metadata and data change detection modes write) no longer downloads the whole backup. The file list is read from the small metadata archive only; before, one 16 byte check per file spread over the data archive made the app (and the server, with a datastore on S3) fetch every chunk of it, twice. Measured on a 100 MB snapshot on an S3 datastore: all 90 data chunks and 106 MB to the app before, 1.7 MB after. See [#177](https://github.com/Salvanza/salvanza_client/issues/177).
 
+### Documentation
+
+- The BMR manual (section 8.1) no longer says C: can simply be extended in Disk Management after a restore to a larger disk. The Windows Recovery partition sits directly after C: and blocks it, so the manual now gives the Windows steps to move that partition (reagentc and diskpart), with a note to take a backup first.
+
 ## [2.1.0] - 2026-12-06
 
 The headlines of 2.1, each detailed below:

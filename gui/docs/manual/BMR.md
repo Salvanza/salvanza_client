@@ -262,7 +262,33 @@ An ISO of version 2.0 or older refuses any smaller disk ("The target disk is sma
 
 * **The new disk is smaller than the backed up disk and the data fits:** the wizard checks, shows a plan and asks before it writes anything.
 * **The data does not fit:** the wizard says so, with the size of the smallest disk the data could fit onto, and stops. Nothing is written.
-* **The new disk is at least as large as the backed up disk:** the restore runs as in [section 4](#4-automated-restore-step-by-step), through Clonezilla, as before. The disk is not grown: the extra space is left free at the end of the disk. You can extend a partition into it afterwards with the operating system's own tools (Disk Management on Windows, for example).
+* **The new disk is at least as large as the backed up disk:** the restore runs as in [section 4](#4-automated-restore-step-by-step), through Clonezilla, as before. The disk is not grown: the extra space is left free at the end of the disk. A partition that sits directly before the free space can be extended into it afterwards with the operating system's own tools. On a normal Windows disk the Windows Recovery partition sits directly after C:, so Disk Management greys out Extend Volume until that partition is moved (see below).
+
+Growing C: on Windows after a restore to a larger disk is a Windows step, not a Salvanza one, and it changes the partition table, so take a backup first. Open a Command Prompt as administrator and run these in order, replacing the disk and partition numbers with those that `list disk` and `list partition` show for the Recovery partition (the small partition after C:):
+
+```
+reagentc /disable
+diskpart
+select disk 0
+select partition 4
+delete partition override
+exit
+```
+
+Then extend C: in Disk Management, leaving about 1 GB unallocated at the end of the disk. Back in diskpart, create the recovery partition in that space and turn recovery back on (these are Microsoft's documented values for a UEFI/GPT disk):
+
+```
+diskpart
+select disk 0
+create partition primary
+format quick fs=ntfs label="Recovery"
+set id=de94bba4-06d1-4d40-a16a-bfd50179d6ac
+gpt attributes=0x8000000000000001
+exit
+reagentc /enable
+```
+
+`reagentc /info` should then report Windows RE as Enabled. On a BIOS (MBR) disk the recovery partition uses `set id=27` and has no `gpt attributes` line.
 
 ### 8.2 How it works
 
