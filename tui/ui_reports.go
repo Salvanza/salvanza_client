@@ -22,9 +22,9 @@ func (a *App) buildReports() tview.Primitive {
 }
 
 type setStats struct {
-	Name           string
-	Runs, OK, Fail int
-	Last           HistoryEntry
+	Name                 string
+	Runs, OK, Warn, Fail int
+	Last                 HistoryEntry
 }
 
 // reportStats groups the history by Backup Set for the period.
@@ -44,6 +44,9 @@ func reportStats(hist []HistoryEntry, days int, now time.Time) ([]setStats, []Hi
 		switch strings.ToLower(h.Status) {
 		case "success":
 			s.OK++
+		case "warning":
+			// Completed, snapshot stored, but some files could not be read.
+			s.Warn++
 		case "failed":
 			s.Fail++
 			failures = append(failures, h)
@@ -69,26 +72,32 @@ func (a *App) renderReports() {
 	stats, failures := reportStats(hist, p.days, time.Now())
 	a.repTable.Clear()
 	a.repTable.SetTitle(fmt.Sprintf(" Reports: %s   (w changes the period) ", p.name))
-	header(a.repTable, "Backup Set", "Runs", "OK", "Failed", "Success", "Last run", "Last result")
-	totalRuns, totalOK := 0, 0
+	header(a.repTable, "Backup Set", "Runs", "OK", "Warnings", "Failed", "Success", "Last run", "Last result")
+	totalRuns, totalOK, totalWarn := 0, 0, 0
 	for i, s := range stats {
 		rate := "-"
-		if s.OK+s.Fail > 0 {
-			rate = fmt.Sprintf("%d%%", s.OK*100/(s.OK+s.Fail))
+		// A run with warnings stored its snapshot, so it counts as done here.
+		if s.OK+s.Warn+s.Fail > 0 {
+			rate = fmt.Sprintf("%d%%", (s.OK+s.Warn)*100/(s.OK+s.Warn+s.Fail))
 		}
-		failCol := colDim
+		failCol, warnCol := colDim, colDim
 		if s.Fail > 0 {
 			failCol = colErr
+		}
+		if s.Warn > 0 {
+			warnCol = colWarn
 		}
 		a.repTable.SetCell(i+1, 0, cell(s.Name, colText))
 		a.repTable.SetCell(i+1, 1, cell(fmt.Sprint(s.Runs), colDim))
 		a.repTable.SetCell(i+1, 2, cell(fmt.Sprint(s.OK), colOK))
-		a.repTable.SetCell(i+1, 3, cell(fmt.Sprint(s.Fail), failCol))
-		a.repTable.SetCell(i+1, 4, cell(rate, colText))
-		a.repTable.SetCell(i+1, 5, cell(when(s.Last.At), colDim))
-		a.repTable.SetCell(i+1, 6, cell(statusWord(s.Last.Status), statusColour(s.Last.Status)))
+		a.repTable.SetCell(i+1, 3, cell(fmt.Sprint(s.Warn), warnCol))
+		a.repTable.SetCell(i+1, 4, cell(fmt.Sprint(s.Fail), failCol))
+		a.repTable.SetCell(i+1, 5, cell(rate, colText))
+		a.repTable.SetCell(i+1, 6, cell(when(s.Last.At), colDim))
+		a.repTable.SetCell(i+1, 7, cell(statusWord(s.Last.Status), statusColour(s.Last.Status)))
 		totalRuns += s.Runs
 		totalOK += s.OK
+		totalWarn += s.Warn
 	}
 	if len(stats) == 0 {
 		a.repTable.SetCell(1, 0, cell("No runs recorded in this period.", colDim))
@@ -97,7 +106,8 @@ func (a *App) renderReports() {
 		a.repTable.SetCell(n, 0, cell("All sets", colHead))
 		a.repTable.SetCell(n, 1, cell(fmt.Sprint(totalRuns), colHead))
 		a.repTable.SetCell(n, 2, cell(fmt.Sprint(totalOK), colHead))
-		a.repTable.SetCell(n, 3, cell(fmt.Sprint(len(failures)), colHead))
+		a.repTable.SetCell(n, 3, cell(fmt.Sprint(totalWarn), colHead))
+		a.repTable.SetCell(n, 4, cell(fmt.Sprint(len(failures)), colHead))
 	}
 	var b strings.Builder
 	for i, f := range failures {

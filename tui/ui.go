@@ -848,6 +848,8 @@ func statusWord(s string) string {
 		return "Failed"
 	case "held":
 		return "Held back"
+	case "warning":
+		return "Warning" // stored, but some files could not be read
 	case "":
 		return "-"
 	}
@@ -995,7 +997,11 @@ func (a *App) renderSetDetail() {
 	line("Last run", lastRun)
 	// A run that did not succeed says why, and when the set last did succeed: how long it has been failing.
 	if hasLast && statusColour(last.Status) != colOK && statusColour(last.Status) != colDim && last.Message != "" {
-		line("Why", tag(colErr)+tview.Escape(last.Message)+"[-]")
+		why := colErr
+		if last.Status == "warning" {
+			why = colWarn
+		}
+		line("Why", tag(why)+tview.Escape(last.Message)+"[-]")
 	}
 	if hasLast && statusColour(last.Status) != colOK {
 		if hasOK {

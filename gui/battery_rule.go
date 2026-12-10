@@ -673,7 +673,7 @@ func (a *App) applyBatteryToHistory(entry *JobHistory, info *batteryRunInfo) {
 	cancelled, cancelAt, cancelPct, cancelMin := info.cancelled, info.cancelAt, info.cancelPct, info.cancelMin
 	info.mu.Unlock()
 
-	if cancelled && entry.Status != "success" {
+	if cancelled && entry.Status != "success" && entry.Status != "warning" {
 		twice := a.lastRunBatteryCancelled(entry.JobID)
 		entry.Status = "cancelled"
 		startPct := pctParam(info.start)
@@ -703,7 +703,7 @@ func (a *App) applyBatteryToHistory(entry *JobHistory, info *batteryRunInfo) {
 		writeDebugLog(fmt.Sprintf("[Battery] %s: run cancelled for the battery at %s (started at %s, battery %s%%)", entry.Name, clock(cancelAt), clock(info.startedAt), pctText(startPct)))
 		return
 	}
-	if entry.Status == "success" && (onBattery(info.start) || onBattery(end)) {
+	if (entry.Status == "success" || entry.Status == "warning") && (onBattery(info.start) || onBattery(end)) {
 		entry.Notes = append(entry.Notes, HistoryNote{
 			Key:    NoteBatteryStartEnd,
 			Params: msgParams{"startPct": pctParam(info.start), "endPct": pctParam(end)},

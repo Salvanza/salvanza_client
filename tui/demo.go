@@ -73,7 +73,7 @@ func newDemoBackend() *demoBackend {
 			[]interface{}{`C:\inetpub`}, at(3, 0, -6), time.Time{}),
 	}
 	d.hist = []HistoryEntry{
-		{ID: "h1", Name: "Photos", Status: "failed", Message: "2 files could not be read: in use", At: at(2, 0, -1), BackupID: "DESKTOP-01-photos", Encryption: "encrypted"},
+		{ID: "h1", Name: "Photos", Status: "warning", Message: "2 files could not be read: in use", At: at(2, 0, -1), BackupID: "DESKTOP-01-photos", Encryption: "encrypted"},
 		{ID: "h2", Name: "Machine image", Status: "success", Message: "1 snapshot, 38.2 GB, 91% of chunks already on the server", At: at(1, 7, -1), BackupID: "DESKTOP-01-disk", Encryption: "encrypted"},
 		{ID: "h3", Name: "Documents", Status: "success", Message: "412 MB in 3,204 files, 18 changed", At: at(2, 10, 0), BackupID: "DESKTOP-01", Encryption: "encrypted"},
 		{ID: "h4", Name: "Documents", Status: "success", Message: "409 MB in 3,198 files, 6 changed", At: at(18, 0, -1), BackupID: "DESKTOP-01", Encryption: "encrypted"},

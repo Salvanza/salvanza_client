@@ -71,13 +71,8 @@ func (a *App) SendTestEmail(to string) error {
 // succeeded/failed must not be reported differently just because the
 // notification email itself couldn't be sent). It reports whether an e-mail
 // was due and could not be sent (no SMTP server set counts as not due).
-func (a *App) sendJobNotificationEmail(job ScheduledJob, success bool, message string) (failed bool) {
-	to := job.EmailOnSuccessTo
-	enabled := job.EmailOnSuccess
-	if !success {
-		to = job.EmailOnFailureTo
-		enabled = job.EmailOnFailure
-	}
+func (a *App) sendJobNotificationEmail(job ScheduledJob, success, warning bool, message string) (failed bool) {
+	to, enabled, status := notificationTarget(job, success, warning)
 	if !enabled || to == "" {
 		return false
 	}
@@ -98,10 +93,6 @@ func (a *App) sendJobNotificationEmail(job ScheduledJob, success bool, message s
 	if from == "" {
 		from = a.config.SMTPUsername
 	}
-	status := "completed"
-	if !success {
-		status = "FAILED"
-	}
 	subject := fmt.Sprintf("%s: %q %s", product().ShortTitle, job.Name, status)
 	hostname, _ := os.Hostname()
 	body := fmt.Sprintf("Backup Set %q %s on %s at %s.\n\n%s",
@@ -112,6 +103,26 @@ func (a *App) sendJobNotificationEmail(job ScheduledJob, success bool, message s
 		return true
 	}
 	return false
+}
+
+// notificationTarget says where a finished run's notification goes, whether
+// the set asked for one, and the word for the run in its subject. A run with
+// warnings stored its snapshot but could not read some files: it goes to the
+// completion address when the set has one on, otherwise to the failure address
+// (someone who only wants to hear of problems is told of this one), so it is
+// never silent and never worded as a failure.
+func notificationTarget(job ScheduledJob, success, warning bool) (to string, enabled bool, status string) {
+	switch {
+	case !success:
+		return job.EmailOnFailureTo, job.EmailOnFailure, "FAILED"
+	case warning:
+		status = "completed with warnings"
+		if job.EmailOnSuccess && job.EmailOnSuccessTo != "" {
+			return job.EmailOnSuccessTo, true, status
+		}
+		return job.EmailOnFailureTo, job.EmailOnFailure, status
+	}
+	return job.EmailOnSuccessTo, job.EmailOnSuccess, "completed"
 }
 
 // noteMailFailed adds clientcommon.MailFailedNote to the PBS comment of the
@@ -179,7 +190,14 @@ func stoppedByHand(success bool, message string, run *batteryRunInfo) bool {
 // noted in its PBS comment. run is what the battery did around the run (nil
 // when not known): it says whether the computer was woken for it.
 func (a *App) runPostBackupActions(job ScheduledJob, success bool, message string, noter snapshotNoter, run *batteryRunInfo) {
-	if a.sendJobNotificationEmail(job, success, message) {
+	a.runPostBackupActionsWarn(job, success, false, message, noter, run)
+}
+
+// runPostBackupActionsWarn is runPostBackupActions for a run that may have
+// ended with warnings (success true, some files unreadable): its e-mail says
+// so, and everything else treats it as the success it is.
+func (a *App) runPostBackupActionsWarn(job ScheduledJob, success, warning bool, message string, noter snapshotNoter, run *batteryRunInfo) {
+	if a.sendJobNotificationEmail(job, success, warning, message) {
 		noteMailFailed(job.Name, noter)
 	}
 	runPostBackupApp(job.RunAppAfter, job.Name, "after")

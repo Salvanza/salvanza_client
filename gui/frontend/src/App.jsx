@@ -486,6 +486,14 @@ function skippedNotes(p, t, lang) {
   return notes
 }
 
+// runIsWarning: a finished run (data.success) that stored its snapshot but could
+// not read some files (the same rule as the service's runIsWarning).
+function runIsWarning(data) {
+  if (!data || !data.success) return false
+  const p = data.message_params || {}
+  return p.unreadable > 0 || data.message_key === 'logMachineBackupUnreadable'
+}
+
 // skippedWarns is whether a finished backup skipped anything worth a warning sign.
 function skippedWarns(p) {
   if (!p || !(p.skipped > 0)) return false
@@ -615,13 +623,15 @@ function App() {
   const tl = (key, fallback) => { const v = t(key); return v === key ? fallback : v }
   const statusLabel = (s) => ({
     success: t('reportStatusSuccess'), failed: t('reportStatusFailed'),
+    // The snapshot is stored, but some files could not be read.
+    warning: t('reportStatusWarning'),
     cancelled: t('reportStatusCancelled'), running: t('reportStatusRunning'),
     // A run held back, or skipped and the computer put back to sleep, for
     // the set's On battery rule.
     held: t('reportStatusHeld'), skipped: t('reportStatusSkipped'),
   }[s] || s)
   const statusIcon = (s) => {
-    const [name, tone] = ({ success: ['check', 'success'], failed: ['cross', 'error'], cancelled: ['stop', 'muted'], held: ['clock', 'warning'], skipped: ['skip', 'muted'] }[s] || ['clock', 'info'])
+    const [name, tone] = ({ success: ['check', 'success'], warning: ['warning', 'warning'], failed: ['cross', 'error'], cancelled: ['stop', 'muted'], held: ['clock', 'warning'], skipped: ['skip', 'muted'] }[s] || ['clock', 'info'])
     return <Icon name={name} className={'tone-' + tone} title={statusLabel(s)} />
   }
   // Backup ID for the "vm" machine backup: a numeric PBS vm/<id>.
@@ -1533,6 +1543,8 @@ function App() {
 
     const unsubComplete = EventsOn('backup:complete', (data) => {
       const localizedMsg = renderLocalizedMessage(data, t, language).text
+      // ✅ finished, ⚠️ finished but some files could not be read, ❌ failed.
+      const [mark, markType] = data.success ? (runIsWarning(data) ? ['⚠️ ', 'warning'] : ['✅ ', 'success']) : ['❌ ', 'error']
       if (data.runId) {
         const ended = runsRef.current[data.runId]
         const name = data.name || (ended && ended.name)
@@ -1541,14 +1553,14 @@ function App() {
         const said = `${name ? name + ': ' : ''}${localizedMsg}`
         if (isOtherRun(data)) {
           // Another run ended: the card stays on the one it shows.
-          showStatus(data.success ? '✅ ' + said : '❌ ' + said, data.success ? 'success' : 'error')
+          showStatus(mark + said, markType)
           return
         }
         // The card's run ended: it moves on to another one still running.
         const next = Object.values(runsRef.current).filter(r => !r.queued).sort((a, b) => a.startedAt - b.startedAt)[0]
         if (next) {
           focusOn(next.id)
-          showStatus(data.success ? '✅ ' + said : '❌ ' + said, data.success ? 'success' : 'error')
+          showStatus(mark + said, markType)
           return
         }
         focusRunRef.current = null
@@ -1565,7 +1577,7 @@ function App() {
       backupSamplesRef.current = []
       setBackupStopRequested(false)
       setBackupPause({ paused: false, since: 0 })
-      showStatus(data.success ? '✅ ' + localizedMsg : '❌ ' + localizedMsg, data.success ? 'success' : 'error')
+      showStatus(mark + localizedMsg, markType)
       // Encrypted (EFS) files were backed up in their encrypted form: a notice
       // to export the certificate, until it is dismissed.
       const efsN = Number(data.message_params && data.message_params.efsFiles) || 0
@@ -1582,7 +1594,7 @@ function App() {
         name: `Backup ${config['backup-id'] || hostname}`,
         timestamp: new Date().toISOString(),
         // A Stop is the user's choice, not a failure.
-        status: data.success ? 'success' : (data.message_key === 'logBackupCancelled' ? 'cancelled' : 'failed'),
+        status: data.success ? (runIsWarning(data) ? 'warning' : 'success') : (data.message_key === 'logBackupCancelled' ? 'cancelled' : 'failed'),
         message: data.message,
         message_key: data.message_key,
         message_params: data.message_params,
@@ -5820,14 +5832,19 @@ function App() {
                                 // Held back or skipped for the battery: said in the user's language.
                                 const heldBack = last.status === 'held' || last.status === 'skipped'
                                 const batteryText = heldBack || String(last.message_key || '').startsWith('logBattery')
-                                const why = shortRunError(batteryText ? renderLocalizedMessage(last, t, language).text : last.message)
-                                const line = (heldBack ? statusLabel(last.status) : last.status === 'cancelled' ? tl('lastRunStopped', 'Stopped') : tl('lastRunFailedWord', 'Failed'))
+                                const isWarn = last.status === 'warning'
+                                // A run with warnings names what it could not read, in the user's language.
+                                const warnNote = isWarn ? skippedNotes(last.message_params || {}, t, language).find(n => n.warn) : null
+                                const why = isWarn
+                                  ? (warnNote ? warnNote.text.replace(/^[\s⚠️]+/, '') : '')
+                                  : shortRunError(batteryText ? renderLocalizedMessage(last, t, language).text : last.message)
+                                const line = (heldBack || isWarn ? statusLabel(last.status) : last.status === 'cancelled' ? tl('lastRunStopped', 'Stopped') : tl('lastRunFailedWord', 'Failed'))
                                   + (why ? `: ${why}` : '')
                                 return (
                                   <div style={{marginTop: '2px'}}>
                                     <div style={{display: 'flex', alignItems: 'baseline', gap: '8px'}}>
                                       <span
-                                        style={{color: last.status === 'cancelled' || heldBack ? 'var(--fg-c9a227, #c9a227)' : 'var(--fg-d9534f, #d9534f)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0}}
+                                        style={{color: last.status === 'cancelled' || heldBack || isWarn ? 'var(--fg-c9a227, #c9a227)' : 'var(--fg-d9534f, #d9534f)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0}}
                                         title={line}
                                       >
                                         {line}

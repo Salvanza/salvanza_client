@@ -1180,6 +1180,9 @@ func (a *App) startBackupDirect(backupType string, backupDirs []string, driveLet
 				if isCancelledRun(message, msgKey) {
 					historyEntry.Status = "cancelled"
 				}
+			} else if runIsWarning(success, msgKey, msgP) {
+				// The snapshot is stored but some files could not be read.
+				historyEntry.Status = "warning"
 			}
 			if postActionsEntry != nil && postActionsEntry.job != nil && backupType == "directory" {
 				readEveryFile, _ := msgP["readEveryFile"].(bool)
@@ -1206,10 +1209,12 @@ func (a *App) startBackupDirect(backupType string, backupDirs []string, driveLet
 			// for a scheduled job (nil for a genuine one-off backup). The
 			// entry's message is the run's, or a battery cancel's.
 			if postActionsEntry != nil {
-				a.runPostBackupActions(*postActionsEntry.job, success, historyEntry.Message, postActionsEntry.snapshotNoter(), postActionsEntry.batteryInfo())
+				a.runPostBackupActionsWarn(*postActionsEntry.job, success, historyEntry.Status == "warning", historyEntry.Message, postActionsEntry.snapshotNoter(), postActionsEntry.batteryInfo())
 			}
 
-			if success {
+			if historyEntry.Status == "warning" {
+				a.ShowToastNotification("Backup Completed With Warnings", fmt.Sprintf("%s: some files could not be read", comment), false)
+			} else if success {
 				a.ShowToastNotification("Backup Complete", comment, false)
 			} else {
 				a.ShowToastNotification("Backup Failed", fmt.Sprintf("%s: %s", comment, message), true)
@@ -1529,6 +1534,9 @@ func (a *App) startMachineBackupDirect(backupType string, backupDevices []string
 				if isCancelledRun(message, msgKey) {
 					historyEntry.Status = "cancelled"
 				}
+			} else if runIsWarning(success, msgKey, msgP) {
+				// Unreadable sectors are zeros in the image: a warning, as above.
+				historyEntry.Status = "warning"
 			}
 			// The set's "On battery" rule, as for a folder backup above.
 			a.applyBatteryToHistory(&historyEntry, postActionsEntry.batteryInfo())
@@ -1540,10 +1548,12 @@ func (a *App) startMachineBackupDirect(backupType string, backupDevices []string
 			// OnComplete's matching comment above (startBackupDirect) for the
 			// full reasoning.
 			if postActionsEntry != nil {
-				a.runPostBackupActions(*postActionsEntry.job, success, historyEntry.Message, postActionsEntry.snapshotNoter(), postActionsEntry.batteryInfo())
+				a.runPostBackupActionsWarn(*postActionsEntry.job, success, historyEntry.Status == "warning", historyEntry.Message, postActionsEntry.snapshotNoter(), postActionsEntry.batteryInfo())
 			}
 
-			if success {
+			if historyEntry.Status == "warning" {
+				a.ShowToastNotification("Backup Completed With Warnings", fmt.Sprintf("%s: some of the disk could not be read", comment), false)
+			} else if success {
 				a.ShowToastNotification("Backup Complete", comment, false)
 			} else {
 				a.ShowToastNotification("Backup Failed", fmt.Sprintf("%s: %s", comment, message), true)

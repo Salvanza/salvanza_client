@@ -1846,24 +1846,13 @@ func runBackupInlineInternal(opts BackupOptions) (returnErr error) {
 
 	// Determine the authoritative 4-level outcome (v2-H-02 / F-01):
 	//   failed  — a chunk upload failed (would corrupt the index) or no dir committed
-	//   partial — some directories failed, OR files were unreadable / changed during
-	//             read (genuine read errors, not expected system auto-excludes)
+	//   partial: some directories failed (their archives are missing)
+	//   warning: every directory committed, but files were unreadable / changed
+	//            during read (genuine read errors, not expected system
+	//            auto-excludes); the snapshot is stored, Reports says "warning"
 	//   success_with_policy_exclusions — complete except files the user excluded
 	//   verified_success — fully complete
-	hasReadIssues := len(allReadErrors) > 0
-	var outcome BackupOutcome
-	switch {
-	case failed > 0:
-		outcome = OutcomeFailed
-	case partial:
-		outcome = OutcomePartial
-	case hasReadIssues:
-		outcome = OutcomePartial
-	case len(allExcluded) > 0:
-		outcome = OutcomeSuccessWithExclusions
-	default:
-		outcome = OutcomeVerifiedSuccess
-	}
+	outcome := folderOutcome(failed, partial, len(allReadErrors), len(allExcluded))
 
 	status := &BackupStatus{
 		Outcome:          outcome,
@@ -1912,6 +1901,8 @@ func runBackupInlineInternal(opts BackupOptions) (returnErr error) {
 
 	// Contract (Group 0 / audit H-03): a partial or failed backup must NOT return a
 	// nil error, otherwise the API fallback and the scheduler record it as success.
+	// A run with warnings stored its snapshot: it returns nil, and its completion
+	// carries "unreadable" so every writer records it as "warning" (runIsWarning).
 	if !status.Success() {
 		return fmt.Errorf("%s", completionMsg)
 	}

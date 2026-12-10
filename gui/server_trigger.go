@@ -104,7 +104,7 @@ var serverTries = struct {
 // run history (newest first); zero when none has.
 func lastGoodRun(history []JobHistory, setID string) time.Time {
 	for _, h := range history {
-		if h.JobID != setID || h.Kind == "restore" || h.Status != "success" {
+		if h.JobID != setID || h.Kind == "restore" || (h.Status != "success" && h.Status != "warning") {
 			continue
 		}
 		if t, err := time.Parse(time.RFC3339, h.Timestamp); err == nil {

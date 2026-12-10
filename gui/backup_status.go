@@ -35,8 +35,13 @@ const (
 	// OutcomeSuccessWithExclusions: complete except for files the user deliberately
 	// excluded by policy. Still a success (the absences are expected).
 	OutcomeSuccessWithExclusions BackupOutcome = "success_with_policy_exclusions"
-	// OutcomePartial: usable but incomplete — at least one directory failed, or some
-	// files could not be read / changed during read (NOT verified, not policy-excluded).
+	// OutcomeWarning: the snapshot was stored and every selected directory is in
+	// it, but some files could not be read (permission denied, locked, vanished,
+	// an I/O error on a file) and were skipped. Reports shows it as "warning"
+	// (completed with warnings), not as failed.
+	OutcomeWarning BackupOutcome = "warning"
+	// OutcomePartial: usable but incomplete: at least one directory failed (its
+	// archive is missing from the snapshot). Still reported as failed.
 	OutcomePartial BackupOutcome = "partial"
 	// OutcomeFailed: nothing usable was produced (fatal error, no directory
 	// committed, or a chunk upload failure that would make a committed index corrupt).
@@ -100,10 +105,47 @@ type BackupStatus struct {
 	MessageParams msgParams  `json:"message_params,omitempty"`
 }
 
-// Success reports whether the run reached a success level — fully verified, or
-// complete except for deliberate policy exclusions. Partial and failed are not.
+// Success reports whether the run finished and stored its snapshot: fully
+// verified, complete except for deliberate policy exclusions, or complete
+// except for files that could not be read (a warning, see Warning). Partial
+// and failed are not.
 func (s *BackupStatus) Success() bool {
-	return s != nil && (s.Outcome == OutcomeVerifiedSuccess || s.Outcome == OutcomeSuccessWithExclusions)
+	return s != nil && (s.Outcome == OutcomeVerifiedSuccess || s.Outcome == OutcomeSuccessWithExclusions || s.Outcome == OutcomeWarning)
+}
+
+// Warning reports a run that stored its snapshot but skipped files it could
+// not read.
+func (s *BackupStatus) Warning() bool { return s != nil && s.Outcome == OutcomeWarning }
+
+// folderOutcome decides how a folder backup that stored its snapshot ended.
+// failedChunks: chunk uploads that failed (the index would be corrupt);
+// dirsFailed: selected folders left out of the snapshot; readErrors: files
+// skipped because they could not be read; excluded: files the user excluded.
+func folderOutcome(failedChunks uint64, dirsFailed bool, readErrors, excluded int) BackupOutcome {
+	switch {
+	case failedChunks > 0:
+		return OutcomeFailed
+	case dirsFailed:
+		return OutcomePartial
+	case readErrors > 0:
+		return OutcomeWarning
+	case excluded > 0:
+		return OutcomeSuccessWithExclusions
+	}
+	return OutcomeVerifiedSuccess
+}
+
+// runIsWarning reports whether a run that finished successfully (its snapshot
+// is stored) did so with warnings: a folder backup that skipped files it could
+// not read (the "unreadable" count in its completion parameters), or a machine
+// backup with unreadable sectors. This is the one place the history status
+// "warning" is decided from a completion, so every writer agrees; the counts
+// survive a trip through JSON (float64) as well.
+func runIsWarning(success bool, key MessageKey, p msgParams) bool {
+	if !success {
+		return false
+	}
+	return paramUint(p, "unreadable") > 0 || key == MsgMachineBackupUnreadable
 }
 
 func skippedToIssues(skipped []string) []FileIssue { return pbscommon.SkippedToIssues(skipped) }

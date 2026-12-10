@@ -105,6 +105,7 @@ func (a *App) watchServiceRuns() {
 			if run.Complete {
 				runtime.EventsEmit(a.ctx, "backup:complete", map[string]interface{}{
 					"runId": id, "name": run.Name, "success": run.Success, "message": run.Message,
+					"message_key": run.MessageKey, "message_params": run.MessageParams,
 				})
 				if f.paused {
 					a.emitPause(id, BackupPauseState{})

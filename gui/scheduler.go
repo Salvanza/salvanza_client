@@ -257,7 +257,7 @@ type JobHistory struct {
 	// one-off backup; historyNoSet for an older entry whose set is gone.
 	JobID      string   `json:"jobId,omitempty"`
 	Timestamp  string   `json:"timestamp"` // ISO format
-	Status     string   `json:"status"`    // "success", "failed", "running"
+	Status     string   `json:"status"`    // "success", "warning" (stored, some files unreadable), "failed", "running"
 	Message    string   `json:"message"`
 	BackupDirs []string `json:"backupDirs"`
 	BackupID   string   `json:"backupId"`
@@ -804,6 +804,8 @@ func (a *App) AddJobHistory(entry JobHistory) error {
 	level := "info"
 	if entry.Status == "failed" {
 		level = "error"
+	} else if entry.Status == "warning" {
+		level = "warning"
 	}
 	LogMessage("Backup", level, fmt.Sprintf("%s: %s", entry.Name, entry.Message), entry.Name, entry.MessageKey, entry.MessageParams)
 	return a.appendJobHistory(entry)
@@ -1545,6 +1547,10 @@ func (a *App) executeScheduledJob(job ScheduledJob, trigger string) {
 			historyEntry.Encryption = encryptionLabel(pbsCfg.EncryptionKeyFile != "")
 		}
 		useRunSummary(&historyEntry, outcome, err == nil)
+		// A run that stored its snapshot but could not read some files.
+		if err == nil && outcome != nil && runIsWarning(outcome.success, outcome.key, outcome.params) {
+			historyEntry.Status = "warning"
+		}
 		a.applyBatteryToHistory(&historyEntry, battery)
 
 		if err := a.AddJobHistory(historyEntry); err != nil {
@@ -1558,7 +1564,7 @@ func (a *App) executeScheduledJob(job ScheduledJob, trigger string) {
 		// pendingPostActions map entry doesn't leak for this run's lifetime
 		// (`job` is this function's own local variable throughout, so the
 		// discarded value itself isn't needed — only the cleanup is).
-		a.runPostBackupActions(job, err == nil, historyEntry.Message, noter, battery)
+		a.runPostBackupActionsWarn(job, err == nil, historyEntry.Status == "warning", historyEntry.Message, noter, battery)
 		a.takePendingPostActions(postActionsKey)
 	} else if err != nil {
 		// Standalone mode: err here is only ever non-nil for an immediate,

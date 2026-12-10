@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A folder backup that stores its snapshot but could not read some files (permission denied, locked, gone during the backup) is now recorded as "Completed with warnings", in amber, instead of failed. The Backup page, Reports, the Message Log, the text window and the notification say so; it is not retried like a failure, and a set's e-mail has "completed with warnings" in the subject. A run is still failed when no snapshot was stored or a whole folder of the set is missing from it. A machine backup with unreadable sectors is shown the same way. Runs saved by earlier versions keep their status, and the command line's exit codes are unchanged (3 for unreadable files).
+
 - The app checks for the WebView2 Runtime before it opens. On Windows 7, 8 and 8.1 without it, a message explains that version 109 must be installed by hand and offers the manual's steps, instead of the app closing without a word. On Windows 10 and later, if the runtime's download fails, the message now points to the offline installer and the manual.
 
 - The GUI manual has step by step instructions for installing the WebView2 Runtime 109 on Windows 7, 8 and 8.1, also on a computer with no internet connection, with a second way using 7-Zip from andrixnet in [#162](https://github.com/Salvanza/salvanza_client/issues/162). It explains why the app's own WebView2 download cannot work there. The supported systems page links to it from the Windows 7 rows.
