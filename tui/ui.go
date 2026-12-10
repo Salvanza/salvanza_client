@@ -856,6 +856,30 @@ func statusWord(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
+// historyMessage is a run's message on one line, for a table cell or a row. A
+// run completed with warnings has its summary on the first line and, below it,
+// what it could not read ("2 files/folders could not be read..."): that comes
+// first, so a narrow column still says why the run is not a plain success.
+func historyMessage(h HistoryEntry) string {
+	if !strings.EqualFold(h.Status, "warning") {
+		return h.Message
+	}
+	lines := strings.Split(strings.TrimSpace(h.Message), "\n")
+	for i := range lines {
+		lines[i] = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(lines[i]), "⚠️"))
+	}
+	if len(lines) > 1 {
+		lines = append(append([]string{}, lines[1:]...), lines[0])
+	}
+	var keep []string
+	for _, l := range lines {
+		if l != "" {
+			keep = append(keep, l)
+		}
+	}
+	return strings.Join(keep, ". ")
+}
+
 // lastResult is the most recent history entry of a set, for the Result column.
 func (a *App) lastResult(set Set) (HistoryEntry, bool) {
 	for _, h := range a.hist { // newest first
@@ -1001,7 +1025,7 @@ func (a *App) renderSetDetail() {
 		if last.Status == "warning" {
 			why = colWarn
 		}
-		line("Why", tag(why)+tview.Escape(last.Message)+"[-]")
+		line("Why", tag(why)+tview.Escape(historyMessage(last))+"[-]")
 	}
 	if hasLast && statusColour(last.Status) != colOK {
 		if hasOK {
@@ -1100,7 +1124,7 @@ func (a *App) renderRecent() {
 		if i >= 5 {
 			break
 		}
-		fmt.Fprintf(&b, " %s%-17s[-] [white::b]%-16s[-:-:-] %s%-7s[-] %s%s[-]\n", tag(colDim), when(h.At), h.Name, tag(statusColour(h.Status)), statusWord(h.Status), tag(colDim), tview.Escape(h.Message))
+		fmt.Fprintf(&b, " %s%-17s[-] [white::b]%-16s[-:-:-] %s%-7s[-] %s%s[-]\n", tag(colDim), when(h.At), h.Name, tag(statusColour(h.Status)), statusWord(h.Status), tag(colDim), tview.Escape(historyMessage(h)))
 	}
 	if b.Len() == 0 {
 		b.WriteString(" " + tag(colDim) + "No runs recorded yet.")
@@ -1119,7 +1143,7 @@ func (a *App) renderHist() {
 		a.histTable.SetCell(i+1, 0, cell(when(h.At), colDim))
 		a.histTable.SetCell(i+1, 1, cell(h.Name, colText))
 		a.histTable.SetCell(i+1, 2, cell(statusWord(h.Status), statusColour(h.Status)))
-		a.histTable.SetCell(i+1, 3, cell(h.Message, colText))
+		a.histTable.SetCell(i+1, 3, cell(historyMessage(h), colText))
 	}
 	n := len(a.hist)
 	a.mu.Unlock()
@@ -1147,7 +1171,7 @@ func (a *App) renderHistDetail() {
 	if h.Encryption != "" {
 		fmt.Fprintf(&b, "%sEncryption[-] %s\n", tag(colDim), h.Encryption)
 	}
-	fmt.Fprintf(&b, "%sMessage[-]    %s", tag(colDim), tview.Escape(h.Message))
+	fmt.Fprintf(&b, "%sMessage[-]    %s", tag(colDim), tview.Escape(historyMessage(h)))
 	a.histDetail.SetText(b.String())
 }
 

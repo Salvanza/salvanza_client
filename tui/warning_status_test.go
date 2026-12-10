@@ -30,6 +30,23 @@ func TestReportStatsCountsWarningsApart(t *testing.T) {
 	}
 }
 
+// The unreadable-files line of a run with warnings comes first on the one
+// line a table cell has; any other run's message is left as it is.
+func TestHistoryMessageNamesWhatWasNotRead(t *testing.T) {
+	msg := "Backup completed in 0s: 1.0 MB backed up (2 new, 0 reused chunks)\n⚠️  2 files/folders could not be read (the backup log lists them)"
+	got := historyMessage(HistoryEntry{Status: "warning", Message: msg})
+	want := "2 files/folders could not be read (the backup log lists them). Backup completed in 0s: 1.0 MB backed up (2 new, 0 reused chunks)"
+	if got != want {
+		t.Errorf("warning: %q, want %q", got, want)
+	}
+	if got := historyMessage(HistoryEntry{Status: "failed", Message: msg}); got != msg {
+		t.Errorf("a failed run's message changed: %q", got)
+	}
+	if got := historyMessage(HistoryEntry{Status: "warning", Message: "one line"}); got != "one line" {
+		t.Errorf("a one-line warning: %q", got)
+	}
+}
+
 func TestWarningStatusWordAndColour(t *testing.T) {
 	if got := statusWord("warning"); got != "Warning" {
 		t.Errorf("statusWord = %q", got)
