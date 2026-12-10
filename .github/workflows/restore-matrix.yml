@@ -61,7 +61,8 @@ jobs:
   # other users, and writes its archive for the others.
   # The macOS jobs may fail without failing the run: GitHub often has no
   # macOS runner free and gives up on the job. The job itself still shows
-  # red, and its summary shows any real test failure.
+  # red, and its summary shows any real test failure. The macos-check job
+  # below warns about a job that never started and fails on one that failed.
   produce:
     name: Back up on ${{ matrix.system }}
     needs: build
@@ -193,6 +194,31 @@ jobs:
       - name: Summary
         if: always()
         run: sh testing/restore-matrix/summary.sh "Restored on ${{ matrix.system }}" restore-matrix-out/report-restore-${{ matrix.system }}.md
+
+  # The optional (macOS) jobs are continue-on-error, so a macOS job GitHub
+  # never started and one that really failed look the same in the run. This
+  # reads the run's jobs: a job with no steps or no runner never started (a
+  # warning and a line in the summary, this job passes); one that ran and
+  # failed fails this job. The other jobs keep their own results.
+  macos-check:
+    name: Check the macOS jobs
+    needs: [produce, restore]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Started, or never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" \
+            --paginate --jq '.jobs[]' >jobs.json
+          sh testing/restore-matrix/optional-check.sh <jobs.json
 
   # The official pxar tool restores every archive as root on Linux: our
   # archives from every system must read the same in the reference reader.
