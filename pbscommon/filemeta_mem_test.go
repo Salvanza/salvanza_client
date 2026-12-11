@@ -172,15 +172,25 @@ func TestFileMetaMemory(t *testing.T) {
 		}
 		return items
 	})
+	memStep(t, "FileMetaList (what apply uses)", func() any {
+		var l FileMetaList
+		l.Add(meta.Archives["C"], files)
+		if l.Len() != n {
+			t.Fatalf("%d items, want %d", l.Len(), n)
+		}
+		return &l
+	})
 	memStep(t, "lookups for the reader", func() any {
 		a := meta.Archives["C"]
 		return []any{LinkInfoFor(a), FileMetaInfoFor(a), DirInitFor(a)}
 	})
 	runtime.KeepAlive(meta)
 	meta = nil
-	memStep(t, "whole: decode blob, items", func() any {
+	memStep(t, "whole: decode blob, apply's list", func() any {
 		m := decodeBlob()
-		return FileMetaItems(m.Archives["C"], files)
+		var l FileMetaList
+		l.Add(m.Archives["C"], files)
+		return &l
 	})
 	runtime.KeepAlive(files)
 	runtime.KeepAlive(blob)
