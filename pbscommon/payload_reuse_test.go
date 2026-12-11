@@ -125,6 +125,9 @@ type splitRun struct {
 // splitNoMTime sets NoMTime on the archives runSplitBackup writes.
 var splitNoMTime bool
 
+// splitPaddingAllowance, when set, replaces the planner's padding allowance.
+var splitPaddingAllowance uint64
+
 // runSplitBackup backs root up as a split archive, reusing from prev if set.
 func runSplitBackup(t *testing.T, root string, store map[[32]byte][]byte, prev *splitRun) *splitRun {
 	return runSplitBackupFailing(t, root, store, prev, nil)
@@ -168,6 +171,9 @@ func runSplitBackupFailing(t *testing.T, root string, store map[[32]byte][]byte,
 			t.Fatal(err)
 		}
 		r.reuse = NewPayloadReuse(pa, r.payload.force, r.payload.inject)
+		if splitPaddingAllowance > 0 {
+			r.reuse.PaddingAllowance = splitPaddingAllowance
+		}
 		a.Reuse = r.reuse
 	}
 	if _, err := a.WriteDir(root, "", true); err != nil {

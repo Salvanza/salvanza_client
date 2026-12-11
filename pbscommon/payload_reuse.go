@@ -55,6 +55,40 @@ type PreviousSplitArchive struct {
 	Files   map[string]PreviousFile
 	ends    []uint64 // payload chunk end offsets
 	digests [][32]byte
+	dead    []uint64 // per chunk: bytes no file of this snapshot refers to (deadBytes)
+}
+
+// deadBytes gives, per chunk of the previous payload stream, how many bytes
+// no file of that snapshot refers to: what an earlier reuse left in a chunk
+// that held other files, or files since deleted or changed. Reusing the chunk
+// again costs all of them as padding, however the files are walked.
+func (p *PreviousSplitArchive) deadBytes() []uint64 {
+	if p.dead != nil || len(p.ends) == 0 {
+		return p.dead
+	}
+	dead := make([]uint64, len(p.ends))
+	start := uint64(0)
+	for i, e := range p.ends {
+		dead[i] = e - start
+		start = e
+	}
+	for _, f := range p.Files {
+		s, e := f.Offset, f.Offset+16+f.Size
+		i := sort.Search(len(p.ends), func(i int) bool { return p.ends[i] > s })
+		for ; i < len(p.ends) && s < e; i++ {
+			cs := uint64(0)
+			if i > 0 {
+				cs = p.ends[i-1]
+			}
+			lo, hi := max(s, cs), min(e, p.ends[i])
+			if hi > lo {
+				dead[i] -= min(dead[i], hi-lo)
+			}
+			s = hi
+		}
+	}
+	p.dead = dead
+	return dead
 }
 
 // PayloadSize is the length of the previous payload stream.
@@ -126,6 +160,22 @@ type ReuseStats struct {
 	ChunkBytes  uint64
 	Candidates  uint64 // unchanged files found (reused or not)
 	OverPadding uint64 // unchanged files read anyway to keep padding in budget
+
+	// Why the other files were read: not in the previous snapshot, or there
+	// with another size, another time, or other attributes (mode, hidden,
+	// system, extended attributes and the like; the archive attribute does not
+	// count).
+	MissNew, MissSize, MissTime, MissAttrs uint64
+}
+
+// MissSummary says in a few words why files were read although the previous
+// snapshot has a file of the name, for the log; "" when nothing is to say.
+func (s ReuseStats) MissSummary() string {
+	if s.MissNew+s.MissSize+s.MissTime+s.MissAttrs == 0 {
+		return ""
+	}
+	return fmt.Sprintf("files read: %d new or renamed, %d with another size, %d with another time, %d with other attributes",
+		s.MissNew, s.MissSize, s.MissTime, s.MissAttrs)
 }
 
 // PayloadReuse decides, file by file, whether to reuse a previous payload
@@ -171,10 +221,22 @@ func (r *PayloadReuse) Lookup(rel string, mode uint32, uid, gid uint32, secs int
 
 func (r *PayloadReuse) lookup(rel string, mode uint32, uid, gid uint32, secs int64, nanos uint32, size uint64, metaKey []byte, checkMeta bool) (PreviousFile, bool) {
 	pf, ok := r.prev.Files[rel]
-	if !ok || pf.Size != size || pf.Mode != mode || pf.UID != uid || pf.GID != gid || pf.Secs != secs || pf.Nanos != nanos {
+	switch {
+	case !ok:
+		r.Stats.MissNew++
+		return PreviousFile{}, false
+	case pf.Size != size:
+		r.Stats.MissSize++
+		return PreviousFile{}, false
+	case pf.Secs != secs || pf.Nanos != nanos:
+		r.Stats.MissTime++
+		return PreviousFile{}, false
+	case pf.Mode != mode || pf.UID != uid || pf.GID != gid:
+		r.Stats.MissAttrs++
 		return PreviousFile{}, false
 	}
 	if checkMeta && !bytes.Equal(pf.Meta, metaKey) {
+		r.Stats.MissAttrs++
 		return PreviousFile{}, false
 	}
 	return pf, true
@@ -231,8 +293,25 @@ func (r *PayloadReuse) Reuse(pf PreviousFile, payloadPos uint64) (newOffset, inj
 	} else {
 		lead = s - r.chunkStart(ci) + r.trail()
 	}
+	// The chunks this file adds, and what in them no file of the previous
+	// snapshot refers to: that is padding whatever follows. Without it, a run
+	// that reused a few files from big chunks full of old content made the
+	// next snapshot hold the same chunks, and the budget was spent by the
+	// first files every day after (issue #180: a few hundred files reused out
+	// of millions, for ever).
+	first := ci
+	if continuing {
+		first = r.lastIdx + 1
+	}
+	var deadNew uint64
+	if dead := r.prev.deadBytes(); dead != nil {
+		for k := first; k <= cj; k++ {
+			deadNew += dead[k]
+		}
+	}
+	need := max(lead, deadNew)
 	budget := uint64(r.PaddingRatio*float64(r.Stats.Bytes+(e-s))) + r.PaddingAllowance
-	if lead > 0 && r.Stats.Padding+lead > budget {
+	if need > 0 && r.Stats.Padding+need > budget {
 		r.Stats.OverPadding++
 		return 0, 0, false, nil
 	}

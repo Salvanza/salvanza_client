@@ -1077,6 +1077,9 @@ func backup_real(client *pbscommon.PBSClient, newchunk, reusechunk *atomic.Uint6
 		st := archive.Reuse.Stats
 		notice("Metadata change detection: %d unchanged files (%d bytes) reused without reading, %d chunks reused, %d bytes padding; %d unchanged files read anyway to limit padding",
 			st.Files, st.Bytes, st.Chunks, st.Padding, st.OverPadding)
+		if why := st.MissSummary(); why != "" {
+			notice("Metadata change detection: %s", why)
+		}
 	}
 
 	if progressBar != nil {

@@ -2644,6 +2644,9 @@ func backupReal(ctx context.Context, client *pbscommon.PBSClient, newchunk, reus
 		jobProg.reusedBytes.Add(st.Bytes)
 		runLog(ctx, fmt.Sprintf("Metadata change detection: %d unchanged files (%s) reused without reading, %d chunks reused, %s padding; %d unchanged files read anyway to limit padding",
 			st.Files, formatByteSize(st.Bytes), st.Chunks, formatByteSize(st.Padding), st.OverPadding))
+		if why := st.MissSummary(); why != "" {
+			runLog(ctx, "Metadata change detection: "+why)
+		}
 	}
 
 	// Map VSS shadow-copy paths back to the original logical root so the status
