@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -42,21 +41,23 @@ func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
 		AttachStreamStores(pbs, meta)
 		return meta, nil
 	}
+	meta, err := decodeFileMetaBlob(raw)
+	if err != nil {
+		return nil, err
+	}
+	AttachStreamStores(pbs, meta)
+	return meta, nil
+}
+
+// decodeFileMetaBlob decodes the details blob as stored: gzipped JSON, read as
+// it is unpacked (filemeta_decode.go).
+func decodeFileMetaBlob(raw []byte) (*CombinedBackupFileMeta, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = gz.Close() }()
-	payload, err := io.ReadAll(gz)
-	if err != nil {
-		return nil, err
-	}
-	var meta CombinedBackupFileMeta
-	if err := json.Unmarshal(payload, &meta); err != nil {
-		return nil, err
-	}
-	AttachStreamStores(pbs, &meta)
-	return &meta, nil
+	return decodeFileMetaStream(gz, true)
 }
 
 // LinkInfoFor returns the lookup a restore hands the reader (SetLinkInfo) to
@@ -105,45 +106,124 @@ func (it FileMetaItem) IsLink() bool {
 // folder the restore may not overwrite), as in FinishDirs: restoring one file
 // must not change the permissions of the folders above it, which on Windows
 // also changes what everything else in them inherits.
+//
+// FileMetaList holds the same items without a copy of each file and entry,
+// which is what a restore of millions of files needs.
 func FileMetaItems(meta *BackupFileMeta, files []PXARExtractedFile) []FileMetaItem {
-	if meta == nil {
+	var l FileMetaList
+	l.Add(meta, files)
+	if l.Len() == 0 {
 		return nil
 	}
-	idx := make(map[string]FileMetaEntry, len(meta.Entries))
-	for _, e := range meta.Entries {
-		idx[e.Path] = e
+	items := make([]FileMetaItem, l.Len())
+	for i := range items {
+		items[i] = l.Item(i)
 	}
-	var top, rest []FileMetaItem
-	for _, f := range files {
+	return items
+}
+
+// FileMetaList is the list FileMetaItems makes, of one archive or several in
+// turn, kept as the position of each file in its restore's list and of its
+// entry in the archive's details. An item is made only when it is used: a
+// copy of the file and entry for each of millions of files took more memory
+// than the details themselves. The lists of files and the details must stay
+// as they are while the list is in use. The zero value is an empty list.
+type FileMetaList struct {
+	parts []fileMetaPart
+	n     int
+}
+
+// fileMetaPart is one archive's part of a FileMetaList.
+type fileMetaPart struct {
+	meta  *BackupFileMeta
+	files []PXARExtractedFile
+	pairs []fileMetaPair
+}
+
+// fileMetaPair is the position of a restored file in files and of its entry in
+// the details' Entries.
+type fileMetaPair struct{ file, entry uint32 }
+
+// Add appends what one archive's recorded metadata is put back on, as
+// FileMetaItems lists it.
+func (l *FileMetaList) Add(meta *BackupFileMeta, files []PXARExtractedFile) {
+	if meta == nil || len(meta.Entries) == 0 || len(files) == 0 {
+		return
+	}
+	// By path; the last of two entries with the same path counts.
+	idx := make(map[string]uint32, len(meta.Entries))
+	for i := range meta.Entries {
+		idx[meta.Entries[i].Path] = uint32(i)
+	}
+	var top, rest []fileMetaPair
+	for i := range files {
+		f := &files[i]
 		if f.Skipped || f.ArchivePath == "" || f.TimesOnly || (f.IsDir && f.Existed && f.KeepOwnTime) {
 			continue
 		}
-		entry, ok := idx[f.ArchivePath]
+		e, ok := idx[f.ArchivePath]
 		if !ok {
 			continue
 		}
-		// An entry that carries its details in the archive's own records
-		// gets those from there (the reader applies them): from the side-car
-		// only the attributes the archive cannot carry, such as the SELinux
-		// label. Older backups have no such records and keep all of them.
-		if f.Meta != nil && len(entry.Xattrs) > 0 {
-			kept := make(map[string][]byte, len(entry.Xattrs))
-			for name, v := range entry.Xattrs {
-				if !XattrInArchive(name) {
-					kept[name] = v
-				}
-			}
-			entry.Xattrs = kept
-		}
-		it := FileMetaItem{Path: f.Path, Entry: entry, SDDLs: meta.SDDLs, File: f, OpenStore: meta.OpenStore}
+		p := fileMetaPair{file: uint32(i), entry: e}
 		if f.ArchivePath == ArchiveTopPath {
-			top = append(top, it)
+			top = append(top, p)
 		} else {
-			rest = append(rest, it)
+			rest = append(rest, p)
 		}
 	}
-	return append(top, rest...)
+	if len(top)+len(rest) == 0 {
+		return
+	}
+	l.parts = append(l.parts, fileMetaPart{meta: meta, files: files, pairs: append(top, rest...)})
+	l.n += len(top) + len(rest)
 }
+
+// Len is the number of items.
+func (l *FileMetaList) Len() int { return l.n }
+
+// Item makes item i, 0 <= i < Len().
+func (l *FileMetaList) Item(i int) FileMetaItem {
+	for _, p := range l.parts {
+		if i < len(p.pairs) {
+			return p.item(i)
+		}
+		i -= len(p.pairs)
+	}
+	panic("pbscommon: FileMetaList index out of range")
+}
+
+func (p *fileMetaPart) item(k int) FileMetaItem {
+	pr := p.pairs[k]
+	f := p.files[pr.file]
+	entry := p.meta.Entries[pr.entry]
+	// An entry that carries its details in the archive's own records gets
+	// those from there (the reader applies them): from the side-car only the
+	// attributes the archive cannot carry, such as the SELinux label. Older
+	// backups have no such records and keep all of them.
+	if f.Meta != nil && len(entry.Xattrs) > 0 {
+		kept := make(map[string][]byte, len(entry.Xattrs))
+		for name, v := range entry.Xattrs {
+			if !XattrInArchive(name) {
+				kept[name] = v
+			}
+		}
+		entry.Xattrs = kept
+	}
+	return FileMetaItem{Path: f.Path, Entry: entry, SDDLs: p.meta.SDDLs, File: f, OpenStore: p.meta.OpenStore}
+}
+
+// fileMetaItems is a list of items to put the details back on: a FileMetaList,
+// or the items themselves (itemSlice).
+type fileMetaItems interface {
+	Len() int
+	Item(i int) FileMetaItem
+}
+
+type itemSlice []FileMetaItem
+
+func (s itemSlice) Len() int                { return len(s) }
+func (s itemSlice) Item(i int) FileMetaItem { return s[i] }
 
 // FileMetaApplyOptions say which of the recorded details a restore puts back.
 type FileMetaApplyOptions struct {
@@ -250,15 +330,27 @@ const fileMetaLogLimit = 50
 // ApplyFileMeta puts one archive's recorded details back on the files a
 // restore wrote (files, as the extraction returned them).
 func ApplyFileMeta(meta *BackupFileMeta, files []PXARExtractedFile, opt FileMetaApplyOptions) (FileMetaApplyResult, error) {
-	return ApplyFileMetaItems(FileMetaItems(meta, files), opt)
+	var l FileMetaList
+	l.Add(meta, files)
+	return applyFileMeta(&l, opt)
 }
 
 // ApplyFileMetaItems puts the recorded details back on items (FileMetaItems).
 // Each failure is counted and logged and never stops the rest: the files'
 // contents are already safely on disk. The only error is ErrFileMetaCancelled.
 func ApplyFileMetaItems(items []FileMetaItem, opt FileMetaApplyOptions) (FileMetaApplyResult, error) {
+	return applyFileMeta(itemSlice(items), opt)
+}
+
+// ApplyFileMetaList is ApplyFileMetaItems for the items of l.
+func ApplyFileMetaList(l *FileMetaList, opt FileMetaApplyOptions) (FileMetaApplyResult, error) {
+	return applyFileMeta(l, opt)
+}
+
+func applyFileMeta(items fileMetaItems, opt FileMetaApplyOptions) (FileMetaApplyResult, error) {
 	var res FileMetaApplyResult
-	if len(items) == 0 {
+	total := items.Len()
+	if total == 0 {
 		return res, nil
 	}
 	opt.notes = &applyNotes{}
@@ -274,10 +366,11 @@ func ApplyFileMetaItems(items []FileMetaItem, opt FileMetaApplyOptions) (FileMet
 	}
 	progress := func(pass, n int) {
 		if opt.Progress != nil {
-			opt.Progress(pass, passes, n, len(items))
+			opt.Progress(pass, passes, n, total)
 		}
 	}
-	for n, it := range items {
+	for n := 0; n < total; n++ {
+		it := items.Item(n)
 		if cancelled() {
 			return res, ErrFileMetaCancelled
 		}
@@ -363,7 +456,8 @@ func ApplyFileMetaItems(items []FileMetaItem, opt FileMetaApplyOptions) (FileMet
 		progress(0, n)
 	}
 	if opt.security() {
-		for n, it := range items {
+		for n := 0; n < total; n++ {
+			it := items.Item(n)
 			if cancelled() {
 				return res, ErrFileMetaCancelled
 			}
@@ -406,7 +500,8 @@ func ApplyFileMetaItems(items []FileMetaItem, opt FileMetaApplyOptions) (FileMet
 	}
 	if opt.security() && runtime.GOOS != "darwin" {
 		// What a macOS backup recorded that only macOS can put back.
-		for _, it := range items {
+		for n := 0; n < total; n++ {
+			it := items.Item(n)
 			if d := MacOnlyDetails(it.Entry); d != "" {
 				res.MacOnly++
 				if res.MacOnly <= fileMetaLogLimit {

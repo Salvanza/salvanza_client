@@ -1,0 +1,238 @@
+package pbscommon
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+)
+
+// Decoding the details one entry at a time.
+//
+// The details of a large volume are big: about 130 MB of JSON for a million
+// files, 1 GB or more for the 8 million of issue #180. Reading all of that text
+// into memory and then decoding it, as json.Unmarshal and json.Decoder.Decode
+// both do, needed the text, the decoded entries and the growing copies of the
+// entry list at the same time: about three times what the entries keep. Here
+// the text is read as it comes, each archive's entries are decoded one by one
+// into a list made once at its final size (the count the archive records), and
+// only the small fields around them are collected and decoded as a whole. The
+// format is the same JSON as before, and the result is what json.Unmarshal
+// makes of it.
+
+// maxEntriesHint bounds the room made in advance for an archive's entries from
+// the count it records, so that a damaged count cannot ask for more memory than
+// any real backup needs; a larger list still grows as it is read.
+const maxEntriesHint = 1 << 25
+
+// decodeFileMetaStream decodes the details from r. With whole, as
+// json.Unmarshal, nothing but white space may follow them.
+func decodeFileMetaStream(r io.Reader, whole bool) (*CombinedBackupFileMeta, error) {
+	dec := json.NewDecoder(r)
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	meta := &CombinedBackupFileMeta{}
+	switch tok {
+	case nil:
+		// JSON null decodes to the zero value, as json.Unmarshal has it.
+	case json.Delim('{'):
+		if err := decodeCombinedFields(dec, meta); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, fmt.Errorf("file details: an object was expected, not %v", tok)
+	}
+	if whole {
+		if _, err := dec.Token(); err != io.EOF {
+			return nil, errors.New("file details: unexpected data after the end")
+		}
+	}
+	return meta, nil
+}
+
+// decodeCombinedFields reads the fields of the snapshot's details, after the
+// opening brace, up to and including the closing one.
+func decodeCombinedFields(dec *json.Decoder, meta *CombinedBackupFileMeta) error {
+	head := []byte{'{'}
+	var archives map[string]*BackupFileMeta
+	for dec.More() {
+		key, err := objectKey(dec)
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(key, "archives") {
+			if archives, err = decodeArchives(dec, archives); err != nil {
+				return err
+			}
+			continue
+		}
+		if head, err = appendRawField(dec, head, key); err != nil {
+			return err
+		}
+	}
+	if _, err := dec.Token(); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(closeObject(head), meta); err != nil {
+		return err
+	}
+	meta.Archives = archives
+	return nil
+}
+
+// decodeArchives reads the archives' object (or null) into m, which it makes
+// when needed and returns, as json.Unmarshal fills a map.
+func decodeArchives(dec *json.Decoder, m map[string]*BackupFileMeta) (map[string]*BackupFileMeta, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	if tok == nil {
+		return nil, nil
+	}
+	if tok != json.Delim('{') {
+		return nil, fmt.Errorf("file details: archives: an object was expected, not %v", tok)
+	}
+	if m == nil {
+		m = map[string]*BackupFileMeta{}
+	}
+	for dec.More() {
+		name, err := objectKey(dec)
+		if err != nil {
+			return nil, err
+		}
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch tok {
+		case nil:
+			m[name] = nil
+		case json.Delim('{'):
+			a, err := decodeArchive(dec)
+			if err != nil {
+				return nil, fmt.Errorf("file details of %s: %w", name, err)
+			}
+			m[name] = a
+		default:
+			return nil, fmt.Errorf("file details of %s: an object was expected, not %v", name, tok)
+		}
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// decodeArchive reads one archive's details, after the opening brace, up to
+// and including the closing one.
+func decodeArchive(dec *json.Decoder) (*BackupFileMeta, error) {
+	head := []byte{'{'}
+	hint := 0
+	var entries []FileMetaEntry
+	haveEntries := false
+	for dec.More() {
+		key, err := objectKey(dec)
+		if err != nil {
+			return nil, err
+		}
+		if strings.EqualFold(key, "entries") {
+			if entries, err = decodeEntries(dec, hint); err != nil {
+				return nil, err
+			}
+			haveEntries = true
+			continue
+		}
+		start := len(head)
+		if head, err = appendRawField(dec, head, key); err != nil {
+			return nil, err
+		}
+		// The count of entries, written before them: room for all of them is
+		// made at once.
+		if strings.EqualFold(key, "collected") {
+			var n int
+			if json.Unmarshal(head[start+len(fieldName(key)):len(head)-1], &n) == nil && n > 0 {
+				hint = min(n, maxEntriesHint)
+			}
+		}
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	a := &BackupFileMeta{}
+	if err := json.Unmarshal(closeObject(head), a); err != nil {
+		return nil, err
+	}
+	if haveEntries {
+		a.Entries = entries
+	}
+	return a, nil
+}
+
+// decodeEntries reads an archive's list of entries (or null), each on its own.
+func decodeEntries(dec *json.Decoder, hint int) ([]FileMetaEntry, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	if tok == nil {
+		return nil, nil
+	}
+	if tok != json.Delim('[') {
+		return nil, fmt.Errorf("entries: a list was expected, not %v", tok)
+	}
+	entries := make([]FileMetaEntry, 0, hint)
+	for dec.More() {
+		entries = append(entries, FileMetaEntry{})
+		if err := dec.Decode(&entries[len(entries)-1]); err != nil {
+			return nil, fmt.Errorf("entry %d: %w", len(entries), err)
+		}
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+// objectKey reads the next key of an object.
+func objectKey(dec *json.Decoder) (string, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return "", err
+	}
+	key, ok := tok.(string)
+	if !ok {
+		return "", fmt.Errorf("file details: a field name was expected, not %v", tok)
+	}
+	return key, nil
+}
+
+// fieldName is key as it starts a field: quoted, and a colon.
+func fieldName(key string) []byte {
+	b, _ := json.Marshal(key)
+	return append(b, ':')
+}
+
+// appendRawField reads the value of the field key and adds the field to the
+// object text head, followed by a comma.
+func appendRawField(dec *json.Decoder, head []byte, key string) ([]byte, error) {
+	var raw json.RawMessage
+	if err := dec.Decode(&raw); err != nil {
+		return head, err
+	}
+	head = append(head, fieldName(key)...)
+	head = append(head, raw...)
+	return append(head, ','), nil
+}
+
+// closeObject ends the object text head, whose last field has a comma after it
+// (or that has no field).
+func closeObject(head []byte) []byte {
+	if head[len(head)-1] == ',' {
+		head = head[:len(head)-1]
+	}
+	return append(head, '}')
+}

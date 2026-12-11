@@ -252,10 +252,15 @@ func decodeFileMetaStore(pbs *PBSClient) (meta *CombinedBackupFileMeta, ok bool,
 		}
 		return nil, false, nil
 	}
-	var m CombinedBackupFileMeta
-	dec := json.NewDecoder(bufio.NewReaderSize(io.NewSectionReader(ra, 0, size), 1<<20))
-	if err := dec.Decode(&m); err != nil {
+	m, err := decodeFileMetaJSON(io.NewSectionReader(ra, 0, size))
+	if err != nil {
 		return nil, true, fmt.Errorf("file details %s: %w", FileMetaStoreName, err)
 	}
-	return &m, true, nil
+	return m, true, nil
+}
+
+// decodeFileMetaJSON decodes the details from r, the JSON as the store holds
+// it, one entry at a time (filemeta_decode.go).
+func decodeFileMetaJSON(r io.Reader) (*CombinedBackupFileMeta, error) {
+	return decodeFileMetaStream(bufio.NewReaderSize(r, 1<<20), false)
 }

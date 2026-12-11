@@ -162,12 +162,29 @@ type EFSSummary struct {
 	Lines    []string
 }
 
+// plainEncrypted reports whether e is a file with the encrypted attribute
+// that an older version backed up as its plain content (no EFS mark).
+func plainEncrypted(e *FileMetaEntry) bool {
+	return !e.IsDir && e.Link == nil && !e.EFS && e.Attrs&attrEncrypted != 0
+}
+
 // SummarizeEFS reads what a restore did with encrypted files from its
 // results (files) and the backup's metadata record (meta, may be nil).
 func SummarizeEFS(files []PXARExtractedFile, meta *BackupFileMeta) EFSSummary {
 	var s EFSSummary
 	const maxNamed = 10
 	var notes, saved []string
+	// Files an older version backed up as plain content, by path: only these
+	// are looked for among the written files (a set of every written file was
+	// large with millions of them).
+	plain := map[string]bool{}
+	if meta != nil {
+		for i := range meta.Entries {
+			if e := &meta.Entries[i]; plainEncrypted(e) {
+				plain[e.Path] = true
+			}
+		}
+	}
 	written := map[string]bool{}
 	for _, f := range files {
 		switch f.EFS {
@@ -185,13 +202,13 @@ func SummarizeEFS(files []PXARExtractedFile, meta *BackupFileMeta) EFSSummary {
 				saved = append(saved, f.Path+": "+f.EFSNote)
 			}
 		}
-		if !f.Skipped && !f.IsDir && f.ArchivePath != "" {
+		if !f.Skipped && !f.IsDir && f.ArchivePath != "" && plain[f.ArchivePath] {
 			written[f.ArchivePath] = true
 		}
 	}
-	if meta != nil {
-		for _, e := range meta.Entries {
-			if !e.IsDir && e.Link == nil && !e.EFS && e.Attrs&attrEncrypted != 0 && written[e.Path] {
+	if len(written) > 0 {
+		for i := range meta.Entries {
+			if e := &meta.Entries[i]; plainEncrypted(e) && written[e.Path] {
 				s.Plain++
 			}
 		}

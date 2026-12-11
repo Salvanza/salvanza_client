@@ -1895,11 +1895,14 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	// Best-effort per file: an apply failure is logged, never fails the
 	// restore, since the file's content is already safely on disk.
 	if len(aclJobs) > 0 {
-		var items []aclItem
+		// The list keeps where each file and its entry are rather than a copy
+		// of both, which for millions of files took more memory than the
+		// details themselves.
+		var items pbscommon.FileMetaList
 		for _, j := range aclJobs {
-			items = append(items, aclItems(j.meta, j.files)...)
+			items.Add(j.meta, j.files)
 		}
-		if len(items) > 0 {
+		if items.Len() > 0 {
 			label := "Restoring ACLs and attributes"
 			if opts.RestoreACLs {
 				stage("acls", "")
@@ -1908,7 +1911,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 				label = "Restoring creation times"
 			}
 			lastEmit := time.Time{}
-			// The one apply every restore uses (pbscommon.ApplyFileMetaItems):
+			// The one apply every restore uses (pbscommon.ApplyFileMetaList):
 			// streams, creation time and attributes first, the permissions in a
 			// second pass, because a folder's permissions reach what inherits
 			// from it at once and may take away the right to write the rest.
@@ -1923,7 +1926,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 				done := float64(pass*total+n+1) / float64(passes*total)
 				progress(0.95+0.05*done, fmt.Sprintf("%s: %d of %d files", label, n+1, total))
 			}
-			_, aerr := pbscommon.ApplyFileMetaItems(items, applyOpts)
+			_, aerr := pbscommon.ApplyFileMetaList(&items, applyOpts)
 			if aerr != nil {
 				return aerr
 			}
