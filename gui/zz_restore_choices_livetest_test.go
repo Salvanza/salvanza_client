@@ -1,4 +1,4 @@
-//go:build !service
+//go:build !service && (linux || windows)
 
 package main
 
@@ -21,7 +21,8 @@ import (
 // backup, each checked on disk: ACLs, extended attributes (streams on
 // Windows), permissions (file attributes on Windows), owners, times, the
 // overwrite choice by kind, and ticking by pattern. The system's own tree
-// and checks are in the _linux and _windows files.
+// and checks are in the _linux and _windows files, so the test is built on
+// those two systems only.
 func TestRestoreChoicesLive(t *testing.T) {
 	if os.Getenv("PBS_E2E") == "" {
 		t.Skip("set PBS_E2E=1")
