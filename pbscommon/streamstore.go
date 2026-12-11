@@ -434,13 +434,14 @@ func AttachStreamStores(pbs *PBSClient, meta *CombinedBackupFileMeta) {
 			continue
 		}
 		used := false
-		for i := range a.Entries {
-			for _, s := range a.Entries[i].Streams {
+		_ = a.EachEntry(func(e *FileMetaEntry) bool {
+			for _, s := range e.Streams {
 				if s.Ref != "" {
 					used = true
 				}
 			}
-		}
+			return !used
+		})
 		if !used {
 			continue
 		}

@@ -195,25 +195,48 @@ func (f RestoreFinish) MetaNote() string {
 // (ApplyFolderTimesLast), last, since nothing can change those files
 // afterwards. Only a cancelled side-car apply returns an error.
 func (c RestoreChoices) FinishRestore(files []PXARExtractedFile, archMeta *BackupFileMeta) (RestoreFinish, error) {
+	return c.FinishRestoreOf(FileSlice(files), archMeta)
+}
+
+// FinishRestoreOf is FinishRestore for any list of files, such as the
+// ExtractedList an extraction kept on disk. A failure to read the list or the
+// details back from disk is returned as well, after the steps that could run.
+func (c RestoreChoices) FinishRestoreOf(files RestoredFiles, archMeta *BackupFileMeta) (RestoreFinish, error) {
 	var out RestoreFinish
+	var readErr error
+	keep := func(err error) {
+		if err != nil && readErr == nil {
+			readErr = err
+		}
+	}
 	if !c.NoTimes {
-		ApplyDirTimes(files)
+		_, _, err := ApplyDirTimesOf(files)
+		keep(err)
 	}
-	out.Notes = append(MetaNotes(files), FinishDirs(files, c.Owners())...)
+	notes, err := MetaNotesOf(files)
+	keep(err)
+	dirNotes, err := FinishDirsOf(files, c.Owners())
+	keep(err)
+	out.Notes = append(notes, dirNotes...)
 	if c.IgnorePermissions {
-		DefaultModes(files)
+		keep(DefaultModesOf(files))
 	}
-	res, err := ApplyFileMeta(archMeta, files, c.MetaApply())
+	res, err := ApplyFileMetaOf(archMeta, files, c.MetaApply())
 	out.Meta = res
-	out.EFS = SummarizeEFS(files, archMeta)
+	efs, eerr := SummarizeEFSOf(files, archMeta)
+	out.EFS = efs
+	keep(eerr)
 	if err != nil {
 		return out, err
 	}
-	out.Notes = append(out.Notes, ApplyEntryFlags(files)...)
+	flagNotes, err := ApplyEntryFlagsOf(files)
+	keep(err)
+	out.Notes = append(out.Notes, flagNotes...)
 	// Folder times really last (Windows): short names, object IDs, streams and
 	// permissions given to what is inside a folder would change them again.
-	ApplyFolderTimesLast(files, archMeta, c.MetaApply())
-	return out, nil
+	_, _, err = ApplyFolderTimesLastOf(files, archMeta, c.MetaApply())
+	keep(err)
+	return out, readErr
 }
 
 // CheckManifestKey refuses a key that is not the one the snapshot was

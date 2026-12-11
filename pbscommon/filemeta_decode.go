@@ -135,22 +135,28 @@ func decodeArchive(dec *json.Decoder, keep func(path string) bool) (*BackupFileM
 	head := []byte{'{'}
 	hint := 0
 	var entries []FileMetaEntry
+	var store *entryStore
 	haveEntries := false
+	fail := func(err error) (*BackupFileMeta, error) {
+		_ = store.close()
+		return nil, err
+	}
 	for dec.More() {
 		key, err := objectKey(dec)
 		if err != nil {
-			return nil, err
+			return fail(err)
 		}
 		if strings.EqualFold(key, "entries") {
-			if entries, err = decodeEntries(dec, hint, keep); err != nil {
-				return nil, err
+			_ = store.close() // a second list of entries replaces the first, as json.Unmarshal has it
+			if entries, store, err = decodeEntries(dec, hint, keep); err != nil {
+				return fail(err)
 			}
 			haveEntries = true
 			continue
 		}
 		start := len(head)
 		if head, err = appendRawField(dec, head, key); err != nil {
-			return nil, err
+			return fail(err)
 		}
 		// The count of entries, written before them: room for all of them is
 		// made at once. When only some are kept, the list grows as they come.
@@ -162,54 +168,86 @@ func decodeArchive(dec *json.Decoder, keep func(path string) bool) (*BackupFileM
 		}
 	}
 	if _, err := dec.Token(); err != nil {
-		return nil, err
+		return fail(err)
 	}
 	a := &BackupFileMeta{}
 	if err := json.Unmarshal(closeObject(head), a); err != nil {
-		return nil, err
+		return fail(err)
 	}
 	if haveEntries {
-		a.Entries = entries
+		a.Entries, a.store = entries, store
 	}
 	return a, nil
 }
 
 // decodeEntries reads an archive's list of entries (or null), each on its own,
-// and keeps those keep is true for (every one when keep is nil).
-func decodeEntries(dec *json.Decoder, hint int, keep func(path string) bool) ([]FileMetaEntry, error) {
+// and keeps those keep is true for (every one when keep is nil). Past
+// FileMetaSpillAt of them it keeps them on disk (filemeta_disk.go) and returns
+// them as the store, with no entries; when no temporary file can be made they
+// stay in memory.
+func decodeEntries(dec *json.Decoder, hint int, keep func(path string) bool) ([]FileMetaEntry, *entryStore, error) {
 	tok, err := dec.Token()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if tok == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if tok != json.Delim('[') {
-		return nil, fmt.Errorf("entries: a list was expected, not %v", tok)
+		return nil, nil, fmt.Errorf("entries: a list was expected, not %v", tok)
 	}
-	entries := make([]FileMetaEntry, 0, hint)
+	var store *entryStore
+	ok := false
+	defer func() {
+		if !ok {
+			_ = store.close()
+		}
+	}()
+	// Room for no more entries than are kept in memory.
+	entries := make([]FileMetaEntry, 0, min(hint, FileMetaSpillAt+1))
+	inMemory := false // no temporary file could be made
 	read := 0
 	for dec.More() {
 		read++
-		if keep == nil {
-			entries = append(entries, FileMetaEntry{})
-			if err := dec.Decode(&entries[len(entries)-1]); err != nil {
-				return nil, fmt.Errorf("entry %d: %w", read, err)
+		var e FileMetaEntry
+		if err := dec.Decode(&e); err != nil {
+			return nil, nil, fmt.Errorf("entry %d: %w", read, err)
+		}
+		if keep != nil && !keep(e.Path) {
+			continue
+		}
+		if store != nil {
+			if err := store.add(&e); err != nil {
+				return nil, nil, fmt.Errorf("file details kept on disk: %w", err)
 			}
 			continue
 		}
-		var e FileMetaEntry
-		if err := dec.Decode(&e); err != nil {
-			return nil, fmt.Errorf("entry %d: %w", read, err)
-		}
-		if keep(e.Path) {
-			entries = append(entries, e)
+		entries = append(entries, e)
+		if len(entries) > FileMetaSpillAt && !inMemory {
+			s, serr := newEntryStore(max(hint, len(entries)))
+			if serr != nil {
+				inMemory = true
+				continue
+			}
+			store = s
+			for i := range entries {
+				if err := store.add(&entries[i]); err != nil {
+					return nil, nil, fmt.Errorf("file details kept on disk: %w", err)
+				}
+			}
+			entries = nil
 		}
 	}
 	if _, err := dec.Token(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return entries, nil
+	if store != nil {
+		if err := store.done(); err != nil {
+			return nil, nil, fmt.Errorf("file details kept on disk: %w", err)
+		}
+	}
+	ok = true
+	return entries, store, nil
 }
 
 // objectKey reads the next key of an object.

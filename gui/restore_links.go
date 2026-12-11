@@ -21,11 +21,11 @@ const linkNoteLimit = 50
 // logLinksKeptTargets notes, for a restore to another place, that links keep
 // the targets they were recorded with: an absolute one still points where it
 // pointed on the original computer, not into the restored copy.
-func logLinksKeptTargets(files []pbscommon.PXARExtractedFile) {
+func logLinksKeptTargets(files pbscommon.RestoredFiles) {
 	n := 0
-	for _, f := range files {
+	_ = files.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
 		if f.Skipped || f.Mode&os.ModeSymlink == 0 {
-			continue
+			return true
 		}
 		n++
 		if n <= linkNoteLimit {
@@ -35,7 +35,8 @@ func logLinksKeptTargets(files []pbscommon.PXARExtractedFile) {
 			}
 			writeBackupLog(fmt.Sprintf("Note: %s %s restored pointing to %s, as recorded", kind, f.Path, f.LinkTarget()))
 		}
-	}
+		return true
+	})
 	if n > 0 {
 		writeBackupLog(fmt.Sprintf("Note: %d link(s) restored to a new place keep their recorded targets; a target given as a full path still points to the original place, not into the restored copy", n))
 	}

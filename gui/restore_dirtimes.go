@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"runtime"
-	"sort"
 	"time"
 
 	"pbscommon"
@@ -17,13 +16,19 @@ import (
 // marked KeepOwnTime (an ancestor of the selection, or one that was already
 // there without overwrite) is left as it is.
 func applyDirectoryTimes(extracted []pbscommon.PXARExtractedFile, cancelled func() bool, onProgress func(done, total int)) (applied, failed int) {
-	var dirs []pbscommon.PXARExtractedFile
-	for _, f := range extracted {
-		if f.IsDir && !f.Skipped && !f.KeepOwnTime && (f.ModTimeSet || f.ModTime != 0) { // 0 from the archive = 1970-01-01
-			dirs = append(dirs, f)
-		}
+	applied, failed, _ = applyDirectoryTimesOf(pbscommon.FileSlice(extracted), cancelled, onProgress)
+	return applied, failed
+}
+
+// applyDirectoryTimesOf is applyDirectoryTimes for any list (one kept on disk
+// too): only the folders are read into memory. The error is a failure to read
+// the list back.
+func applyDirectoryTimesOf(extracted pbscommon.RestoredFiles, cancelled func() bool, onProgress func(done, total int)) (applied, failed int, err error) {
+	// A folder recorded at 0 has 1970-01-01, a real time (ModTimeSet).
+	dirs, err := pbscommon.DirsForTimes(extracted)
+	if err != nil {
+		return 0, 0, err
 	}
-	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].Path) > len(dirs[j].Path) })
 
 	var last time.Time
 	for n, d := range dirs {
@@ -42,7 +47,7 @@ func applyDirectoryTimes(extracted []pbscommon.PXARExtractedFile, cancelled func
 			onProgress(n+1, len(dirs))
 		}
 	}
-	return applied, failed
+	return applied, failed, nil
 }
 
 // restoreOwnershipEnabled: owners and setuid/setgid/sticky bits are restored

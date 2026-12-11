@@ -465,6 +465,8 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		}
 	}
 	fileMeta, _ := c.DownloadFileMetaFor(sel)
+	// Details of many files are kept in a temporary file: freed at the end.
+	defer func() { _ = fileMeta.Close() }()
 	ch := job.Choices
 	if job.InPlace {
 		ch.Overwrite = pbscommon.OverwriteAll() // in place replaces what is there
@@ -537,56 +539,69 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		if err != nil {
 			return res, fmt.Errorf("listing %s: %w", arch, err)
 		}
-		files, err := reader.ExtractWithRewriter(rewriter, pbscommon.NormalizeIncludes(mine), ch.Overwrite.Any())
+		// What was restored, kept in a temporary file once the list is long
+		// (pbscommon.ExtractedList), freed when this archive is done.
+		files, err := reader.ExtractList(rewriter, pbscommon.NormalizeIncludes(mine), ch.Overwrite.Any())
 		if err != nil {
 			// Stopped before FinishDirs: a folder the extraction opened to
 			// write into gets its earlier mode back, as in the app.
-			pbscommon.RelockDirs(files)
+			if files != nil {
+				_ = pbscommon.RelockDirsOf(files)
+				_ = files.Close()
+			}
 			return res, err
 		}
-		if !job.InPlace && !job.Flat {
-			_ = os.MkdirAll(archRoot, 0o755) // an archive with nothing selected
-		}
-		// Folder times and modes, the side-car's details, file attributes
-		// such as immutable last (FinishDirs also closes again a folder the
-		// extraction opened, so no RelockDirs here).
-		fin, err := ch.FinishRestore(files, archMeta)
-		if err != nil {
-			return res, err
-		}
-		if n := fin.MetaNote(); n != "" {
-			notes = append(notes, n)
-		}
-		notes = append(notes, fin.Meta.DetailLines()...)
-		// A Unix backup restored on Windows: its owners and modes, which
-		// Windows cannot hold, kept in a script that puts them back on Unix.
-		if runtime.GOOS == "windows" && !ch.IgnoreOwnership && !ch.IgnorePermissions && reader.UnixPermsWanted(nil) {
-			if _, err := pbscommon.WriteUnixPermsScript(archRoot, s.Type+"/"+s.BackupID+"/"+s.Time.UTC().Format(time.RFC3339)+" "+arch, files); err != nil {
-				return res, err
+		if err := finishArchive(files, func() error {
+			if !job.InPlace && !job.Flat {
+				_ = os.MkdirAll(archRoot, 0o755) // an archive with nothing selected
 			}
-		}
-		for _, f := range files {
-			switch {
-			case f.Skipped && f.Expected && f.SkipReason() == "already exists":
-				res.Kept++
-			case f.Skipped && !f.Expected:
-				failed++
-				if firstFail == "" {
-					firstFail = f.Path + ": " + f.SkipReason()
-				}
-			case !f.Skipped && f.IsDir:
-				res.Folders++
-			case !f.Skipped:
-				res.Files++
+			// Folder times and modes, the side-car's details, file attributes
+			// such as immutable last (FinishDirs also closes again a folder the
+			// extraction opened, so no RelockDirs here).
+			fin, err := ch.FinishRestoreOf(files, archMeta)
+			if err != nil {
+				return err
 			}
-		}
-		if job.Verify {
-			rep, _ := pbscommon.VerifyRestored(context.Background(), files, nil)
-			res.Verified += rep.Verified
-			res.VerifyFailed = append(res.VerifyFailed, rep.Failures...)
-			if n := rep.Note(); n != "" {
+			if n := fin.MetaNote(); n != "" {
 				notes = append(notes, n)
 			}
+			notes = append(notes, fin.Meta.DetailLines()...)
+			// A Unix backup restored on Windows: its owners and modes, which
+			// Windows cannot hold, kept in a script that puts them back on Unix.
+			if runtime.GOOS == "windows" && !ch.IgnoreOwnership && !ch.IgnorePermissions && reader.UnixPermsWanted(nil) {
+				if _, err := pbscommon.WriteUnixPermsScriptOf(archRoot, s.Type+"/"+s.BackupID+"/"+s.Time.UTC().Format(time.RFC3339)+" "+arch, files); err != nil {
+					return err
+				}
+			}
+			if err := files.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
+				switch {
+				case f.Skipped && f.Expected && f.SkipReason() == "already exists":
+					res.Kept++
+				case f.Skipped && !f.Expected:
+					failed++
+					if firstFail == "" {
+						firstFail = f.Path + ": " + f.SkipReason()
+					}
+				case !f.Skipped && f.IsDir:
+					res.Folders++
+				case !f.Skipped:
+					res.Files++
+				}
+				return true
+			}); err != nil {
+				return err
+			}
+			if job.Verify {
+				rep, _ := pbscommon.VerifyRestoredOf(context.Background(), files, nil)
+				res.Verified += rep.Verified
+				res.VerifyFailed = append(res.VerifyFailed, rep.Failures...)
+				if n := rep.Note(); n != "" {
+					notes = append(notes, n)
+				}
+			}
+			return nil
+		}); err != nil {
+			return res, err
 		}
 	}
 	res.Note = strings.Join(notes, "; ")
@@ -597,4 +612,11 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		return res, fmt.Errorf("%d restored files do not match the backup, for example %s", len(res.VerifyFailed), res.VerifyFailed[0])
 	}
 	return res, nil
+}
+
+// finishArchive runs the steps after one archive's files are written (do)
+// and then frees their list, whatever do returns.
+func finishArchive(files *pbscommon.ExtractedList, do func() error) error {
+	defer func() { _ = files.Close() }()
+	return do()
 }

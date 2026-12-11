@@ -216,6 +216,11 @@ type BackupFileMeta struct {
 	// OpenStore opens a stream store of the snapshot by archive name (set by
 	// DownloadFileMeta when a stream refers to one); never serialized.
 	OpenStore func(name string) (io.ReaderAt, error) `json:"-"`
+
+	// store holds the entries instead of Entries when a restore decoded more
+	// of them than it keeps in memory (filemeta_disk.go): read them through
+	// EachEntry.
+	store *entryStore
 }
 
 // CombinedBackupFileMeta aggregates one BackupFileMeta per archive into a

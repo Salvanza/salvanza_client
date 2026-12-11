@@ -44,23 +44,30 @@ func (pr *PXARReader) UnixPermsWanted(meta *BackupMeta) bool {
 // (FixedPerms) are left out. It returns the script's path, or "" when there
 // was nothing to write.
 func WriteUnixPermsScript(dest, label string, files []PXARExtractedFile) (string, error) {
+	return WriteUnixPermsScriptOf(dest, label, FileSlice(files))
+}
+
+// WriteUnixPermsScriptOf is WriteUnixPermsScript for any list.
+func WriteUnixPermsScriptOf(dest, label string, files RestoredFiles) (string, error) {
 	type line struct {
 		rel  string
 		text string
 	}
 	var lines []line
 	script := filepath.Join(dest, UnixPermsScriptName)
-	for _, f := range files {
+	var clash error
+	err := files.Each(func(_ int, f *PXARExtractedFile) bool {
 		if f.Skipped || f.FixedPerms || f.Path == "" || (f.RawMode == 0 && f.UID == 0 && f.GID == 0) {
-			continue
+			return true
 		}
 		rel, err := filepath.Rel(dest, f.Path)
 		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			continue
+			return true
 		}
 		rel = filepath.ToSlash(rel)
 		if rel == UnixPermsScriptName {
-			return "", fmt.Errorf("the restore holds a file named %s itself: owners and permissions not written", UnixPermsScriptName)
+			clash = fmt.Errorf("the restore holds a file named %s itself: owners and permissions not written", UnixPermsScriptName)
+			return false
 		}
 		link := f.Mode&os.ModeSymlink != 0 || f.LinkTarget() != ""
 		var b strings.Builder
@@ -69,6 +76,13 @@ func WriteUnixPermsScript(dest, label string, files []PXARExtractedFile) (string
 			fmt.Fprintf(&b, "chmod %04o %s\n", f.RawMode&0o7777, shQuote(rel))
 		}
 		lines = append(lines, line{rel, b.String()})
+		return true
+	})
+	if err != nil {
+		return "", err
+	}
+	if clash != nil {
+		return "", clash
 	}
 	if len(lines) == 0 {
 		return "", nil

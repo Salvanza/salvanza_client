@@ -7,6 +7,6 @@ import "pbscommon"
 // with the text window).
 var verifyRestoredFiles = pbscommon.VerifyRestoredFiles
 
-// verifyRestored is the same with the encrypted files counted apart
-// (pbscommon.VerifyRestored).
-var verifyRestored = pbscommon.VerifyRestored
+// verifyRestored is the same with the encrypted files counted apart, for any
+// list of restored files, one kept on disk too (pbscommon.VerifyRestoredOf).
+var verifyRestored = pbscommon.VerifyRestoredOf

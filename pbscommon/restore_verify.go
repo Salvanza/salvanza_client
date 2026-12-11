@@ -50,17 +50,26 @@ func (r VerifyReport) Note() string {
 // and, for another account, not readable). When the raw form cannot be read the
 // file is left uncompared and counted in EFSNotCompared, once, not failed.
 func VerifyRestored(ctx context.Context, files []PXARExtractedFile, onProgress func(done, total int, path string)) (VerifyReport, error) {
-	var todo []PXARExtractedFile
-	for _, f := range files {
-		if f.Skipped || f.IsDir || f.SHA256() == nil {
-			continue
+	return VerifyRestoredOf(ctx, FileSlice(files), onProgress)
+}
+
+// VerifyRestoredOf is VerifyRestored for any list. The list is read twice, to
+// count the files to check and to hand them to the workers, so that it need
+// not be in memory.
+func VerifyRestoredOf(ctx context.Context, files RestoredFiles, onProgress func(done, total int, path string)) (VerifyReport, error) {
+	wanted := func(f *PXARExtractedFile) bool { return !f.Skipped && !f.IsDir && f.SHA256() != nil }
+	total := 0
+	if err := files.Each(func(_ int, f *PXARExtractedFile) bool {
+		if wanted(f) {
+			total++
 		}
-		todo = append(todo, f)
+		return true
+	}); err != nil {
+		return VerifyReport{}, err
 	}
 
 	const workers = 4
 	var (
-		next       atomic.Int64
 		done       atomic.Int64
 		okCount    atomic.Int64
 		efsSkipped atomic.Int64
@@ -68,21 +77,18 @@ func VerifyRestored(ctx context.Context, files []PXARExtractedFile, onProgress f
 		wg         sync.WaitGroup
 		failList   []string
 	)
+	cancelled := func() bool { return ctx != nil && ctx.Err() != nil }
+	todo := make(chan PXARExtractedFile, workers*4)
 	for w := 0; w < workers; w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for {
-				if ctx != nil && ctx.Err() != nil {
-					return
+			for f := range todo {
+				if cancelled() {
+					continue // drain: the reader stops at the next record
 				}
-				i := int(next.Add(1) - 1)
-				if i >= len(todo) {
-					return
-				}
-				f := todo[i]
 				if onProgress != nil {
-					onProgress(int(done.Load()), len(todo), f.Path)
+					onProgress(int(done.Load()), total, f.Path)
 				}
 				reason, skipped := verifyOneFile(f)
 				switch {
@@ -99,12 +105,22 @@ func VerifyRestored(ctx context.Context, files []PXARExtractedFile, onProgress f
 			}
 		}()
 	}
+	err := files.Each(func(_ int, f *PXARExtractedFile) bool {
+		if cancelled() {
+			return false
+		}
+		if wanted(f) {
+			todo <- *f
+		}
+		return true
+	})
+	close(todo)
 	wg.Wait()
 	rep := VerifyReport{Verified: int(okCount.Load()), Failures: failList, EFSNotCompared: int(efsSkipped.Load())}
-	if ctx != nil && ctx.Err() != nil {
+	if cancelled() {
 		return rep, fmt.Errorf("restore cancelled while verifying")
 	}
-	return rep, nil
+	return rep, err
 }
 
 // verifyOneFile returns "" when the file on disk matches, otherwise why not;

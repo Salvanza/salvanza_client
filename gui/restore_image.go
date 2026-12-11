@@ -651,7 +651,7 @@ func restoreImageSnapshot(opts RestoreOptions, mode RestoreMode, progress func(f
 	if rs.EAFiles > 0 || rs.EAErrs > 0 {
 		writeBackupLog(fmt.Sprintf("Extended attributes: restored on %d files and folders, %d could not be written", rs.EAFiles, rs.EAErrs))
 	}
-	errorSkipCount, verifyFailures, err := finishExtraction(opts, extracted, extractEnd, progress, stage)
+	errorSkipCount, verifyFailures, err := finishExtraction(opts, pbscommon.FileSlice(extracted), extractEnd, progress, stage)
 	if err != nil {
 		return err
 	}

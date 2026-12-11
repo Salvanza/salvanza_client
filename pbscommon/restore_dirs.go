@@ -8,19 +8,28 @@ import (
 	"time"
 )
 
+// The passes below read the restore's list once, in order, and keep only what
+// they act on (the folders, the entries with attributes): the list itself may
+// be on disk (ExtractedList). Each has a form for a slice, as before, and one
+// for any list (the name ending in Of), which also returns a failure to read
+// the list back.
+
 // ApplyDirTimes sets each restored folder's recorded modification time once
 // its contents are written (writing into a folder changes its time), deepest
 // first. A folder that keeps its own time (KeepOwnTime) is left as it is.
 // For restores that have no progress to show (the text-mode window); the
 // app's own pass (gui/restore_dirtimes.go) also reports progress and logs.
 func ApplyDirTimes(extracted []PXARExtractedFile) (applied, failed int) {
-	var dirs []PXARExtractedFile
-	for _, f := range extracted {
-		if f.IsDir && !f.Skipped && !f.KeepOwnTime && (f.ModTimeSet || f.ModTime != 0) {
-			dirs = append(dirs, f)
-		}
+	applied, failed, _ = ApplyDirTimesOf(FileSlice(extracted))
+	return applied, failed
+}
+
+// ApplyDirTimesOf is ApplyDirTimes for any list.
+func ApplyDirTimesOf(extracted RestoredFiles) (applied, failed int, err error) {
+	dirs, err := DirsForTimes(extracted)
+	if err != nil {
+		return 0, 0, err
 	}
-	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].Path) > len(dirs[j].Path) })
 	for _, d := range dirs {
 		t := time.Unix(d.ModTime, int64(d.ModNanos))
 		if err := os.Chtimes(OSPath(d.Path), t, t); err != nil {
@@ -29,7 +38,31 @@ func ApplyDirTimes(extracted []PXARExtractedFile) (applied, failed int) {
 			applied++
 		}
 	}
-	return applied, failed
+	return applied, failed, nil
+}
+
+// DirsForTimes lists the folders whose recorded time the folder times pass
+// sets, deepest first.
+func DirsForTimes(extracted RestoredFiles) ([]PXARExtractedFile, error) {
+	return deepestFirst(extracted, func(f *PXARExtractedFile) bool {
+		return f.IsDir && !f.Skipped && !f.KeepOwnTime && (f.ModTimeSet || f.ModTime != 0)
+	})
+}
+
+// deepestFirst copies the records keep is true for, the longest path first.
+func deepestFirst(files RestoredFiles, keep func(f *PXARExtractedFile) bool) ([]PXARExtractedFile, error) {
+	var out []PXARExtractedFile
+	err := files.Each(func(_ int, f *PXARExtractedFile) bool {
+		if keep(f) {
+			out = append(out, *f)
+		}
+		return true
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.SliceStable(out, func(i, j int) bool { return len(out[i].Path) > len(out[j].Path) })
+	return out, nil
 }
 
 // folderTimeJob is one folder's times for the last pass.
@@ -46,8 +79,13 @@ type folderTimeJob struct {
 // original top folder) that does not keep its own time. meta (may be nil) gives
 // the creation and last access times, put back only with opt.Created.
 func folderTimeJobs(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMetaApplyOptions) []folderTimeJob {
+	jobs, _ := folderTimeJobsOf(FileSlice(files), meta, opt)
+	return jobs
+}
+
+func folderTimeJobsOf(files RestoredFiles, meta *BackupFileMeta, opt FileMetaApplyOptions) ([]folderTimeJob, error) {
 	if opt.KeepNewTimes {
-		return nil
+		return nil, nil
 	}
 	// The folders' recorded times by path (a copy of each whole entry took
 	// much more memory with millions of them).
@@ -55,25 +93,32 @@ func folderTimeJobs(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMet
 	var idx map[string]times
 	if meta != nil && opt.Created {
 		idx = map[string]times{}
-		for i := range meta.Entries {
-			if e := &meta.Entries[i]; e.IsDir {
+		if err := meta.EachEntry(func(e *FileMetaEntry) bool {
+			if e.IsDir {
 				idx[e.Path] = times{e.Created, e.Accessed}
 			}
+			return true
+		}); err != nil {
+			return nil, err
 		}
 	}
 	var dirs []folderTimeJob
-	for _, f := range files {
+	err := files.Each(func(_ int, f *PXARExtractedFile) bool {
 		if !f.IsDir || f.Skipped || f.KeepOwnTime || f.Mode&os.ModeSymlink != 0 || !(f.ModTimeSet || f.ModTime != 0) {
-			continue
+			return true
 		}
 		j := folderTimeJob{path: f.Path, mod: time.Unix(f.ModTime, int64(f.ModNanos))}
 		if e, ok := idx[f.ArchivePath]; ok && f.ArchivePath != "" {
 			j.created, j.accessed = e.created, e.accessed
 		}
 		dirs = append(dirs, j)
+		return true
+	})
+	if err != nil {
+		return nil, err
 	}
 	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].path) > len(dirs[j].path) })
-	return dirs
+	return dirs, nil
 }
 
 // ApplyFolderTimesLast sets every restored folder's modification time, and on
@@ -86,17 +131,27 @@ func folderTimeJobs(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMet
 // earlier pass (ApplyDirTimes) leaves final, and with opt.KeepNewTimes. A
 // failure on one folder is counted, never fatal.
 func ApplyFolderTimesLast(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMetaApplyOptions) (applied, failed int) {
+	applied, failed, _ = ApplyFolderTimesLastOf(FileSlice(files), meta, opt)
+	return applied, failed
+}
+
+// ApplyFolderTimesLastOf is ApplyFolderTimesLast for any list.
+func ApplyFolderTimesLastOf(files RestoredFiles, meta *BackupFileMeta, opt FileMetaApplyOptions) (applied, failed int, err error) {
 	if runtime.GOOS != "windows" {
-		return 0, 0
+		return 0, 0, nil
 	}
-	for _, j := range folderTimeJobs(files, meta, opt) {
+	jobs, err := folderTimeJobsOf(files, meta, opt)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, j := range jobs {
 		if err := setFolderTimes(OSPath(j.path), j.mod, j.created, j.accessed); err != nil {
 			failed++
 		} else {
 			applied++
 		}
 	}
-	return applied, failed
+	return applied, failed, nil
 }
 
 // FinishDirs applies the restored folders' recorded mode (and, with owner,
@@ -126,13 +181,18 @@ func ApplyFolderTimesLast(files []PXARExtractedFile, meta *BackupFileMeta, opt F
 // ACL. The returned notes say what could not be applied, one per line with
 // the folder's path; file attributes come later (ApplyEntryFlags).
 func FinishDirs(extracted []PXARExtractedFile, owner bool) []string {
-	var dirs []PXARExtractedFile
-	for _, f := range extracted {
-		if f.IsDir && !f.Skipped && !(f.Existed && f.KeepOwnTime) && !f.FixedPerms {
-			dirs = append(dirs, f)
-		}
+	notes, _ := FinishDirsOf(FileSlice(extracted), owner)
+	return notes
+}
+
+// FinishDirsOf is FinishDirs for any list.
+func FinishDirsOf(extracted RestoredFiles, owner bool) ([]string, error) {
+	dirs, err := deepestFirst(extracted, func(f *PXARExtractedFile) bool {
+		return f.IsDir && !f.Skipped && !(f.Existed && f.KeepOwnTime) && !f.FixedPerms
+	})
+	if err != nil {
+		return nil, err
 	}
-	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].Path) > len(dirs[j].Path) })
 	var notes []string
 	for _, d := range dirs {
 		p := OSPath(d.Path)
@@ -148,7 +208,7 @@ func FinishDirs(extracted []PXARExtractedFile, owner bool) []string {
 			notes = append(notes, d.Path+": "+n)
 		}
 	}
-	return notes
+	return notes, nil
 }
 
 // ApplyEntryFlags sets the recorded file attributes (immutable, append-only,
@@ -161,17 +221,21 @@ func FinishDirs(extracted []PXARExtractedFile, owner bool) []string {
 // entries restored with Attributes on (SetRestoreDetails) are touched; the
 // notes say what could not be set.
 func ApplyEntryFlags(extracted []PXARExtractedFile) []string {
-	var list []PXARExtractedFile
-	for _, f := range extracted {
+	notes, _ := ApplyEntryFlagsOf(FileSlice(extracted))
+	return notes
+}
+
+// ApplyEntryFlagsOf is ApplyEntryFlags for any list.
+func ApplyEntryFlagsOf(extracted RestoredFiles) ([]string, error) {
+	list, err := deepestFirst(extracted, func(f *PXARExtractedFile) bool {
 		if f.Skipped || f.Meta == nil || f.Meta.Flags == 0 || !f.MetaOpts.Attributes {
-			continue
+			return false
 		}
-		if f.IsDir && (f.Existed && f.KeepOwnTime || f.FixedPerms) {
-			continue
-		}
-		list = append(list, f)
+		return !(f.IsDir && (f.Existed && f.KeepOwnTime || f.FixedPerms))
+	})
+	if err != nil {
+		return nil, err
 	}
-	sort.SliceStable(list, func(i, j int) bool { return len(list[i].Path) > len(list[j].Path) })
 	var notes []string
 	supported := uint64(0)
 	if applyFlagsOS != nil {
@@ -198,19 +262,26 @@ func ApplyEntryFlags(extracted []PXARExtractedFile) []string {
 		notes = append(notes, fmt.Sprintf("File attributes (%s) of %d files and folders cannot be restored on %s",
 			FlagNames(lackingFlags), lacking, runtime.GOOS))
 	}
-	return notes
+	return notes, nil
 }
 
 // MetaNotes gathers what the restore could not apply of the entries' recorded
 // details (PXARExtractedFile.MetaNotes), one line each with the path.
 func MetaNotes(extracted []PXARExtractedFile) []string {
+	out, _ := MetaNotesOf(FileSlice(extracted))
+	return out
+}
+
+// MetaNotesOf is MetaNotes for any list.
+func MetaNotesOf(extracted RestoredFiles) ([]string, error) {
 	var out []string
-	for _, f := range extracted {
+	err := extracted.Each(func(_ int, f *PXARExtractedFile) bool {
 		for _, n := range f.MetaNotes() {
 			out = append(out, f.Path+": "+n)
 		}
-	}
-	return out
+		return true
+	})
+	return out, err
 }
 
 // RelockDirs gives the folders an extraction opened to write into
@@ -218,14 +289,14 @@ func MetaNotes(extracted []PXARExtractedFile) []string {
 // first. A restore that does not call FinishDirs, or stops before it, calls
 // it instead, so that no folder stays more open than it was.
 func RelockDirs(extracted []PXARExtractedFile) {
-	var dirs []PXARExtractedFile
-	for _, f := range extracted {
-		if f.Unlocked {
-			dirs = append(dirs, f)
-		}
-	}
-	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].Path) > len(dirs[j].Path) })
+	_ = RelockDirsOf(FileSlice(extracted))
+}
+
+// RelockDirsOf is RelockDirs for any list.
+func RelockDirsOf(extracted RestoredFiles) error {
+	dirs, err := deepestFirst(extracted, func(f *PXARExtractedFile) bool { return f.Unlocked })
 	for _, d := range dirs {
 		relockDir(OSPath(d.Path), d.PrevMode)
 	}
+	return err
 }

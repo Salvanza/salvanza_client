@@ -151,7 +151,7 @@ func TestFileMetaMemory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := len(m.Archives["C"].Entries); got != n {
+		if got := m.Archives["C"].EntryCount(); got != n {
 			t.Fatalf("%d entries decoded, want %d", got, n)
 		}
 		return m

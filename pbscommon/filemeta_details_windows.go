@@ -248,11 +248,12 @@ func DirInitFor(meta *BackupFileMeta) func(archivePath, osPath string) string {
 		return nil
 	}
 	cs := map[string]bool{}
-	for i := range meta.Entries {
-		if e := &meta.Entries[i]; e.IsDir && e.CaseSensitive {
+	_ = meta.EachEntry(func(e *FileMetaEntry) bool {
+		if e.IsDir && e.CaseSensitive {
 			cs[e.Path] = true
 		}
-	}
+		return true
+	})
 	if len(cs) == 0 {
 		return nil
 	}

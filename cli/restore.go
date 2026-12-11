@@ -420,9 +420,15 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 		return err
 	}
 
-	files, err := reader.ExtractWithRewriter(rewriter, includes, ch.Overwrite.Any())
+	// The list of what was restored, and the details, are kept in temporary
+	// files once they are large (pbscommon.ExtractedList): freed at the end.
+	defer func() { _ = fm.Close() }()
+	files, err := reader.ExtractList(rewriter, includes, ch.Overwrite.Any())
+	defer func() { _ = files.Close() }()
 	if err != nil {
-		pbscommon.RelockDirs(files)
+		if files != nil {
+			_ = pbscommon.RelockDirsOf(files)
+		}
 		return fmt.Errorf("error extracting archive: %w", err)
 	}
 	if err := os.MkdirAll(target, 0o700); err != nil { // an archive with nothing selected
@@ -433,7 +439,10 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	// and, for older backups, the ACLs and attributes recorded there; Windows
 	// permissions, attributes, creation times, streams and links' own; macOS
 	// ACLs, flags, birth times and large attributes), file attributes last.
-	fin, _ := ch.FinishRestore(files, archMeta)
+	fin, finErr := ch.FinishRestoreOf(files, archMeta)
+	if finErr != nil && !errors.Is(finErr, pbscommon.ErrFileMetaCancelled) {
+		fmt.Fprintf(os.Stderr, "Warning: %v\n", finErr)
+	}
 	metaNote := ""
 	if n := fin.MetaNote(); n != "" {
 		metaNote = "; " + n
@@ -441,7 +450,7 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	// A Unix backup restored on Windows: its owners and modes, which Windows
 	// cannot hold, kept in a script that puts them back on Unix.
 	if runtime.GOOS == "windows" && !r.ignoreOwnership && !r.ignorePerms && reader.UnixPermsWanted(nil) {
-		if p, err := pbscommon.WriteUnixPermsScript(target, name, files); err != nil {
+		if p, err := pbscommon.WriteUnixPermsScriptOf(target, name, files); err != nil {
 			fmt.Fprintln(os.Stderr, "Unix owners and permissions not kept: "+err.Error())
 		} else if p != "" {
 			fmt.Fprintf(os.Stderr, "Unix owners and permissions, which Windows cannot hold, are kept in %s (run it as root on a Unix copy of the folder)\n", p)
@@ -459,7 +468,7 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	restored, dirs, kept, leftOut, failed := 0, 0, 0, 0, 0
 	var bytes int64
 	firstFail, firstLeft := "", ""
-	for _, f := range files {
+	if err := files.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
 		switch {
 		case f.Skipped && f.Expected && f.SkipReason() == "already exists":
 			kept++
@@ -480,6 +489,9 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 			restored++
 			bytes += int64(f.Size)
 		}
+		return true
+	}); err != nil {
+		return err
 	}
 	msg := fmt.Sprintf("Restored %d files and %d folders (%s) into %s", restored, dirs, humanBytes(bytes), target)
 	if kept > 0 {

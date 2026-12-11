@@ -1498,7 +1498,16 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	// selection back to real archive-relative paths below.
 	displayNames, metaByArchive := resolveArchiveDisplayNames(opts, archiveNames, nil)
 
-	var extracted []pbscommon.PXARExtractedFile
+	// What each archive's extraction wrote, one list after the other. A long
+	// list is kept in a temporary file rather than in memory
+	// (pbscommon.ExtractedList, issue #180), freed when the restore ends.
+	var extracted pbscommon.RestoredSet
+	var extractedLists []*pbscommon.ExtractedList
+	defer func() {
+		for _, l := range extractedLists {
+			_ = l.Close()
+		}
+	}()
 	// The folders an extraction had to open to write into (a read-only
 	// folder of an earlier restore) get their recorded mode back in
 	// finishExtraction (FinishDirs). If the restore stops before it, they
@@ -1506,13 +1515,13 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	dirsFinished := false
 	defer func() {
 		if !dirsFinished {
-			pbscommon.RelockDirs(extracted)
+			_ = pbscommon.RelockDirsOf(extracted)
 		}
 	}()
 	type aclJob struct {
 		name  string
 		meta  *BackupFileMeta
-		files []pbscommon.PXARExtractedFile
+		files pbscommon.RestoredFiles
 	}
 	var aclJobs []aclJob
 	// What the last pass puts the folders' times back on (every archive).
@@ -1580,6 +1589,9 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		}
 		if m, aerr := downloadCombinedBackupFileMeta(aclClient, sel); aerr == nil {
 			combinedACLMeta = m
+			// The details of many files are kept in a temporary file: freed
+			// when the restore ends.
+			defer func() { _ = m.Close() }()
 		} else {
 			writeBackupLog(fmt.Sprintf("WARNING: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams", aerr))
 		}
@@ -1651,7 +1663,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 			}
 		}
 
-		var extractedHere []pbscommon.PXARExtractedFile
+		var extractedHere *pbscommon.ExtractedList
 		archiveDetail := ""
 		if len(planned) > 1 {
 			archiveDetail = fmt.Sprintf("%d/%d", i+1, len(planned))
@@ -1800,9 +1812,15 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 			}
 			var eerr error
 			if opts.ParallelExtraction {
-				extractedHere, eerr = reader.ExtractWithRewriterParallel(archiveRewriter, archiveIncludes, opts.Overwrite, parallelExtractWorkers)
+				extractedHere, eerr = reader.ExtractListParallel(archiveRewriter, archiveIncludes, opts.Overwrite, parallelExtractWorkers)
 			} else {
-				extractedHere, eerr = reader.ExtractWithRewriter(archiveRewriter, archiveIncludes, opts.Overwrite)
+				extractedHere, eerr = reader.ExtractList(archiveRewriter, archiveIncludes, opts.Overwrite)
+			}
+			if extractedHere != nil {
+				extractedLists = append(extractedLists, extractedHere)
+				if extractedHere.OnDisk() {
+					writeBackupLog(fmt.Sprintf("List of the %d restored entries of %s kept in a temporary file, not in memory", extractedHere.Len(), archiveName))
+				}
 			}
 			if eerr != nil {
 				writeBackupLog(fmt.Sprintf("PXAR extraction failed for %s: %v", archiveName, eerr))
@@ -1842,7 +1860,11 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		}
 		lastTimes = append(lastTimes, aclJob{name: archiveName, meta: efsMeta, files: extractedHere})
 		// What became of encrypted (EFS) files, for the log and the result.
-		for _, l := range pbscommon.SummarizeEFS(extractedHere, efsMeta).Lines {
+		efsSummary, efsErr := pbscommon.SummarizeEFSOf(extractedHere, efsMeta)
+		if efsErr != nil {
+			return efsErr
+		}
+		for _, l := range efsSummary.Lines {
 			writeBackupLog(l)
 		}
 
@@ -1860,11 +1882,14 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 				if want == "" {
 					continue
 				}
-				for _, f := range extractedHere {
+				if err := extractedHere.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
 					if f.Path == want || strings.HasPrefix(f.Path, want+string(os.PathSeparator)) {
 						anyIncludesMatched = true
-						break
+						return false
 					}
+					return true
+				}); err != nil {
+					return err
 				}
 				if anyIncludesMatched {
 					break
@@ -1875,7 +1900,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		if mode != RestoreModeOriginal {
 			logLinksKeptTargets(extractedHere)
 		}
-		extracted = append(extracted, extractedHere...)
+		extracted = append(extracted, extractedHere)
 	}
 
 	dirsFinished = true
@@ -1887,7 +1912,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	// A Unix backup restored on Windows: its owners and modes, which Windows
 	// cannot hold, kept in a script that puts them back on Unix.
 	if runtime.GOOS == "windows" && unixPerms && opts.Mode != RestoreModeOriginal && opts.DestPath != "" {
-		if p, err := pbscommon.WriteUnixPermsScript(opts.DestPath, opts.BackupID+" "+opts.SnapshotTime.UTC().Format(time.RFC3339), extracted); err != nil {
+		if p, err := pbscommon.WriteUnixPermsScriptOf(opts.DestPath, opts.BackupID+" "+opts.SnapshotTime.UTC().Format(time.RFC3339), extracted); err != nil {
 			writeBackupLog("Unix owners and permissions not kept: " + err.Error())
 		} else if p != "" {
 			writeBackupLog("Unix owners and permissions, which Windows cannot hold, are kept in " + p + ": run it as root after copying the folder to a Unix system")
@@ -1902,7 +1927,9 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		// details themselves.
 		var items pbscommon.FileMetaList
 		for _, j := range aclJobs {
-			items.Add(j.meta, j.files)
+			if err := items.AddFiles(j.meta, j.files); err != nil {
+				return err
+			}
 		}
 		if items.Len() > 0 {
 			label := "Restoring ACLs and attributes"
@@ -1937,7 +1964,11 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 
 	// File attributes such as immutable and append-only last: nothing can
 	// change those files and folders afterwards.
-	logMetaNotes("File attributes", pbscommon.ApplyEntryFlags(extracted))
+	flagNotes, err := pbscommon.ApplyEntryFlagsOf(extracted)
+	if err != nil {
+		return err
+	}
+	logMetaNotes("File attributes", flagNotes)
 
 	// The folders' times really last (Windows): a short name, object ID or
 	// stream given to something inside a folder, or its own permissions, would
@@ -1946,7 +1977,10 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		timeOpts := opts.fileMetaApplyOptions(restoreCreated)
 		tApplied, tFailed := 0, 0
 		for _, j := range lastTimes {
-			a, f := pbscommon.ApplyFolderTimesLast(j.files, j.meta, timeOpts)
+			a, f, terr := pbscommon.ApplyFolderTimesLastOf(j.files, j.meta, timeOpts)
+			if terr != nil {
+				return terr
+			}
 			tApplied += a
 			tFailed += f
 		}
@@ -2002,17 +2036,26 @@ func logMetaNotes(what string, notes []string) {
 // and the optional verify pass, which fills the bar from extractEnd to 0.95.
 // It returns how many files failed (not counting deliberate skips) and the
 // files that failed verification.
-func finishExtraction(opts RestoreOptions, extracted []pbscommon.PXARExtractedFile, extractEnd float64,
+func finishExtraction(opts RestoreOptions, extracted pbscommon.RestoredFiles, extractEnd float64,
 	progress func(float64, string), stage func(string, string)) (errorSkipCount int, verifyFailures []string, err error) {
 	if opts.OnExtracted != nil {
-		opts.OnExtracted(extracted)
+		// Undelete and Roll back keep the list of what they restored (a
+		// selection, so a short one): a copy of it, read from disk if need be.
+		var all []pbscommon.PXARExtractedFile
+		if err := extracted.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
+			all = append(all, *f)
+			return true
+		}); err != nil {
+			return 0, nil, err
+		}
+		opts.OnExtracted(all)
 	}
 
 	successCount := 0
 	skipCount := 0 // deliberate skips (e.g. already exists with overwrite off)
 	dirCount := 0
 	var bytesRestored int64
-	for _, f := range extracted {
+	if err := extracted.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
 		if f.Skipped {
 			if f.Expected {
 				skipCount++
@@ -2027,6 +2070,9 @@ func finishExtraction(opts RestoreOptions, extracted []pbscommon.PXARExtractedFi
 			successCount++
 			bytesRestored += int64(f.Size)
 		}
+		return true
+	}); err != nil {
+		return errorSkipCount, nil, err
 	}
 	if opts.OnSummary != nil {
 		opts.OnSummary(successCount, dirCount, bytesRestored)
@@ -2035,24 +2081,35 @@ func finishExtraction(opts RestoreOptions, extracted []pbscommon.PXARExtractedFi
 	writeBackupLog(fmt.Sprintf("Extraction complete: %d files, %d dirs, %d skipped (expected), %d failed",
 		successCount, dirCount, skipCount, errorSkipCount))
 	progress(extractEnd, fmt.Sprintf("Extracted %d files", successCount))
-	logMetaNotes("File details", pbscommon.MetaNotes(extracted))
+	fileNotes, err := pbscommon.MetaNotesOf(extracted)
+	if err != nil {
+		return errorSkipCount, nil, err
+	}
+	logMetaNotes("File details", fileNotes)
 
 	if dirCount > 0 {
 		if opts.KeepNewTimes {
 			writeBackupLog("Folder timestamps: not restored (option off)")
 		} else {
 			stage("dirtimes", "")
-			dApplied, dFailed := applyDirectoryTimes(extracted,
+			dApplied, dFailed, derr := applyDirectoryTimesOf(extracted,
 				func() bool { return opts.Ctx != nil && opts.Ctx.Err() != nil },
 				func(done, total int) {
 					progress(extractEnd, fmt.Sprintf("Setting folder timestamps: %d of %d", done, total))
 				})
+			if derr != nil {
+				return errorSkipCount, nil, derr
+			}
 			writeBackupLog(fmt.Sprintf("Folder timestamps: applied %d, failed %d", dApplied, dFailed))
 		}
 		// Folder modes (and owners for a root restore), now that their
 		// contents are written, with the folders' recorded extended
 		// attributes and ACLs.
-		logMetaNotes("Folder details", pbscommon.FinishDirs(extracted, opts.restoreOwners()))
+		dirNotes, derr := pbscommon.FinishDirsOf(extracted, opts.restoreOwners())
+		if derr != nil {
+			return errorSkipCount, nil, derr
+		}
+		logMetaNotes("Folder details", dirNotes)
 		if opts.Ctx != nil && opts.Ctx.Err() != nil {
 			return errorSkipCount, nil, fmt.Errorf("restore cancelled while setting folder timestamps")
 		}
@@ -2060,7 +2117,9 @@ func finishExtraction(opts RestoreOptions, extracted []pbscommon.PXARExtractedFi
 	if opts.Choices != nil && opts.Choices.IgnorePermissions {
 		// No recorded permission bits: what was written gets the mode a new
 		// file or folder gets here (the umask), as salvanza-cli restore.
-		pbscommon.DefaultModes(extracted)
+		if err := pbscommon.DefaultModesOf(extracted); err != nil {
+			return errorSkipCount, nil, err
+		}
 		writeBackupLog("Permissions: not restored (option off), new files and folders have the default mode")
 	}
 

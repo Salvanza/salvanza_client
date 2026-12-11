@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"hash/maphash"
 	"io"
 	"os"
 	"path/filepath"
@@ -122,10 +123,12 @@ type PXARReader struct {
 	// before anything is created in it (see SetDirInit).
 	dirInit func(archivePath, osPath string) string
 
-	// caseNames are the files this restore is writing, by lower case path:
-	// two that differ only in case in a folder that folds case are a clash
-	// (see caseClash). Touched only by the walk.
-	caseNames map[string]string
+	// caseNames are the files this restore is writing: the hash of the lower
+	// case path, to the hash of the path itself (caseSeed). Two that differ
+	// only in case in a folder that folds case are a clash (see caseClash).
+	// Touched only by the walk.
+	caseNames map[uint64]uint64
+	caseSeed  maphash.Seed
 	// noPerms caches RecordsNoPermissions for the symlink extractor.
 	noPermsOnce   sync.Once
 	noPerms       bool
@@ -1768,17 +1771,46 @@ func (pr *PXARReader) ExtractFiltered(destDir string, includePaths []string, ove
 // All filesystem decisions (mkdir parent, overwrite, mode bits, mtime) are
 // centralized here so each restore mode only has to express its path policy.
 func (pr *PXARReader) ExtractWithRewriter(rewriter PathRewriter, includePaths []string, overwrite bool) ([]PXARExtractedFile, error) {
+	return sliceOfList(pr.ExtractList(rewriter, includePaths, overwrite))
+}
+
+// ExtractList is ExtractWithRewriter keeping its results in an ExtractedList,
+// which a large restore keeps on disk rather than in memory (issue #180). The
+// caller closes it when the restore is done with it. The list is returned
+// with an error too (what was written before it), nil only when nothing was
+// started.
+func (pr *PXARReader) ExtractList(rewriter PathRewriter, includePaths []string, overwrite bool) (*ExtractedList, error) {
 	res, err := pr.extractWithRewriter(rewriter, includePaths, overwrite)
 	pr.settleUnlocks(res, err)
+	if err == nil && res != nil {
+		err = res.Err()
+	}
 	return res, err
 }
 
-func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []string, overwrite bool) ([]PXARExtractedFile, error) {
+// sliceOfList returns an extraction's list as a slice, for the callers that
+// take one: the list's own records while it is in memory, a copy read from
+// disk otherwise (and the file freed).
+func sliceOfList(l *ExtractedList, err error) ([]PXARExtractedFile, error) {
+	if l == nil {
+		return nil, err
+	}
+	s, serr := l.Slice()
+	if l.OnDisk() {
+		_ = l.Close()
+	}
+	if err == nil {
+		err = serr
+	}
+	return s, err
+}
+
+func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []string, overwrite bool) (*ExtractedList, error) {
 	if rewriter == nil {
 		return nil, fmt.Errorf("path rewriter required")
 	}
 	includes := NormalizeIncludes(includePaths)
-	extracted := make([]PXARExtractedFile, 0, 64)
+	extracted := NewExtractedList()
 	var links []pendingHardlink // hard links, made once every file is written
 
 	extractEntry := func(e PXARTreeEntry, payload *io.SectionReader) error {
@@ -1791,7 +1823,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		// rewriter(root + cleanRelative) cannot escape root, so validating the
 		// entry path here protects all restore modes uniformly.
 		if isUnsafeArchivePath(e.Path) {
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: e.Path, IsDir: e.IsDir,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: "unsafe archive path refused (possible traversal)"},
 			})
@@ -1806,7 +1838,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		}
 
 		if pr.underCreatedLink(fullPath) {
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, IsDir: e.IsDir,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: "refused: path runs through a symlink restored from the archive"},
 			})
@@ -1817,7 +1849,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			return nil
 		}
 		if e.IsSpecial() {
-			extracted = append(extracted, pr.extractSpecial(e, fullPath, overwrite))
+			extracted.Append(pr.extractSpecial(e, fullPath, overwrite))
 			return nil
 		}
 		if e.IsSymlink {
@@ -1825,7 +1857,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 				pr.pendingLinks = append(pr.pendingLinks, pendingLink{e, fullPath, overwrite})
 				return nil
 			}
-			extracted = append(extracted, pr.extractSymlink(e, fullPath, overwrite))
+			extracted.Append(pr.extractSymlink(e, fullPath, overwrite))
 			return nil
 		}
 
@@ -1839,13 +1871,13 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			_, statErr := os.Lstat(osp)
 			existed := statErr == nil
 			if err := pr.writableDir(osp); err != nil {
-				extracted = append(extracted, PXARExtractedFile{
+				extracted.Append(PXARExtractedFile{
 					Path: fullPath, IsDir: true,
 					Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir: %v", err)},
 				})
 				return nil
 			}
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, ArchivePath: e.Path, IsDir: true,
 				Mode: os.FileMode(e.Mode & 0777), ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
 				RawMode: e.Mode, UID: e.UID, GID: e.GID, KeepOwnTime: keepTime, Existed: existed, FixedPerms: pr.fixedFileMode != 0,
@@ -1857,7 +1889,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		// File: ensure parent dir exists (a parent might not have been
 		// emitted yet if the user selected a deep path directly).
 		if err := pr.writableDir(filepath.Dir(osp)); err != nil {
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir parent: %v", err)},
 			})
@@ -1868,7 +1900,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		// in a folder that does not keep them apart: failed, with the reason,
 		// not "already there".
 		if why := pr.caseClash(fullPath); why != "" {
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: why},
 			})
@@ -1876,7 +1908,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		}
 		if !overwrite {
 			if _, err := os.Stat(osp); err == nil {
-				extracted = append(extracted, PXARExtractedFile{
+				extracted.Append(PXARExtractedFile{
 					Path: fullPath, Size: e.Size,
 					Skipped: true, Expected: true, Ext: &PXARFileExtras{SkipReason: "already exists"},
 				})
@@ -1901,7 +1933,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		out, err := os.CreateTemp(filepath.Dir(osp), PartTempPattern(filepath.Base(fullPath)))
 		pr.fsOverheadNanos.Add(int64(time.Since(fsStart)))
 		if err != nil {
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("open: %v", err)},
 			})
@@ -1922,7 +1954,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		pr.fsOverheadNanos.Add(int64(time.Since(fsStart)))
 		if copyErr != nil {
 			_ = os.Remove(tmpPath)
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("write: %v", copyErr)},
 			})
@@ -1930,7 +1962,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		}
 		if closeErr != nil {
 			_ = os.Remove(tmpPath)
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("close: %v", closeErr)},
 			})
@@ -1941,7 +1973,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		pr.fsOverheadNanos.Add(int64(time.Since(fsStart)))
 		if renErr != nil {
 			_ = os.Remove(tmpPath)
-			extracted = append(extracted, PXARExtractedFile{
+			extracted.Append(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("rename: %v", renErr)},
 			})
@@ -1968,7 +2000,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if pl.efs == EFSSaved {
 			res.ArchivePath = "" // a saved export gets none of the file's recorded details
 		}
-		extracted = append(extracted, res)
+		extracted.Append(res)
 		return nil
 	}
 
@@ -2008,18 +2040,21 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 	pr.pendingLinks = nil
 	pr.caseNames = nil
 	err := pr.walkIncludes(cb, includes, func() {
-		extracted = extracted[:0]
+		extracted.Reset()
 		links = nil
 		pr.pendingLinks = nil
 		pr.caseNames = nil
 		pr.doneBytes.Store(0)
 	})
 	if err == nil {
-		extracted = pr.makeHardlinks(links, extracted, overwrite)
-		extracted = append(extracted, pr.createPendingLinks()...)
-		extracted = top.append(pr, extracted)
+		pr.makeHardlinks(links, extracted, overwrite)
+		for _, f := range pr.createPendingLinks() {
+			extracted.Append(f)
+		}
+		top.append(pr, extracted)
 	}
 	pr.pendingLinks = nil
+	pr.caseNames = nil
 	return extracted, err
 }
 
@@ -2035,19 +2070,26 @@ type pendingHardlink struct {
 // is not part of the restore (not selected, or not restored) is not made and
 // counts as failed: the official client stops the restore with an error
 // there; this one reports it and goes on with the rest.
-func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted []PXARExtractedFile, overwrite bool) []PXARExtractedFile {
+func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted *ExtractedList, overwrite bool) {
 	if len(links) == 0 {
-		return extracted
+		return
+	}
+	// The restored files the links are other names of: only those are kept,
+	// not every file written.
+	targets := make(map[string]bool, len(links))
+	for _, l := range links {
+		targets[l.e.HardlinkTarget] = true
 	}
 	written := make(map[string]PXARExtractedFile)
-	for _, f := range extracted {
-		if !f.Skipped && !f.IsDir && f.ArchivePath != "" && f.Mode&os.ModeSymlink == 0 && f.HardlinkTo() == "" && f.RawMode&uint32(IFMT) != uint32(IFIFO) {
-			written[f.ArchivePath] = f
+	readErr := extracted.Each(func(_ int, f *PXARExtractedFile) bool {
+		if targets[f.ArchivePath] && !f.Skipped && !f.IsDir && f.ArchivePath != "" && f.Mode&os.ModeSymlink == 0 && f.HardlinkTo() == "" && f.RawMode&uint32(IFMT) != uint32(IFIFO) {
+			written[f.ArchivePath] = *f
 		}
-	}
+		return true
+	})
 	for _, l := range links {
 		fail := func(reason string, expected bool) {
-			extracted = append(extracted, PXARExtractedFile{Path: l.fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}})
+			extracted.Append(PXARExtractedFile{Path: l.fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}})
 		}
 		osp := OSPath(l.fullPath)
 		if fi, err := os.Lstat(osp); err == nil {
@@ -2065,6 +2107,10 @@ func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted []PXARExt
 			}
 		}
 		t, ok := written[l.e.HardlinkTarget]
+		if readErr != nil {
+			fail(fmt.Sprintf("hard link not made: %v", readErr), false)
+			continue
+		}
 		if !ok || isUnsafeArchivePath(l.e.HardlinkTarget) {
 			fail(fmt.Sprintf("hard link not made: the file it is another name of, %s, is not part of this restore", l.e.HardlinkTarget), false)
 			continue
@@ -2077,13 +2123,12 @@ func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted []PXARExt
 			fail(fmt.Sprintf("hard link: %v", err), false)
 			continue
 		}
-		extracted = append(extracted, PXARExtractedFile{
+		extracted.Append(PXARExtractedFile{
 			Path: l.fullPath, ArchivePath: l.e.Path, Size: t.Size, Mode: t.Mode, RawMode: t.RawMode,
 			UID: t.UID, GID: t.GID, ModTime: t.ModTime, ModNanos: t.ModNanos, ModTimeSet: t.ModTimeSet,
 			Ext: &PXARFileExtras{HardlinkTo: t.Path},
 		})
 	}
-	return extracted
 }
 
 // ArchiveTopPath is the ArchivePath of the archive's own top folder, the name
@@ -2116,31 +2161,32 @@ func (pr *PXARReader) noteTopFolder(rewriter PathRewriter, includes []string, ov
 // restore, the destination someone chose) is never touched. Before this, a
 // restore into a new folder left it 0755, owned by the restoring account
 // and timed now, whatever the backup recorded.
-func (t topFolder) append(pr *PXARReader, extracted []PXARExtractedFile) []PXARExtractedFile {
+func (t topFolder) append(pr *PXARReader, extracted *ExtractedList) {
 	// Only on Windows, where a restore is checked against the source down to
 	// the folder times; elsewhere an existing top folder is left as it is.
 	if t.path == "" || (t.existed && (t.keepTime || runtime.GOOS != "windows")) {
-		return extracted
+		return
 	}
 	if fi, err := os.Lstat(OSPath(t.path)); err != nil || !fi.IsDir() {
-		return extracted
+		return
 	}
 	root, ok := pr.rootEntry()
 	if !ok {
-		return extracted
+		return
 	}
 	if t.existed {
 		// A folder that was there and may be overwritten (the original folder
 		// of an in-place restore): only its times are put back, last. Its mode,
 		// owner and permissions are what they were.
-		return append(extracted, PXARExtractedFile{
+		extracted.Append(PXARExtractedFile{
 			Path: t.path, ArchivePath: ArchiveTopPath, IsDir: true, Existed: true, TimesOnly: true,
 			Mode: os.FileMode(root.Mode & 0o777), ModTime: root.ModTime, ModNanos: root.ModNanos, ModTimeSet: root.ModTimeSet,
 			FixedPerms: true,
 		})
+		return
 	}
 	root.UID, root.GID = pr.ownerMap.Apply(root.UID, root.GID)
-	return append(extracted, PXARExtractedFile{
+	extracted.Append(PXARExtractedFile{
 		Path: t.path, ArchivePath: ArchiveTopPath, IsDir: true,
 		Mode: os.FileMode(root.Mode & 0o777), ModTime: root.ModTime, ModNanos: root.ModNanos, ModTimeSet: root.ModTimeSet,
 		RawMode: root.Mode, UID: root.UID, GID: root.GID, KeepOwnTime: t.keepTime, FixedPerms: pr.fixedFileMode != 0,
@@ -2215,12 +2261,21 @@ func (pr *PXARReader) rootEntry() (PXARTreeEntry, bool) {
 // directory must exist before a worker can write into it) — only the slow
 // per-file work is handed to workers. workers <= 0 defaults to 4.
 func (pr *PXARReader) ExtractWithRewriterParallel(rewriter PathRewriter, includePaths []string, overwrite bool, workers int) ([]PXARExtractedFile, error) {
+	return sliceOfList(pr.ExtractListParallel(rewriter, includePaths, overwrite, workers))
+}
+
+// ExtractListParallel is ExtractWithRewriterParallel keeping its results in an
+// ExtractedList (see ExtractList).
+func (pr *PXARReader) ExtractListParallel(rewriter PathRewriter, includePaths []string, overwrite bool, workers int) (*ExtractedList, error) {
 	res, err := pr.extractWithRewriterParallel(rewriter, includePaths, overwrite, workers)
 	pr.settleUnlocks(res, err)
+	if err == nil && res != nil {
+		err = res.Err()
+	}
 	return res, err
 }
 
-func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, includePaths []string, overwrite bool, workers int) ([]PXARExtractedFile, error) {
+func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, includePaths []string, overwrite bool, workers int) (*ExtractedList, error) {
 	if rewriter == nil {
 		return nil, fmt.Errorf("path rewriter required")
 	}
@@ -2237,10 +2292,10 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 	}
 
 	var mu sync.Mutex
-	extracted := make([]PXARExtractedFile, 0, 64)
+	extracted := NewExtractedList()
 	appendResult := func(r PXARExtractedFile) {
 		mu.Lock()
-		extracted = append(extracted, r)
+		extracted.Append(r)
 		mu.Unlock()
 	}
 
@@ -2387,7 +2442,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 	walkErr := pr.walkIncludes(cb, includes, func() {
 		stopPool()
 		mu.Lock()
-		extracted = extracted[:0]
+		extracted.Reset()
 		mu.Unlock()
 		links = nil
 		pr.pendingLinks = nil
@@ -2401,11 +2456,14 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 	if walkErr == nil {
 		// Every file is written (the pool is stopped): hard links and the
 		// deferred symbolic links come last.
-		extracted = pr.makeHardlinks(links, extracted, overwrite)
-		extracted = append(extracted, pr.createPendingLinks()...)
-		extracted = top.append(pr, extracted)
+		pr.makeHardlinks(links, extracted, overwrite)
+		for _, f := range pr.createPendingLinks() {
+			extracted.Append(f)
+		}
+		top.append(pr, extracted)
 	}
 	pr.pendingLinks = nil
+	pr.caseNames = nil
 	return extracted, walkErr
 }
 

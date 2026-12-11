@@ -82,7 +82,7 @@ func (pr *PXARReader) unlockDir(dir string) {
 // Known limit: a folder its owner may not even enter (no u+x, which nothing
 // makes by itself) that is on the way to a folder handed to FinishDirs is
 // closed before FinishDirs reaches that folder, which then stays opened.
-func (pr *PXARReader) settleUnlocks(res []PXARExtractedFile, err error) {
+func (pr *PXARReader) settleUnlocks(res *ExtractedList, err error) {
 	u := &pr.unlocks
 	u.mu.Lock()
 	prev := u.prev
@@ -91,16 +91,27 @@ func (pr *PXARReader) settleUnlocks(res []PXARExtractedFile, err error) {
 	if len(prev) == 0 {
 		return
 	}
-	if err == nil {
-		for i := range res {
-			f := &res[i]
+	if err == nil && res != nil {
+		type change struct {
+			i int
+			f PXARExtractedFile
+		}
+		var changes []change
+		// A failure to read the list back leaves the rest to be closed below.
+		_ = res.Each(func(i int, f *PXARExtractedFile) bool {
 			p := filepath.Clean(OSPath(f.Path))
 			m, ok := prev[p]
 			if !ok || !f.IsDir || f.Skipped || (f.Existed && f.KeepOwnTime) || f.FixedPerms {
-				continue
+				return true
 			}
-			f.Unlocked, f.PrevMode = true, m
+			c := *f
+			c.Unlocked, c.PrevMode = true, m
+			changes = append(changes, change{i, c})
 			delete(prev, p)
+			return true
+		})
+		for _, c := range changes {
+			res.Set(c.i, c.f)
 		}
 	}
 	paths := make([]string, 0, len(prev))
