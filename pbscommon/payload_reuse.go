@@ -162,9 +162,9 @@ type ReuseStats struct {
 	OverPadding uint64 // unchanged files read anyway to keep padding in budget
 
 	// Why the other files were read: not in the previous snapshot, or there
-	// with another size, another time, or other attributes (mode, hidden,
-	// system, extended attributes and the like; the archive attribute does not
-	// count).
+	// with another size, another time, or other attributes (mode, owner,
+	// extended attributes and the like; the archive, hidden and system
+	// attributes do not count).
 	MissNew, MissSize, MissTime, MissAttrs uint64
 }
 

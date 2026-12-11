@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestReuseKeyIgnoresArchiveFlagOnly(t *testing.T) {
+func TestReuseKeyIgnoresFATAttributes(t *testing.T) {
 	a := &EntryMeta{Flags: FlagHidden | FlagArchive}
 	b := &EntryMeta{Flags: FlagHidden}
 	if !bytes.Equal(a.ReuseKey(), b.ReuseKey()) {
@@ -14,10 +14,23 @@ func TestReuseKeyIgnoresArchiveFlagOnly(t *testing.T) {
 	if bytes.Equal(a.Key(), b.Key()) {
 		t.Error("Key still tells them apart")
 	}
-	if (&EntryMeta{Flags: FlagArchive}).ReuseKey() != nil || (*EntryMeta)(nil).ReuseKey() != nil {
-		t.Error("only the archive bit and nothing else is the same as no details")
+	// A snapshot made before 2.1 recorded no FAT attributes at all: a hidden
+	// or system file must still be reused against it.
+	for _, f := range []uint64{FlagArchive, FlagHidden, FlagSystem, FlagHidden | FlagSystem | FlagArchive} {
+		if (&EntryMeta{Flags: f}).ReuseKey() != nil {
+			t.Errorf("flags %#x alone must be the same as no details", f)
+		}
 	}
-	if bytes.Equal((&EntryMeta{Flags: FlagHidden}).ReuseKey(), (&EntryMeta{Flags: FlagSystem}).ReuseKey()) {
-		t.Error("another flag must still count")
+	if (*EntryMeta)(nil).ReuseKey() != nil {
+		t.Error("no details must give no key")
+	}
+	// Other flags (the Linux file attributes) and records still count.
+	if bytes.Equal((&EntryMeta{Flags: FlagHidden}).ReuseKey(), (&EntryMeta{Flags: FlagNoDump}).ReuseKey()) {
+		t.Error("a Linux file attribute must still count")
+	}
+	x := &EntryMeta{Flags: FlagHidden, Xattrs: []Xattr{{Name: "user.a", Value: []byte("1")}}}
+	y := &EntryMeta{Xattrs: []Xattr{{Name: "user.a", Value: []byte("2")}}}
+	if bytes.Equal(x.ReuseKey(), y.ReuseKey()) {
+		t.Error("an extended attribute must still count")
 	}
 }

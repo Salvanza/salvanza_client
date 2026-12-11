@@ -290,7 +290,7 @@ On Windows, three more things are in the archive itself, in the records the offi
 | Modification time | the full time the file system keeps, 100 ns on NTFS (earlier versions recorded whole seconds in the classic format) |
 | Attributes | hidden, system and archive, as the FAT attributes of the entry flags; the full attribute mask stays in the details file |
 
-A restore on Windows of a backup made on Linux or by the official client puts back the hidden, system and archive attributes of its entries (exactly as recorded, as the official client sets FAT attributes) and makes a file read-only when its mode has no write bits. The Linux file attributes (immutable, append-only and the others) cannot be held on Windows: the restore says once how many files and folders had them, not once for each. The first backup in metadata mode after the update reads every file again, since the entry flags are new; the ones after it reuse unchanged files as before.
+A restore on Windows of a backup made on Linux or by the official client puts back the hidden, system and archive attributes of its entries (exactly as recorded, as the official client sets FAT attributes) and makes a file read-only when its mode has no write bits. The Linux file attributes (immutable, append-only and the others) cannot be held on Windows: the restore says once how many files and folders had them, not once for each. Metadata change detection does not count the hidden, system and archive attributes as a change, so the first backup in metadata mode after updating from an older version reuses unchanged files as before.
 
 ### Leaving times out of the archive
 

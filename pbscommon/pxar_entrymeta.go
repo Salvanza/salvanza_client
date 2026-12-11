@@ -345,19 +345,25 @@ func (m *EntryMeta) Key() []byte {
 	return b.Bytes()
 }
 
-// ReuseKey is Key without the FAT archive flag, for the decision whether an
-// unchanged file's content is reused. Windows sets the archive attribute on
-// every change and other backup programs clear it after theirs, so it says
-// nothing about whether this client's last snapshot is current: counting it,
-// one other program clearing it made every file look changed and the whole
-// volume was read again (issue #180). The entry written for a reused file
-// still records the flag as the file has it now.
+// reuseIgnoredFlags are the FAT attributes the reuse decision leaves out.
+const reuseIgnoredFlags = FlagArchive | FlagHidden | FlagSystem
+
+// ReuseKey is Key without the FAT attributes (archive, hidden and system), for
+// the decision whether an unchanged file's content is reused. Windows sets the
+// archive attribute on every change and other backup programs clear it after
+// theirs, so it says nothing about whether this client's last snapshot is
+// current: counting it, one other program clearing it made every file look
+// changed and the whole volume was read again (issue #180). Hidden and system
+// never change a file's content either, and snapshots made before 2.1 did not
+// record any of the three, so counting them read every such file again on the
+// first backup after an upgrade. The entry and the details written for a
+// reused file still record the attributes as the file has them now.
 func (m *EntryMeta) ReuseKey() []byte {
 	if m.IsZero() {
 		return nil
 	}
 	c := *m
-	c.Flags &^= FlagArchive
+	c.Flags &^= reuseIgnoredFlags
 	return c.Key()
 }
 
