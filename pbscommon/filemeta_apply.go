@@ -42,6 +42,16 @@ func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
 		AttachStreamStores(pbs, meta)
 		return meta, nil
 	}
+	meta, err := decodeFileMetaBlob(raw)
+	if err != nil {
+		return nil, err
+	}
+	AttachStreamStores(pbs, meta)
+	return meta, nil
+}
+
+// decodeFileMetaBlob decodes the details blob as stored: gzipped JSON.
+func decodeFileMetaBlob(raw []byte) (*CombinedBackupFileMeta, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
@@ -55,7 +65,6 @@ func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
 	if err := json.Unmarshal(payload, &meta); err != nil {
 		return nil, err
 	}
-	AttachStreamStores(pbs, &meta)
 	return &meta, nil
 }
 
