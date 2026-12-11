@@ -62,7 +62,7 @@ func WriteUnixPermsScript(dest, label string, files []PXARExtractedFile) (string
 		if rel == UnixPermsScriptName {
 			return "", fmt.Errorf("the restore holds a file named %s itself: owners and permissions not written", UnixPermsScriptName)
 		}
-		link := f.Mode&os.ModeSymlink != 0 || f.LinkTarget != ""
+		link := f.Mode&os.ModeSymlink != 0 || f.LinkTarget() != ""
 		var b strings.Builder
 		fmt.Fprintf(&b, "chown -h %d:%d %s\n", f.UID, f.GID, shQuote(rel))
 		if !link {

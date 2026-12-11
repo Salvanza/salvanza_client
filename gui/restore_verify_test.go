@@ -18,7 +18,7 @@ func writeVerifyFile(t *testing.T, dir, name, content string) pbscommon.PXARExtr
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256([]byte(content))
-	return pbscommon.PXARExtractedFile{Path: p, Size: uint64(len(content)), SHA256: sum[:]}
+	return pbscommon.PXARExtractedFile{Path: p, Size: uint64(len(content)), Ext: &pbscommon.PXARFileExtras{SHA256: sum[:]}}
 }
 
 func TestVerifyRestoredFiles(t *testing.T) {
@@ -42,7 +42,7 @@ func TestVerifyRestoredFiles(t *testing.T) {
 	files := []pbscommon.PXARExtractedFile{
 		good, empty, sameSize, wrongSize, missing,
 		{Path: filepath.Join(dir, "dir"), IsDir: true},
-		{Path: filepath.Join(dir, "skipped"), Skipped: true, SHA256: bytes.Repeat([]byte{1}, 32)},
+		{Path: filepath.Join(dir, "skipped"), Skipped: true, Ext: &pbscommon.PXARFileExtras{SHA256: bytes.Repeat([]byte{1}, 32)}},
 		{Path: filepath.Join(dir, "nohash")},
 	}
 	verified, fails, err := verifyRestoredFiles(context.Background(), files, nil)

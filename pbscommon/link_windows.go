@@ -315,7 +315,7 @@ func windowsAbsolute(t string) bool {
 // attributes follow with the rest of the metadata.
 func (pr *PXARReader) createWindowsLink(e PXARTreeEntry, fullPath string, overwrite bool) PXARExtractedFile {
 	skip := func(reason string, expected bool) PXARExtractedFile {
-		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, SkipReason: reason}
+		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}}
 	}
 	var recorded *LinkMeta
 	if pr.linkInfo != nil {
@@ -357,7 +357,7 @@ func (pr *PXARReader) createWindowsLink(e PXARTreeEntry, fullPath string, overwr
 	return PXARExtractedFile{
 		Path: fullPath, ArchivePath: e.Path,
 		Mode: os.ModeSymlink | 0777, ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
-		LinkTarget: LinkTargetText(lm), LinkKind: lm.Kind,
+		Ext: extrasOf(PXARFileExtras{LinkTarget: LinkTargetText(lm), LinkKind: lm.Kind}),
 		// The recorded owner, for a Unix archive (WriteUnixPermsScript).
 		RawMode: e.Mode, UID: e.UID, GID: e.GID, FixedPerms: pr.fixedFileMode != 0,
 	}

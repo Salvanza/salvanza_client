@@ -133,7 +133,7 @@ func TestLiveRestoreOfficial(t *testing.T) {
 				written := 0
 				for _, f := range files {
 					if f.Skipped {
-						t.Errorf("%s: skipped %s: %s", c.Archive, f.ArchivePath, f.SkipReason)
+						t.Errorf("%s: skipped %s: %s", c.Archive, f.ArchivePath, f.SkipReason())
 						continue
 					}
 					written++

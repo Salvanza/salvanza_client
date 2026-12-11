@@ -187,19 +187,19 @@ func SummarizeEFS(files []PXARExtractedFile, meta *BackupFileMeta) EFSSummary {
 	}
 	written := map[string]bool{}
 	for _, f := range files {
-		switch f.EFS {
+		switch f.EFS() {
 		case EFSRestored:
 			s.Restored++
-			if f.EFSNote != "" {
+			if f.EFSNote() != "" {
 				s.NoCert++
 				if len(notes) < maxNamed {
-					notes = append(notes, f.Path+": "+f.EFSNote)
+					notes = append(notes, f.Path+": "+f.EFSNote())
 				}
 			}
 		case EFSSaved:
 			s.Saved++
 			if len(saved) < maxNamed {
-				saved = append(saved, f.Path+": "+f.EFSNote)
+				saved = append(saved, f.Path+": "+f.EFSNote())
 			}
 		}
 		if !f.Skipped && !f.IsDir && f.ArchivePath != "" && plain[f.ArchivePath] {

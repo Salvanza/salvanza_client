@@ -353,7 +353,7 @@ func TestPXARExtractAll(t *testing.T) {
 
 	for _, e := range got {
 		if e.Skipped {
-			t.Errorf("unexpected skip of %s: %s", e.Path, e.SkipReason)
+			t.Errorf("unexpected skip of %s: %s", e.Path, e.SkipReason())
 		}
 	}
 }
@@ -393,7 +393,7 @@ func TestPXARExtractFilteredSelectsSubtree(t *testing.T) {
 	}
 	for _, e := range got {
 		if e.Skipped {
-			t.Errorf("unexpected skip of %s: %s", e.Path, e.SkipReason)
+			t.Errorf("unexpected skip of %s: %s", e.Path, e.SkipReason())
 		}
 	}
 }
@@ -418,8 +418,8 @@ func TestPXARExtractWithoutOverwriteKeepsExistingFile(t *testing.T) {
 	for _, e := range got {
 		if e.Skipped && e.Expected {
 			sawSkip = true
-			if e.SkipReason != "already exists" {
-				t.Errorf("SkipReason = %q, want %q", e.SkipReason, "already exists")
+			if e.SkipReason() != "already exists" {
+				t.Errorf("SkipReason = %q, want %q", e.SkipReason(), "already exists")
 			}
 		}
 	}
@@ -482,7 +482,7 @@ func TestPXARExtractRefusesPathTraversal(t *testing.T) {
 	// dropped, so the user can see what the archive tried to do.
 	refused := map[string]bool{}
 	for _, e := range got {
-		if e.Skipped && strings.Contains(e.SkipReason, "unsafe archive path") {
+		if e.Skipped && strings.Contains(e.SkipReason(), "unsafe archive path") {
 			refused[e.Path] = true
 		}
 	}

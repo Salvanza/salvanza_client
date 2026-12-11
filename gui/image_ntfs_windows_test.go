@@ -82,7 +82,7 @@ func TestImageRestoreExtendedAttributes(t *testing.T) {
 			}
 			res := writeImageFile(opts, rs, vol, dest, fr, e, buf, nil)
 			if res.Skipped {
-				t.Fatalf("%s: skipped: %s", e.Path, res.SkipReason)
+				t.Fatalf("%s: skipped: %s", e.Path, res.SkipReason())
 			}
 			fi, err := os.Stat(dest)
 			if err != nil {

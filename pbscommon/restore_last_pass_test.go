@@ -150,8 +150,8 @@ func TestVerifyRestoredEFSNotCompared(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := []PXARExtractedFile{
-		{Path: ok, Size: 5, SHA256: sha256Of("hello")},
-		{Path: enc, Size: 999, SHA256: sha256Of("raw export"), EFS: EFSRestored},
+		{Path: ok, Size: 5, Ext: &PXARFileExtras{SHA256: sha256Of("hello")}},
+		{Path: enc, Size: 999, Ext: &PXARFileExtras{SHA256: sha256Of("raw export"), EFS: EFSRestored}},
 	}
 	if _, err := os.Stat(enc); err != nil {
 		t.Fatal(err)

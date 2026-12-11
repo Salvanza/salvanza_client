@@ -2014,10 +2014,10 @@ func finishExtraction(opts RestoreOptions, extracted []pbscommon.PXARExtractedFi
 		if f.Skipped {
 			if f.Expected {
 				skipCount++
-				writeBackupLog(fmt.Sprintf("SKIPPED (expected): %s - %s", f.Path, f.SkipReason))
+				writeBackupLog(fmt.Sprintf("SKIPPED (expected): %s - %s", f.Path, f.SkipReason()))
 			} else {
 				errorSkipCount++
-				writeBackupLog(fmt.Sprintf("SKIPPED (error): %s - %s", f.Path, f.SkipReason))
+				writeBackupLog(fmt.Sprintf("SKIPPED (error): %s - %s", f.Path, f.SkipReason()))
 			}
 		} else if f.IsDir {
 			dirCount++

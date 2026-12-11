@@ -24,5 +24,5 @@ func (a *PXARArchive) writeWindowsLink(path, _ string, _ os.FileInfo) (CatalogFi
 
 // createWindowsLink is only reached on Windows (deferWindowsLinks).
 func (pr *PXARReader) createWindowsLink(_ PXARTreeEntry, fullPath string, _ bool) PXARExtractedFile {
-	return PXARExtractedFile{Path: fullPath, Skipped: true, SkipReason: "windows link outside Windows"}
+	return PXARExtractedFile{Path: fullPath, Skipped: true, Ext: &PXARFileExtras{SkipReason: "windows link outside Windows"}}
 }

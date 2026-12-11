@@ -244,14 +244,14 @@ func TestWinEFSImportFailureFallsBack(t *testing.T) {
 		}
 		var saved *PXARExtractedFile
 		for i := range files {
-			if files[i].EFS == EFSSaved {
+			if files[i].EFS() == EFSSaved {
 				saved = &files[i]
 			}
 		}
-		if saved == nil || saved.EFSNote == "" {
+		if saved == nil || saved.EFSNote() == "" {
 			t.Fatalf("parallel=%v: no saved result with a reason: %+v", parallel, files)
 		}
-		t.Logf("parallel=%v: %s: %s", parallel, saved.Path, saved.EFSNote)
+		t.Logf("parallel=%v: %s: %s", parallel, saved.Path, saved.EFSNote())
 	}
 }
 
@@ -307,7 +307,7 @@ func TestWinEFSRoundTrip(t *testing.T) {
 				got = &files[i]
 			}
 		}
-		if got == nil || got.EFS != EFSRestored {
+		if got == nil || got.EFS() != EFSRestored {
 			t.Fatalf("parallel=%v: result %+v", parallel, files)
 		}
 		dp := filepath.Join(dest, "enc.txt")
@@ -318,8 +318,8 @@ func TestWinEFSRoundTrip(t *testing.T) {
 		if err != nil || !bytes.Equal(b, content) {
 			t.Errorf("parallel=%v: the restored file does not open as the same content (%v)", parallel, err)
 		}
-		if got.EFSNote != "" {
-			t.Logf("certificate note: %s", got.EFSNote)
+		if got.EFSNote() != "" {
+			t.Logf("certificate note: %s", got.EFSNote())
 		}
 		if _, err := os.Stat(dp + ".efs"); err == nil {
 			t.Errorf("parallel=%v: a .efs copy was left behind", parallel)

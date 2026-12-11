@@ -206,7 +206,7 @@ func ApplyEntryFlags(extracted []PXARExtractedFile) []string {
 func MetaNotes(extracted []PXARExtractedFile) []string {
 	var out []string
 	for _, f := range extracted {
-		for _, n := range f.MetaNotes {
+		for _, n := range f.MetaNotes() {
 			out = append(out, f.Path+": "+n)
 		}
 	}

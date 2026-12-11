@@ -105,7 +105,7 @@ func TestSpecialFilesRoundTrip(t *testing.T) {
 		}
 		for _, f := range res {
 			if f.Skipped {
-				t.Errorf("skipped %s: %s", f.Path, f.SkipReason)
+				t.Errorf("skipped %s: %s", f.Path, f.SkipReason())
 			}
 		}
 		for _, n := range []string{"fifo", "sock", "chr", "blk"} {

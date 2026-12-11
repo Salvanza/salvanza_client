@@ -52,7 +52,7 @@ func (r VerifyReport) Note() string {
 func VerifyRestored(ctx context.Context, files []PXARExtractedFile, onProgress func(done, total int, path string)) (VerifyReport, error) {
 	var todo []PXARExtractedFile
 	for _, f := range files {
-		if f.Skipped || f.IsDir || f.SHA256 == nil {
+		if f.Skipped || f.IsDir || f.SHA256() == nil {
 			continue
 		}
 		todo = append(todo, f)
@@ -110,7 +110,7 @@ func VerifyRestored(ctx context.Context, files []PXARExtractedFile, onProgress f
 // verifyOneFile returns "" when the file on disk matches, otherwise why not;
 // notCompared is true for an encrypted file whose raw form cannot be read here.
 func verifyOneFile(f PXARExtractedFile) (reason string, notCompared bool) {
-	if f.EFS == EFSRestored {
+	if f.EFS() == EFSRestored {
 		size, sum, err := efsRawSum(f.Path)
 		if err != nil {
 			return "", true
@@ -118,7 +118,7 @@ func verifyOneFile(f PXARExtractedFile) (reason string, notCompared bool) {
 		if uint64(size) != f.Size {
 			return fmt.Sprintf("the encrypted file's raw form is %d bytes, snapshot has %d", size, f.Size), false
 		}
-		if !bytes.Equal(sum, f.SHA256) {
+		if !bytes.Equal(sum, f.SHA256()) {
 			return "content on disk differs from what was received from the snapshot", false
 		}
 		return "", false
@@ -143,7 +143,7 @@ func verifyPlainFile(f PXARExtractedFile) string {
 	if _, err := io.Copy(h, fh); err != nil {
 		return fmt.Sprintf("cannot be read back (%v)", err)
 	}
-	if !bytes.Equal(h.Sum(nil), f.SHA256) {
+	if !bytes.Equal(h.Sum(nil), f.SHA256()) {
 		return "content on disk differs from what was received from the snapshot"
 	}
 	return ""

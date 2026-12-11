@@ -162,7 +162,7 @@ func TestPosixArchiveRoundTrip(t *testing.T) {
 	}
 	for _, r := range res {
 		if r.Skipped {
-			t.Errorf("skipped %s: %s", r.Path, r.SkipReason)
+			t.Errorf("skipped %s: %s", r.Path, r.SkipReason())
 		}
 	}
 	if tgt, err := os.Readlink(filepath.Join(dest, "link-rel")); err != nil || tgt != "plain.txt" {

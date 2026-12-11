@@ -532,14 +532,14 @@ func restoreImageSnapshot(opts RestoreOptions, mode RestoreMode, progress func(f
 		if p.vol.FS == "NTFS" {
 			if why := imagefs.NTFSSkipReason(p.entry); why != "" {
 				extracted = append(extracted, pbscommon.PXARExtractedFile{Path: dest, ArchivePath: p.vol.Display + "/" + p.entry.Path,
-					Size: p.entry.Size, Skipped: true, SkipReason: why})
+					Size: p.entry.Size, Skipped: true, Ext: &pbscommon.PXARFileExtras{SkipReason: why}})
 				continue
 			}
 		}
 		f, err := opened[p.vol.Display].Open(p.entry)
 		if err != nil {
 			extracted = append(extracted, pbscommon.PXARExtractedFile{Path: dest, ArchivePath: p.vol.Display + "/" + p.entry.Path,
-				Size: p.entry.Size, Skipped: true, SkipReason: err.Error()})
+				Size: p.entry.Size, Skipped: true, Ext: &pbscommon.PXARFileExtras{SkipReason: err.Error()}})
 			continue
 		}
 		j := job{pick: p, dest: dest, f: f, at: -1}
@@ -581,7 +581,7 @@ func restoreImageSnapshot(opts RestoreOptions, mode RestoreMode, progress func(f
 	for i, d := range dirs {
 		if err := os.MkdirAll(pbscommon.OSPath(d.dest), 0o755); err != nil {
 			dirs[i].keep = true
-			extracted = append(extracted, pbscommon.PXARExtractedFile{Path: d.dest, IsDir: true, Skipped: true, SkipReason: err.Error()})
+			extracted = append(extracted, pbscommon.PXARExtractedFile{Path: d.dest, IsDir: true, Skipped: true, Ext: &pbscommon.PXARFileExtras{SkipReason: err.Error()}})
 			continue
 		}
 		applyImageOwnerMode(d.dest, d.entry)
@@ -719,7 +719,7 @@ func restoreImageSnapshot(opts RestoreOptions, mode RestoreMode, progress func(f
 func writeImageFile(opts RestoreOptions, rs *imagefs.Restorer, vol imagefs.Volume, dest string, f imagefs.FileReader, e imagefs.Entry, buf []byte, onWrite func(int64)) pbscommon.PXARExtractedFile {
 	res := pbscommon.PXARExtractedFile{Path: dest, Size: e.Size, ModTime: imagefs.UnixSeconds(e.MTime), ModNanos: filetimeNanos(e.MTime)}
 	skip := func(expected bool, why string) pbscommon.PXARExtractedFile {
-		res.Skipped, res.Expected, res.SkipReason = true, expected, why
+		res.Skipped, res.Expected, res.Extras().SkipReason = true, expected, why
 		return res
 	}
 	osd := pbscommon.OSPath(dest) // the \\?\ form for a name ending in a dot or space
@@ -771,7 +771,7 @@ func writeImageFile(opts RestoreOptions, rs *imagefs.Restorer, vol imagefs.Volum
 	rs.Created(dest, e)
 	// The attributes come last of all (see the end of restoreImageSnapshot).
 	if h != nil {
-		res.SHA256 = h.Sum(nil)
+		res.Extras().SHA256 = h.Sum(nil)
 	}
 	return res
 }
@@ -783,23 +783,23 @@ func restoreImageSymlink(opts RestoreOptions, dest string, e imagefs.Entry, vol 
 	res := pbscommon.PXARExtractedFile{Path: dest, ArchivePath: vol + "/" + e.Path, Mode: os.ModeSymlink | 0o777,
 		ModTime: imagefs.UnixSeconds(e.MTime), ModNanos: filetimeNanos(e.MTime), ModTimeSet: e.MTime != 0}
 	if e.LinkTarget == "" {
-		res.Skipped, res.SkipReason = true, "symbolic link whose target this file system reader does not give"
+		res.Skipped, res.Extras().SkipReason = true, "symbolic link whose target this file system reader does not give"
 		return res
 	}
 	osd := pbscommon.OSPath(dest) // the \\?\ form for a name ending in a dot or space
 	if _, err := os.Lstat(osd); err == nil {
 		if !opts.Overwrite {
-			res.Skipped, res.Expected, res.SkipReason = true, true, "already exists"
+			res.Skipped, res.Expected, res.Extras().SkipReason = true, true, "already exists"
 			return res
 		}
 		_ = os.Remove(osd)
 	}
 	if err := os.MkdirAll(filepath.Dir(osd), 0o755); err != nil {
-		res.Skipped, res.SkipReason = true, err.Error()
+		res.Skipped, res.Extras().SkipReason = true, err.Error()
 		return res
 	}
 	if err := os.Symlink(e.LinkTarget, osd); err != nil {
-		res.Skipped, res.SkipReason = true, "symbolic link to "+e.LinkTarget+" not created: "+err.Error()
+		res.Skipped, res.Extras().SkipReason = true, "symbolic link to "+e.LinkTarget+" not created: "+err.Error()
 		return res
 	}
 	return res
@@ -811,9 +811,9 @@ func restoreImageSymlink(opts RestoreOptions, dest string, e imagefs.Entry, vol 
 // listed as skipped with the reason.
 func restoreImageNTFSLink(opts RestoreOptions, rs *imagefs.Restorer, dest string, e imagefs.Entry, vol string) pbscommon.PXARExtractedFile {
 	res := pbscommon.PXARExtractedFile{Path: dest, ArchivePath: vol + "/" + e.Path, Mode: os.ModeSymlink | 0o777,
-		ModTime: imagefs.UnixSeconds(e.MTime), ModNanos: filetimeNanos(e.MTime), LinkTarget: e.LinkTarget}
+		ModTime: imagefs.UnixSeconds(e.MTime), ModNanos: filetimeNanos(e.MTime), Ext: &pbscommon.PXARFileExtras{LinkTarget: e.LinkTarget}}
 	if reason, expected := rs.Link(dest, e, opts.Overwrite); reason != "" {
-		res.Skipped, res.Expected, res.SkipReason = true, expected, reason
+		res.Skipped, res.Expected, res.Extras().SkipReason = true, expected, reason
 	}
 	return res
 }

@@ -111,7 +111,7 @@ func TestHardlinksRoundTrip(t *testing.T) {
 		}
 		for _, f := range res {
 			if f.Skipped {
-				t.Errorf("parallel=%v skipped %s: %s", parallel, f.Path, f.SkipReason)
+				t.Errorf("parallel=%v skipped %s: %s", parallel, f.Path, f.SkipReason())
 			}
 		}
 		ino := inodeOf(t, filepath.Join(dest, "a1"))
@@ -130,7 +130,7 @@ func TestHardlinksRoundTrip(t *testing.T) {
 		}
 		for _, f := range res {
 			if f.Skipped && !f.Expected {
-				t.Errorf("restore over the top: %s: %s", f.Path, f.SkipReason)
+				t.Errorf("restore over the top: %s: %s", f.Path, f.SkipReason())
 			}
 		}
 	}
@@ -147,7 +147,7 @@ func TestHardlinksRoundTrip(t *testing.T) {
 	for _, f := range res {
 		if f.Skipped {
 			failed++
-			if f.Expected || !strings.Contains(f.SkipReason, "a1") {
+			if f.Expected || !strings.Contains(f.SkipReason(), "a1") {
 				t.Errorf("reason for %s: %+v", f.Path, f)
 			}
 		}

@@ -559,12 +559,12 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		}
 		for _, f := range files {
 			switch {
-			case f.Skipped && f.Expected && f.SkipReason == "already exists":
+			case f.Skipped && f.Expected && f.SkipReason() == "already exists":
 				res.Kept++
 			case f.Skipped && !f.Expected:
 				failed++
 				if firstFail == "" {
-					firstFail = f.Path + ": " + f.SkipReason
+					firstFail = f.Path + ": " + f.SkipReason()
 				}
 			case !f.Skipped && f.IsDir:
 				res.Folders++
