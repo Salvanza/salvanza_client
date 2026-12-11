@@ -1514,6 +1514,8 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		aclClient.Connect(true, opts.backupType())
 		if m, aerr := downloadCombinedBackupFileMeta(aclClient); aerr == nil {
 			combinedACLMeta = m
+		} else {
+			writeBackupLog(fmt.Sprintf("WARNING: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams", aerr))
 		}
 		// Open until the restore ends: alternate data streams too large for the
 		// details file are read from the snapshot through it.

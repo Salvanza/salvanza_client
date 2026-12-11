@@ -356,7 +356,11 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	}
 	// The side-car: the details this client records beside the archive.
 	var archMeta *pbscommon.BackupFileMeta
-	if fm, err := rc.DownloadFileMeta(); err == nil && fm != nil {
+	fm, fmErr := rc.DownloadFileMeta()
+	if fmErr != nil {
+		fmt.Fprintf(os.Stderr, "Warning: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams.\n", fmErr)
+	}
+	if fmErr == nil && fm != nil {
 		archMeta = fm.Archives[strings.TrimSuffix(strings.TrimSuffix(name, ".mpxar.didx"), ".pxar.didx")]
 		// ACLs are put back unless -ignore-acls, as with the official
 		// client; from another system, say what that means.
