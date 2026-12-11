@@ -242,8 +242,9 @@ func uploadFileMetaStore(client *PBSClient, combined *CombinedBackupFileMeta) (i
 }
 
 // decodeFileMetaStore reads the details from FileMetaStoreName through the
-// reader session pbs. ok is false when the snapshot has no such archive.
-func decodeFileMetaStore(pbs *PBSClient) (meta *CombinedBackupFileMeta, ok bool, err error) {
+// reader session pbs, keeping the entries sel selects. ok is false when the
+// snapshot has no such archive.
+func decodeFileMetaStore(pbs *PBSClient, sel FileMetaSelection) (meta *CombinedBackupFileMeta, ok bool, err error) {
 	ra, size, oerr := pbs.NewDIDXReaderAt(FileMetaStoreName, 32, nil)
 	if oerr != nil {
 		var ke *SnapshotKeyError
@@ -252,7 +253,7 @@ func decodeFileMetaStore(pbs *PBSClient) (meta *CombinedBackupFileMeta, ok bool,
 		}
 		return nil, false, nil
 	}
-	m, err := decodeFileMetaJSON(io.NewSectionReader(ra, 0, size))
+	m, err := decodeFileMetaJSON(io.NewSectionReader(ra, 0, size), sel)
 	if err != nil {
 		return nil, true, fmt.Errorf("file details %s: %w", FileMetaStoreName, err)
 	}
@@ -260,7 +261,8 @@ func decodeFileMetaStore(pbs *PBSClient) (meta *CombinedBackupFileMeta, ok bool,
 }
 
 // decodeFileMetaJSON decodes the details from r, the JSON as the store holds
-// it, one entry at a time (filemeta_decode.go).
-func decodeFileMetaJSON(r io.Reader) (*CombinedBackupFileMeta, error) {
-	return decodeFileMetaStream(bufio.NewReaderSize(r, 1<<20), false)
+// it, one entry at a time (filemeta_decode.go), keeping the entries sel
+// selects.
+func decodeFileMetaJSON(r io.Reader, sel FileMetaSelection) (*CombinedBackupFileMeta, error) {
+	return decodeFileMetaStream(bufio.NewReaderSize(r, 1<<20), false, sel)
 }

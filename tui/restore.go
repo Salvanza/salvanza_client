@@ -455,8 +455,16 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 	// Windows permissions, attributes, creation times, streams and links;
 	// Linux attributes the archive cannot hold, such as the SELinux label;
 	// macOS ACLs, flags and birth times), put back as the app's restore does.
-	// A snapshot without one (the official client's) gives nil.
-	fileMeta, _ := c.DownloadFileMeta()
+	// A snapshot without one (the official client's) gives nil. Only the
+	// details of the ticked files are kept: those of a few folders out of a
+	// large backup are a small part of all of them.
+	sel := pbscommon.FileMetaSelection{}
+	for _, arch := range s.Archives {
+		if mine, use := archiveIncludes(arch, job.Includes); use {
+			sel[archiveBase(arch)] = mine
+		}
+	}
+	fileMeta, _ := c.DownloadFileMetaFor(sel)
 	ch := job.Choices
 	if job.InPlace {
 		ch.Overwrite = pbscommon.OverwriteAll() // in place replaces what is there

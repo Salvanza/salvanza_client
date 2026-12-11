@@ -26,38 +26,20 @@ import (
 // is open on: the blob, or the store (FileMetaStoreName) when the details were
 // too large for a blob. A snapshot without one (made before it existed, by the
 // official client, or with nothing to record) gives nil and no error.
+// A restore of part of a snapshot keeps less with DownloadFileMetaFor.
 func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
-	raw, err := pbs.DownloadBlob(FileMetaBlobName)
-	if err != nil {
-		// No blob: the details of a snapshot too large for one are in the
-		// store (filemeta_large.go).
-		meta, ok, derr := decodeFileMetaStore(pbs)
-		if !ok {
-			return nil, nil
-		}
-		if derr != nil {
-			return nil, derr
-		}
-		AttachStreamStores(pbs, meta)
-		return meta, nil
-	}
-	meta, err := decodeFileMetaBlob(raw)
-	if err != nil {
-		return nil, err
-	}
-	AttachStreamStores(pbs, meta)
-	return meta, nil
+	return pbs.DownloadFileMetaFor(nil)
 }
 
 // decodeFileMetaBlob decodes the details blob as stored: gzipped JSON, read as
-// it is unpacked (filemeta_decode.go).
-func decodeFileMetaBlob(raw []byte) (*CombinedBackupFileMeta, error) {
+// it is unpacked (filemeta_decode.go), keeping the entries sel selects.
+func decodeFileMetaBlob(raw []byte, sel FileMetaSelection) (*CombinedBackupFileMeta, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = gz.Close() }()
-	return decodeFileMetaStream(gz, true)
+	return decodeFileMetaStream(gz, true, sel)
 }
 
 // LinkInfoFor returns the lookup a restore hands the reader (SetLinkInfo) to

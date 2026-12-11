@@ -147,7 +147,7 @@ func TestFileMetaMemory(t *testing.T) {
 	t.Logf("MEM %d entries: blob %.1f MB gzipped, store %.1f MB of JSON, %d restored files", n, float64(len(blob))/(1<<20), float64(len(plain))/(1<<20), len(files))
 
 	decodeBlob := func() *CombinedBackupFileMeta {
-		m, err := decodeFileMetaBlob(blob)
+		m, err := decodeFileMetaBlob(blob, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -158,7 +158,7 @@ func TestFileMetaMemory(t *testing.T) {
 	}
 	memStep(t, "decode blob", func() any { return decodeBlob() })
 	memStep(t, "decode store", func() any {
-		m, err := decodeFileMetaJSON(bytes.NewReader(plain))
+		m, err := decodeFileMetaJSON(bytes.NewReader(plain), nil)
 		if err != nil {
 			t.Fatal(err)
 		}

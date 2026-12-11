@@ -51,7 +51,7 @@ func TestDecodeFileMetaStreamMatchesUnmarshal(t *testing.T) {
 	for name, text := range cases {
 		var want CombinedBackupFileMeta
 		werr := json.Unmarshal([]byte(text), &want)
-		got, gerr := decodeFileMetaStream(strings.NewReader(text), true)
+		got, gerr := decodeFileMetaStream(strings.NewReader(text), true, nil)
 		if (werr != nil) != (gerr != nil) {
 			t.Errorf("%s: json.Unmarshal error %v, stream error %v", name, werr, gerr)
 			continue
@@ -68,7 +68,7 @@ func TestDecodeFileMetaStreamMatchesUnmarshal(t *testing.T) {
 // The store was read with json.Decoder, which leaves what follows the details
 // alone; it still is.
 func TestDecodeFileMetaJSONAllowsDataAfter(t *testing.T) {
-	m, err := decodeFileMetaJSON(strings.NewReader(`{"host":"h","archives":{}} junk`))
+	m, err := decodeFileMetaJSON(strings.NewReader(`{"host":"h","archives":{}} junk`), nil)
 	if err != nil || m.Host != "h" {
 		t.Errorf("m=%+v err=%v", m, err)
 	}
@@ -77,7 +77,7 @@ func TestDecodeFileMetaJSONAllowsDataAfter(t *testing.T) {
 // A count of entries is only room made in advance: the list holds what was
 // read.
 func TestDecodeFileMetaStreamUsesCount(t *testing.T) {
-	m, err := decodeFileMetaStream(strings.NewReader(`{"archives":{"a":{"collected":1000,"entries":[{"p":"x"},{"p":"y"}]}}}`), true)
+	m, err := decodeFileMetaStream(strings.NewReader(`{"archives":{"a":{"collected":1000,"entries":[{"p":"x"},{"p":"y"}]}}}`), true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

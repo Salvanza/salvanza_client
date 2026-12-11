@@ -26,9 +26,10 @@ import (
 // any real backup needs; a larger list still grows as it is read.
 const maxEntriesHint = 1 << 25
 
-// decodeFileMetaStream decodes the details from r. With whole, as
-// json.Unmarshal, nothing but white space may follow them.
-func decodeFileMetaStream(r io.Reader, whole bool) (*CombinedBackupFileMeta, error) {
+// decodeFileMetaStream decodes the details from r, keeping the entries sel
+// selects (all of them when sel is nil). With whole, as json.Unmarshal,
+// nothing but white space may follow them.
+func decodeFileMetaStream(r io.Reader, whole bool, sel FileMetaSelection) (*CombinedBackupFileMeta, error) {
 	dec := json.NewDecoder(r)
 	tok, err := dec.Token()
 	if err != nil {
@@ -39,7 +40,7 @@ func decodeFileMetaStream(r io.Reader, whole bool) (*CombinedBackupFileMeta, err
 	case nil:
 		// JSON null decodes to the zero value, as json.Unmarshal has it.
 	case json.Delim('{'):
-		if err := decodeCombinedFields(dec, meta); err != nil {
+		if err := decodeCombinedFields(dec, meta, sel); err != nil {
 			return nil, err
 		}
 	default:
@@ -55,7 +56,7 @@ func decodeFileMetaStream(r io.Reader, whole bool) (*CombinedBackupFileMeta, err
 
 // decodeCombinedFields reads the fields of the snapshot's details, after the
 // opening brace, up to and including the closing one.
-func decodeCombinedFields(dec *json.Decoder, meta *CombinedBackupFileMeta) error {
+func decodeCombinedFields(dec *json.Decoder, meta *CombinedBackupFileMeta, sel FileMetaSelection) error {
 	head := []byte{'{'}
 	var archives map[string]*BackupFileMeta
 	for dec.More() {
@@ -64,7 +65,7 @@ func decodeCombinedFields(dec *json.Decoder, meta *CombinedBackupFileMeta) error
 			return err
 		}
 		if strings.EqualFold(key, "archives") {
-			if archives, err = decodeArchives(dec, archives); err != nil {
+			if archives, err = decodeArchives(dec, archives, sel); err != nil {
 				return err
 			}
 			continue
@@ -85,7 +86,7 @@ func decodeCombinedFields(dec *json.Decoder, meta *CombinedBackupFileMeta) error
 
 // decodeArchives reads the archives' object (or null) into m, which it makes
 // when needed and returns, as json.Unmarshal fills a map.
-func decodeArchives(dec *json.Decoder, m map[string]*BackupFileMeta) (map[string]*BackupFileMeta, error) {
+func decodeArchives(dec *json.Decoder, m map[string]*BackupFileMeta, sel FileMetaSelection) (map[string]*BackupFileMeta, error) {
 	tok, err := dec.Token()
 	if err != nil {
 		return nil, err
@@ -112,7 +113,7 @@ func decodeArchives(dec *json.Decoder, m map[string]*BackupFileMeta) (map[string
 		case nil:
 			m[name] = nil
 		case json.Delim('{'):
-			a, err := decodeArchive(dec)
+			a, err := decodeArchive(dec, sel.keepFor(name))
 			if err != nil {
 				return nil, fmt.Errorf("file details of %s: %w", name, err)
 			}
@@ -128,8 +129,9 @@ func decodeArchives(dec *json.Decoder, m map[string]*BackupFileMeta) (map[string
 }
 
 // decodeArchive reads one archive's details, after the opening brace, up to
-// and including the closing one.
-func decodeArchive(dec *json.Decoder) (*BackupFileMeta, error) {
+// and including the closing one, keeping the entries keep is true for (all of
+// them when keep is nil).
+func decodeArchive(dec *json.Decoder, keep func(path string) bool) (*BackupFileMeta, error) {
 	head := []byte{'{'}
 	hint := 0
 	var entries []FileMetaEntry
@@ -140,7 +142,7 @@ func decodeArchive(dec *json.Decoder) (*BackupFileMeta, error) {
 			return nil, err
 		}
 		if strings.EqualFold(key, "entries") {
-			if entries, err = decodeEntries(dec, hint); err != nil {
+			if entries, err = decodeEntries(dec, hint, keep); err != nil {
 				return nil, err
 			}
 			haveEntries = true
@@ -151,8 +153,8 @@ func decodeArchive(dec *json.Decoder) (*BackupFileMeta, error) {
 			return nil, err
 		}
 		// The count of entries, written before them: room for all of them is
-		// made at once.
-		if strings.EqualFold(key, "collected") {
+		// made at once. When only some are kept, the list grows as they come.
+		if strings.EqualFold(key, "collected") && keep == nil {
 			var n int
 			if json.Unmarshal(head[start+len(fieldName(key)):len(head)-1], &n) == nil && n > 0 {
 				hint = min(n, maxEntriesHint)
@@ -172,8 +174,9 @@ func decodeArchive(dec *json.Decoder) (*BackupFileMeta, error) {
 	return a, nil
 }
 
-// decodeEntries reads an archive's list of entries (or null), each on its own.
-func decodeEntries(dec *json.Decoder, hint int) ([]FileMetaEntry, error) {
+// decodeEntries reads an archive's list of entries (or null), each on its own,
+// and keeps those keep is true for (every one when keep is nil).
+func decodeEntries(dec *json.Decoder, hint int, keep func(path string) bool) ([]FileMetaEntry, error) {
 	tok, err := dec.Token()
 	if err != nil {
 		return nil, err
@@ -185,10 +188,22 @@ func decodeEntries(dec *json.Decoder, hint int) ([]FileMetaEntry, error) {
 		return nil, fmt.Errorf("entries: a list was expected, not %v", tok)
 	}
 	entries := make([]FileMetaEntry, 0, hint)
+	read := 0
 	for dec.More() {
-		entries = append(entries, FileMetaEntry{})
-		if err := dec.Decode(&entries[len(entries)-1]); err != nil {
-			return nil, fmt.Errorf("entry %d: %w", len(entries), err)
+		read++
+		if keep == nil {
+			entries = append(entries, FileMetaEntry{})
+			if err := dec.Decode(&entries[len(entries)-1]); err != nil {
+				return nil, fmt.Errorf("entry %d: %w", read, err)
+			}
+			continue
+		}
+		var e FileMetaEntry
+		if err := dec.Decode(&e); err != nil {
+			return nil, fmt.Errorf("entry %d: %w", read, err)
+		}
+		if keep(e.Path) {
+			entries = append(entries, e)
 		}
 	}
 	if _, err := dec.Token(); err != nil {
