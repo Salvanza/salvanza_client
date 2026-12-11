@@ -34,7 +34,9 @@ func (a *App) CheckRestoreACLs(pbsID, backupID string, snapshotUnix int64) (*pbs
 	}
 	client.Connect(true, opts.backupType())
 	defer client.Close()
-	meta, _ := downloadCombinedBackupFileMeta(client)
+	// The check reads the accounts and the computer, not the files: no entry
+	// is kept.
+	meta, _ := downloadCombinedBackupFileMeta(client, pbscommon.FileMetaSelection{})
 	c := pbscommon.CheckACLAccounts(meta)
 	if c.Different {
 		writeBackupLog(fmt.Sprintf("Restore: %s (%d accounts not found here)", c.Reason, c.UnknownCount))

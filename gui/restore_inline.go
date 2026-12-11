@@ -1485,42 +1485,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	}
 	writeBackupLog(fmt.Sprintf("Resolved %d archive(s) for this snapshot: %v", len(archiveNames), archiveNames))
 
-	// NTFS ACLs/DOS attributes (Windows only — a no-op elsewhere; opt-in via
-	// opts.RestoreACLs, same field RestoreSnapshot has accepted since before
-	// this was implemented, previously always false — "reserved, requires
-	// NTFS sidecar"). Captured during backup into one combined blob per
-	// snapshot (see gui/backup_meta_windows.go). Fetched once here, up
-	// front, rather than per-archive — best-effort: nil on any failure
-	// (missing blob on a legacy/non-Windows snapshot, network error) just
-	// means files restore without their ACLs/attributes re-applied, never
-	// fails the restore.
-	// The same blob carries each file's creation time, which a restore on
-	// Windows always puts back (like the modification time), so it is fetched
-	// there whether or not ACLs were asked for; macOS does the same with the
-	// birth time.
-	var combinedACLMeta *CombinedBackupFileMeta
 	restoreCreated := runtime.GOOS == "windows" || runtime.GOOS == "darwin"
-	// It is fetched for every restore: it also says which files are raw
-	// exports of encrypted (EFS) files, which must never be written out as if
-	// they were the plain content.
-	{
-		aclClient := &pbscommon.PBSClient{
-			BaseURL: opts.BaseURL, CertFingerPrint: opts.CertFingerprint,
-			AuthID: opts.AuthID, Secret: opts.Secret, Ticket: opts.Ticket, CSRFToken: opts.CSRFToken,
-			Datastore: opts.Datastore, Namespace: opts.Namespace, Insecure: opts.CertFingerprint != "",
-			Crypt:    opts.Crypt, // the metadata blob is encrypted when the snapshot is
-			Manifest: pbscommon.BackupManifest{BackupID: opts.BackupID, BackupTime: opts.SnapshotTime.Unix()},
-		}
-		aclClient.Connect(true, opts.backupType())
-		if m, aerr := downloadCombinedBackupFileMeta(aclClient); aerr == nil {
-			combinedACLMeta = m
-		} else {
-			writeBackupLog(fmt.Sprintf("WARNING: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams", aerr))
-		}
-		// Open until the restore ends: alternate data streams too large for the
-		// details file are read from the snapshot through it.
-		defer aclClient.Close()
-	}
 
 	progress(0.05, "Downloading backup archive...")
 	// AssembleDIDXToFile downloads the .didx index and reassembles the actual
@@ -1586,6 +1551,43 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		}
 		planned = append(planned, plannedArchive{name: archiveName, includes: includes})
 	}
+
+	// The details recorded beside the archives: NTFS permissions and
+	// attributes (applied on Windows when opts.RestoreACLs asks), creation
+	// times (put back on Windows like the modification time, and the birth
+	// time on macOS), and which files are raw exports of encrypted (EFS)
+	// files, which must never be written out as if they were the plain
+	// content; so they are fetched for every restore. Captured during backup
+	// into one combined record per snapshot (gui/backup_meta_windows.go) and
+	// fetched once here, after the plan and before any archive. Best effort:
+	// nil on any failure (none recorded, a snapshot from another system, a
+	// network error) means files restore without these details, and never
+	// fails the restore. Only the details of what the plan extracts are kept:
+	// those of a few folders out of a large backup are a small part of all.
+	var combinedACLMeta *CombinedBackupFileMeta
+	{
+		aclClient := &pbscommon.PBSClient{
+			BaseURL: opts.BaseURL, CertFingerPrint: opts.CertFingerprint,
+			AuthID: opts.AuthID, Secret: opts.Secret, Ticket: opts.Ticket, CSRFToken: opts.CSRFToken,
+			Datastore: opts.Datastore, Namespace: opts.Namespace, Insecure: opts.CertFingerprint != "",
+			Crypt:    opts.Crypt, // the metadata blob is encrypted when the snapshot is
+			Manifest: pbscommon.BackupManifest{BackupID: opts.BackupID, BackupTime: opts.SnapshotTime.Unix()},
+		}
+		aclClient.Connect(true, opts.backupType())
+		sel := pbscommon.FileMetaSelection{}
+		for _, pa := range planned {
+			sel[archiveBaseOf(pa.name)] = pa.includes
+		}
+		if m, aerr := downloadCombinedBackupFileMeta(aclClient, sel); aerr == nil {
+			combinedACLMeta = m
+		} else {
+			writeBackupLog(fmt.Sprintf("WARNING: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams", aerr))
+		}
+		// Open until the restore ends: alternate data streams too large for the
+		// details file are read from the snapshot through it.
+		defer aclClient.Close()
+	}
+
 	if opts.ArchiveIncludes != nil {
 		// Raw archive-relative paths were given: there are no wrapped paths
 		// to check against what was extracted (the check below the loop).

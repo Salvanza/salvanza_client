@@ -354,14 +354,26 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	if err != nil {
 		return err
 	}
-	// The side-car: the details this client records beside the archive.
+	// What is restored, worked out before the details are read, so that only
+	// the details of those files are kept.
+	includes, err := restoreSelection(rc, m, reader, name, r.patterns)
+	if err != nil {
+		return err
+	}
+	if len(r.patterns) > 0 && len(includes) == 0 {
+		return fmt.Errorf("nothing in %s matches the patterns %s", name, strings.Join(r.patterns, ", "))
+	}
+
+	// The side-car: the details this client records beside the archive, of
+	// the files restored.
 	var archMeta *pbscommon.BackupFileMeta
-	fm, fmErr := rc.DownloadFileMeta()
+	bare := strings.TrimSuffix(strings.TrimSuffix(name, ".mpxar.didx"), ".pxar.didx")
+	fm, fmErr := rc.DownloadFileMetaFor(pbscommon.FileMetaSelection{bare: includes})
 	if fmErr != nil {
 		fmt.Fprintf(os.Stderr, "Warning: the file details of this snapshot could not be read (%v): restoring without NTFS permissions, attributes and alternate data streams.\n", fmErr)
 	}
 	if fmErr == nil && fm != nil {
-		archMeta = fm.Archives[strings.TrimSuffix(strings.TrimSuffix(name, ".mpxar.didx"), ".pxar.didx")]
+		archMeta = fm.Archives[bare]
 		// ACLs are put back unless -ignore-acls, as with the official
 		// client; from another system, say what that means.
 		if !r.ignoreACLs {
@@ -394,14 +406,6 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	}
 	if o.verbose {
 		reader.SetFileCallback(func(p string) { fmt.Fprintln(os.Stderr, p) })
-	}
-
-	includes, err := restoreSelection(rc, m, reader, name, r.patterns)
-	if err != nil {
-		return err
-	}
-	if len(r.patterns) > 0 && len(includes) == 0 {
-		return fmt.Errorf("nothing in %s matches the patterns %s", name, strings.Join(r.patterns, ", "))
 	}
 
 	// The file this program puts at the root of every archive it writes

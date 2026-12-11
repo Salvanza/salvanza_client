@@ -32,7 +32,9 @@ func (b *serviceBackend) CheckRestoreACLs(serverID string, s SnapshotInfo, passp
 	}
 	c.Connect(true, s.Type)
 	defer c.Close()
-	meta, _ := c.DownloadFileMeta() // none: the same system as far as we can tell
+	// The check reads the accounts and the computer, not the files: no entry
+	// is kept. None: the same system as far as we can tell.
+	meta, _ := c.DownloadFileMetaFor(pbscommon.FileMetaSelection{})
 	return pbscommon.CheckACLAccounts(meta), nil
 }
 

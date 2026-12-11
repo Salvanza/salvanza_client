@@ -27,12 +27,12 @@ func SerializeFileMeta(meta *BackupFileMeta) ([]byte, error) {
 // absent, which is the normal case for a snapshot backed up before this
 // feature existed, or one from a non-Windows source with nothing to capture:
 // restore must proceed without ACL/attribute application either way, never
-// fail because of it.
-func downloadCombinedBackupFileMeta(client *pbscommon.PBSClient) (*CombinedBackupFileMeta, error) {
+// fail because of it. Only the entries sel selects are kept (all with nil).
+func downloadCombinedBackupFileMeta(client *pbscommon.PBSClient, sel pbscommon.FileMetaSelection) (*CombinedBackupFileMeta, error) {
 	// The blob, or the store of a snapshot whose details were too large for
 	// one; streams too large for either are in stream stores of the snapshot,
 	// read through this session: keep it open while the restore runs.
-	meta, err := client.DownloadFileMeta()
+	meta, err := client.DownloadFileMetaFor(sel)
 	if err != nil {
 		return nil, err
 	}
