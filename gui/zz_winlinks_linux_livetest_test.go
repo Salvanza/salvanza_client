@@ -49,7 +49,7 @@ func TestWinLinksOnLinuxLive(t *testing.T) {
 		}
 		for _, f := range ex {
 			if f.Skipped {
-				t.Logf("left out (expected %v): %s: %s", f.Expected, f.Path, f.SkipReason)
+				t.Logf("left out (expected %v): %s: %s", f.Expected, f.Path, f.SkipReason())
 				if !f.Expected {
 					t.Errorf("not an expected skip: %s", f.Path)
 				}

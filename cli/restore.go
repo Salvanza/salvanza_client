@@ -457,18 +457,18 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	firstFail, firstLeft := "", ""
 	for _, f := range files {
 		switch {
-		case f.Skipped && f.Expected && f.SkipReason == "already exists":
+		case f.Skipped && f.Expected && f.SkipReason() == "already exists":
 			kept++
 		case f.Skipped && f.Expected:
 			// Left out on purpose here (a symbolic link on Windows).
 			leftOut++
 			if firstLeft == "" {
-				firstLeft = f.Path + ": " + f.SkipReason
+				firstLeft = f.Path + ": " + f.SkipReason()
 			}
 		case f.Skipped:
 			failed++
 			if firstFail == "" {
-				firstFail = f.Path + ": " + f.SkipReason
+				firstFail = f.Path + ": " + f.SkipReason()
 			}
 		case f.IsDir:
 			dirs++

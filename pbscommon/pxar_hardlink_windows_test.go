@@ -114,7 +114,7 @@ func TestWindowsLinksTimesAttributesRoundTrip(t *testing.T) {
 		}
 		for _, f := range res {
 			if f.Skipped {
-				t.Errorf("parallel=%v skipped %s: %s", parallel, f.Path, f.SkipReason)
+				t.Errorf("parallel=%v skipped %s: %s", parallel, f.Path, f.SkipReason())
 			}
 		}
 		if notes := ApplyEntryFlags(res); len(notes) != 0 {

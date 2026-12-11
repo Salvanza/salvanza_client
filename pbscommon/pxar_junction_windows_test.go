@@ -199,7 +199,7 @@ func TestWindowsLinksRestored(t *testing.T) {
 		seenLink := false
 		for _, f := range res {
 			if f.Skipped {
-				t.Errorf("skipped %s: %s", f.Path, f.SkipReason)
+				t.Errorf("skipped %s: %s", f.Path, f.SkipReason())
 			}
 			isLink := f.Mode&os.ModeSymlink != 0
 			if seenLink && !isLink && f.ArchivePath != ArchiveTopPath {

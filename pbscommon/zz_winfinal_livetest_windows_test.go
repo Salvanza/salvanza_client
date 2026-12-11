@@ -209,7 +209,7 @@ func TestWinFinalVerifyEFS(t *testing.T) {
 	if err != nil {
 		t.Fatalf("raw export: %v", err)
 	}
-	f := PXARExtractedFile{Path: p, ArchivePath: "secret.txt", Size: uint64(size), SHA256: sum, EFS: EFSRestored}
+	f := PXARExtractedFile{Path: p, ArchivePath: "secret.txt", Size: uint64(size), Ext: &PXARFileExtras{SHA256: sum, EFS: EFSRestored}}
 	rep, err := VerifyRestored(context.Background(), []PXARExtractedFile{f}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -218,7 +218,8 @@ func TestWinFinalVerifyEFS(t *testing.T) {
 		t.Errorf("report %+v, want the file verified", rep)
 	}
 	bad := f
-	bad.SHA256 = sha256Of("not the export")
+	bad.Ext = &PXARFileExtras{SHA256: sha256Of("not the export"), EFS: EFSRestored} // its own, not f's
+
 	rep, _ = VerifyRestored(context.Background(), []PXARExtractedFile{bad}, nil)
 	if len(rep.Failures) != 1 {
 		t.Errorf("a file that differs from the snapshot: report %+v, want one failure", rep)
@@ -226,7 +227,7 @@ func TestWinFinalVerifyEFS(t *testing.T) {
 	// What a plain read gives is a different size from the stored raw export,
 	// which is what used to be reported as not matching.
 	plain := f
-	plain.EFS = ""
+	plain.Ext = &PXARFileExtras{SHA256: sum}
 	if reason, _ := verifyOneFile(plain); reason == "" {
 		t.Logf("the plain read happens to match (size %d)", size)
 	} else {

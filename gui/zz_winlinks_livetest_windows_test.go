@@ -142,7 +142,7 @@ func TestLinuxLinksOnWindowsLive(t *testing.T) {
 	absSkipped := false
 	for _, f := range ex {
 		if f.Skipped {
-			t.Logf("left out (expected %v): %s: %s", f.Expected, f.Path, f.SkipReason)
+			t.Logf("left out (expected %v): %s: %s", f.Expected, f.Path, f.SkipReason())
 			if strings.HasSuffix(f.Path, `\abs`) && f.Expected {
 				absSkipped = true
 			}
@@ -274,7 +274,7 @@ func liveRestore(t *testing.T, o RestoreOptions) {
 	}
 	for _, f := range extracted {
 		if f.Skipped && !f.Expected {
-			t.Errorf("restore skipped %s: %s", f.Path, f.SkipReason)
+			t.Errorf("restore skipped %s: %s", f.Path, f.SkipReason())
 		}
 	}
 }

@@ -151,7 +151,7 @@ func TestTrailingDotAndSpaceBackUpAndRestore(t *testing.T) {
 	check := func(dest, how string, ex []PXARExtractedFile) {
 		for _, f := range ex {
 			if f.Skipped {
-				t.Errorf("%s: %s skipped: %s", how, f.Path, f.SkipReason)
+				t.Errorf("%s: %s skipped: %s", how, f.Path, f.SkipReason())
 			}
 		}
 		for rel, content := range files {
@@ -193,7 +193,7 @@ func TestTrailingDotAndSpaceBackUpAndRestore(t *testing.T) {
 
 	// Read back by the verify step and the restore-target check.
 	sum := sha256.Sum256([]byte(files[`dir.\file.`]))
-	if msg := verifyPlainFile(PXARExtractedFile{Path: filepath.Join(dest, `dir.`, `file.`), Size: uint64(len(files[`dir.\file.`])), SHA256: sum[:]}); msg != "" {
+	if msg := verifyPlainFile(PXARExtractedFile{Path: filepath.Join(dest, `dir.`, `file.`), Size: uint64(len(files[`dir.\file.`])), Ext: &PXARFileExtras{SHA256: sum[:]}}); msg != "" {
 		t.Errorf("verifyPlainFile: %s", msg)
 	}
 	if err := CheckRestoreTarget(dest, true); err != nil {

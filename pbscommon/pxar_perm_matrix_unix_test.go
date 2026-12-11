@@ -439,7 +439,7 @@ func verifyPermRestore(t *testing.T, pxar []byte, m permManifest) permTally {
 		}
 		for _, f := range res {
 			if f.Skipped {
-				t.Errorf("restore %s: %s skipped: %s", pass.name, f.Path, f.SkipReason)
+				t.Errorf("restore %s: %s skipped: %s", pass.name, f.Path, f.SkipReason())
 				tally.fail++
 			}
 		}
@@ -473,7 +473,7 @@ func verifyPermRestore(t *testing.T, pxar []byte, m permManifest) permTally {
 	}
 	for _, f := range res {
 		if f.Skipped {
-			t.Errorf("restore of %s alone: %s skipped: %s", sel, f.Path, f.SkipReason)
+			t.Errorf("restore of %s alone: %s skipped: %s", sel, f.Path, f.SkipReason())
 			r.fail++
 		}
 	}

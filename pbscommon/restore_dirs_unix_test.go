@@ -159,7 +159,7 @@ func TestRestoreAgainIntoReadOnlyFolders(t *testing.T) {
 		}
 		for _, f := range res {
 			if f.Skipped && (overwrite || !f.Expected) {
-				t.Errorf("%s: %s: %s", step, f.Path, f.SkipReason)
+				t.Errorf("%s: %s: %s", step, f.Path, f.SkipReason())
 			}
 		}
 		FinishDirs(res, false)

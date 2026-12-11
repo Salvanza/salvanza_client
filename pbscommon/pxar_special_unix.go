@@ -21,7 +21,7 @@ import (
 // root.
 func (pr *PXARReader) extractSpecial(e PXARTreeEntry, fullPath string, overwrite bool) PXARExtractedFile {
 	skip := func(reason string, expected bool) PXARExtractedFile {
-		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, SkipReason: reason}
+		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}}
 	}
 	kind := uint64(e.Mode) & IFMT
 	if (kind == IFCHR || kind == IFBLK) && os.Geteuid() != 0 {

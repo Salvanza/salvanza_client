@@ -120,7 +120,7 @@ func TestReservedNamesBackUpAndRestore(t *testing.T) {
 	check := func(dest, how string, ex []PXARExtractedFile) {
 		for _, f := range ex {
 			if f.Skipped {
-				t.Errorf("%s: %s skipped: %s", how, f.Path, f.SkipReason)
+				t.Errorf("%s: %s skipped: %s", how, f.Path, f.SkipReason())
 			}
 		}
 		for rel, content := range files {

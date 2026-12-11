@@ -396,10 +396,10 @@ func applyFileMeta(items fileMetaItems, opt FileMetaApplyOptions) (FileMetaApply
 				_ = os.Chtimes(OSPath(it.Path), mt, mt)
 			}
 		}
-		if it.File.DirNote != "" {
+		if it.File.DirNote() != "" {
 			res.DirNotes++
 			if res.DirNotes <= fileMetaLogLimit {
-				logf("Folder flag not put back on %s: %s", it.Path, it.File.DirNote)
+				logf("Folder flag not put back on %s: %s", it.Path, it.File.DirNote())
 			}
 		}
 		// The short name, object ID and encrypted flag of a folder: the file

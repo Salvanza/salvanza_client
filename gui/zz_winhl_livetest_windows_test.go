@@ -83,9 +83,9 @@ func TestWinHardlinksTimesAttrsLive(t *testing.T) {
 		}
 		failed := 0
 		for _, f := range ex {
-			if f.Skipped && !f.Expected && strings.Contains(f.SkipReason, "hard link not made") {
+			if f.Skipped && !f.Expected && strings.Contains(f.SkipReason(), "hard link not made") {
 				failed++
-				t.Logf("%s selective: %s: %s", mode, f.Path, f.SkipReason)
+				t.Logf("%s selective: %s: %s", mode, f.Path, f.SkipReason())
 			}
 		}
 		if failed == 0 {

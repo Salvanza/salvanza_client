@@ -72,7 +72,7 @@ func TestImmutableAndAppendRestoredLast(t *testing.T) {
 	}
 	for _, f := range res {
 		if f.Skipped {
-			t.Errorf("skipped %s: %s", f.Path, f.SkipReason)
+			t.Errorf("skipped %s: %s", f.Path, f.SkipReason())
 		}
 	}
 	ApplyDirTimes(res)

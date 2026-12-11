@@ -127,7 +127,7 @@ func TestE2EWin(t *testing.T) {
 			case f.Skipped:
 				failed++
 				if firstFail == "" {
-					firstFail = f.Path + ": " + f.SkipReason
+					firstFail = f.Path + ": " + f.SkipReason()
 				}
 			case f.IsDir:
 				dirs++

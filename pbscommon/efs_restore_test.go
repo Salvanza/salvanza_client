@@ -105,9 +105,9 @@ func TestRawEFSIsNeverWrittenAsPlainContent(t *testing.T) {
 		}
 		saved := 0
 		for _, f := range files {
-			if f.EFS == EFSSaved {
+			if f.EFS() == EFSSaved {
 				saved++
-				if !strings.HasSuffix(f.Path, ".efs") || f.ArchivePath != "" || f.EFSNote == "" {
+				if !strings.HasSuffix(f.Path, ".efs") || f.ArchivePath != "" || f.EFSNote() == "" {
 					t.Errorf("saved result: %+v", f)
 				}
 			}
@@ -163,7 +163,7 @@ func TestSummarizeEFSOlderBackupsRestoredAsPlain(t *testing.T) {
 	files := []PXARExtractedFile{
 		{Path: "/r/old1.txt", ArchivePath: "old1.txt"},
 		{Path: "/r/old2.txt", ArchivePath: "old2.txt"},
-		{Path: "/r/new.txt.efs", EFS: EFSSaved, EFSNote: "x"},
+		{Path: "/r/new.txt.efs", Ext: &PXARFileExtras{EFS: EFSSaved, EFSNote: "x"}},
 		{Path: "/r/notrestored.txt", Skipped: true},
 	}
 	s := SummarizeEFS(files, meta)
@@ -183,8 +183,8 @@ func TestSummarizeEFSOlderBackupsRestoredAsPlain(t *testing.T) {
 
 func TestSummarizeEFSCertificateWarning(t *testing.T) {
 	files := []PXARExtractedFile{
-		{Path: `C:\r\a.txt`, ArchivePath: "a.txt", EFS: EFSRestored},
-		{Path: `C:\r\b.txt`, ArchivePath: "b.txt", EFS: EFSRestored, EFSNote: "does not hold the EFS certificate"},
+		{Path: `C:\r\a.txt`, ArchivePath: "a.txt", Ext: &PXARFileExtras{EFS: EFSRestored}},
+		{Path: `C:\r\b.txt`, ArchivePath: "b.txt", Ext: &PXARFileExtras{EFS: EFSRestored, EFSNote: "does not hold the EFS certificate"}},
 	}
 	s := SummarizeEFS(files, nil)
 	if s.Restored != 2 || s.NoCert != 1 {

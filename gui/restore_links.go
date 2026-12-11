@@ -30,10 +30,10 @@ func logLinksKeptTargets(files []pbscommon.PXARExtractedFile) {
 		n++
 		if n <= linkNoteLimit {
 			kind := "link"
-			if f.LinkKind == pbscommon.LinkKindJunction {
+			if f.LinkKind() == pbscommon.LinkKindJunction {
 				kind = "junction"
 			}
-			writeBackupLog(fmt.Sprintf("Note: %s %s restored pointing to %s, as recorded", kind, f.Path, f.LinkTarget))
+			writeBackupLog(fmt.Sprintf("Note: %s %s restored pointing to %s, as recorded", kind, f.Path, f.LinkTarget()))
 		}
 	}
 	if n > 0 {

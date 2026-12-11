@@ -243,7 +243,7 @@ func TestSplitBadReferenceCheckedOnRead(t *testing.T) {
 		failed := false
 		for _, f := range res {
 			if strings.HasSuffix(filepath.ToSlash(f.Path), "d/four.txt") {
-				failed = f.Skipped && !f.Expected && strings.Contains(f.SkipReason, "matching payload header")
+				failed = f.Skipped && !f.Expected && strings.Contains(f.SkipReason(), "matching payload header")
 			}
 		}
 		if !failed {

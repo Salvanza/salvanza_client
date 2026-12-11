@@ -260,7 +260,7 @@ func TestWinFixesLabelsAuditAndLinks(t *testing.T) {
 		fin, files := restoreWith(t, archive, meta, dest, parallel)
 		for _, f := range files {
 			if f.Skipped {
-				t.Errorf("parallel=%v: skipped %s: %s", parallel, f.Path, f.SkipReason)
+				t.Errorf("parallel=%v: skipped %s: %s", parallel, f.Path, f.SkipReason())
 			}
 		}
 		for _, l := range fin.Meta.DetailLines() {
@@ -438,16 +438,16 @@ func TestWinFixesCaseCollision(t *testing.T) {
 			failed, kept := 0, 0
 			for _, f := range files {
 				switch {
-				case f.Skipped && f.Expected && f.SkipReason == "already exists":
+				case f.Skipped && f.Expected && f.SkipReason() == "already exists":
 					kept++
 				case f.Skipped && !f.Expected:
 					failed++
 					for _, w := range []string{"a.txt", "A.txt", "differ only in case", "fsutil file setCaseSensitiveInfo"} {
-						if !strings.Contains(f.SkipReason, w) {
-							t.Errorf("reason lacks %q: %s", w, f.SkipReason)
+						if !strings.Contains(f.SkipReason(), w) {
+							t.Errorf("reason lacks %q: %s", w, f.SkipReason())
 						}
 					}
-					t.Logf("overwrite=%v parallel=%v: %s: %s", overwrite, parallel, f.Path, f.SkipReason)
+					t.Logf("overwrite=%v parallel=%v: %s: %s", overwrite, parallel, f.Path, f.SkipReason())
 				}
 			}
 			if failed != 1 || kept != 0 {
@@ -474,7 +474,7 @@ func TestWinFixesCaseCollision(t *testing.T) {
 	}
 	for _, f := range files {
 		if f.Skipped {
-			t.Errorf("case-sensitive folder: skipped %s: %s", f.Path, f.SkipReason)
+			t.Errorf("case-sensitive folder: skipped %s: %s", f.Path, f.SkipReason())
 		}
 	}
 	if ents, _ := os.ReadDir(filepath.Join(dest, "cs")); len(ents) != 3 {

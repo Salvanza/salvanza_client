@@ -14,7 +14,7 @@ func TestWriteUnixPermsScript(t *testing.T) {
 		{Path: filepath.Join(dest, "home", ".ssh"), IsDir: true, RawMode: 0o40700, UID: 1000, GID: 1000},
 		{Path: filepath.Join(dest, "home", ".ssh", "id_ed25519"), RawMode: 0o100600, UID: 1000, GID: 1000},
 		{Path: filepath.Join(dest, "bin", "it's"), RawMode: 0o104755, UID: 0, GID: 0},
-		{Path: filepath.Join(dest, "link"), Mode: os.ModeSymlink | 0o777, LinkTarget: "home", UID: 1000, GID: 1000},
+		{Path: filepath.Join(dest, "link"), Mode: os.ModeSymlink | 0o777, Ext: &PXARFileExtras{LinkTarget: "home"}, UID: 1000, GID: 1000},
 		{Path: filepath.Join(dest, "skipped"), Skipped: true, RawMode: 0o100644, UID: 5},
 		{Path: filepath.Join(t.TempDir(), "elsewhere"), RawMode: 0o100644, UID: 5},
 	}

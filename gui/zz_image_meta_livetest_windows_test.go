@@ -117,11 +117,11 @@ func TestLiveImageMeta(t *testing.T) {
 		// The EFS file is the one file that may fail.
 		for _, x := range extracted {
 			if x.Skipped && !x.Expected {
-				if strings.Contains(x.Path, "secret.txt") && x.SkipReason == imagefs.EFSReason {
-					t.Logf("%s: %s refused: %s", v.name, filepath.Base(x.Path), x.SkipReason)
+				if strings.Contains(x.Path, "secret.txt") && x.SkipReason() == imagefs.EFSReason {
+					t.Logf("%s: %s refused: %s", v.name, filepath.Base(x.Path), x.SkipReason())
 					continue
 				}
-				t.Errorf("%s: %s failed: %s", v.name, x.Path, x.SkipReason)
+				t.Errorf("%s: %s failed: %s", v.name, x.Path, x.SkipReason())
 			}
 		}
 		if rerr != nil && !strings.Contains(rerr.Error(), "1 failed files") {

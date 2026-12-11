@@ -319,7 +319,7 @@ func (pr *PXARReader) windowsMadeArchive() bool {
 // extractSymlink creates one symbolic link entry.
 func (pr *PXARReader) extractSymlink(e PXARTreeEntry, fullPath string, overwrite bool) PXARExtractedFile {
 	skip := func(reason string, expected bool) PXARExtractedFile {
-		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, SkipReason: reason}
+		return PXARExtractedFile{Path: fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}}
 	}
 	if runtime.GOOS == "windows" {
 		return pr.createWindowsLink(e, fullPath, overwrite)
@@ -361,7 +361,7 @@ func (pr *PXARReader) extractSymlink(e PXARTreeEntry, fullPath string, overwrite
 	return PXARExtractedFile{
 		Path: fullPath, ArchivePath: e.Path,
 		Mode: os.ModeSymlink | 0777, ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
-		LinkTarget: e.LinkTarget,
+		Ext: extrasOf(PXARFileExtras{LinkTarget: e.LinkTarget}),
 	}
 }
 
@@ -481,6 +481,12 @@ func (e PXARTreeEntry) IsSpecial() bool {
 }
 
 // PXARExtractedFile represents an extracted file (or directory) with metadata.
+//
+// A restore keeps one for every file it writes until its last pass, so the
+// record holds only what most files have. The details few files have (a skip
+// reason, a hash, notes, link targets, EFS) are in Ext, which is nil when none
+// is set: read them through the methods of the same name (SkipReason and so
+// on), and set them through Extras.
 type PXARExtractedFile struct {
 	Path string
 	// ArchivePath is the entry's path inside the archive (forward slashes,
@@ -491,6 +497,7 @@ type PXARExtractedFile struct {
 	// ACL/attributes side-car, keyed by this same relative path).
 	ArchivePath string
 	Size        uint64
+	ModTime     int64
 	Mode        os.FileMode
 	// RawMode, UID and GID are the recorded st_mode (with setuid/setgid/sticky),
 	// owner and group; ModNanos is the sub-second mtime.
@@ -498,13 +505,14 @@ type PXARExtractedFile struct {
 	UID      uint32
 	GID      uint32
 	ModNanos uint32
-	ModTime  int64
+	// PrevMode: see Unlocked.
+	PrevMode os.FileMode
+	// MetaOpts: see Meta.
+	MetaOpts EntryMetaOptions
 	// ModTimeSet: see PXARTreeEntry.ModTimeSet.
 	ModTimeSet bool
 	IsDir      bool
-	Data       []byte
 	Skipped    bool
-	SkipReason string
 	// Expected marks a deliberate, non-error skip (e.g. a file left untouched
 	// because overwrite was disabled). Error skips (open/write/rename/mkdir
 	// failures) leave this false so they still fail the restore.
@@ -529,21 +537,30 @@ type PXARExtractedFile struct {
 	// before. FinishDirs applies the recorded mode from PrevMode, so the
 	// folder is never left more open than it was.
 	Unlocked bool
-	PrevMode os.FileMode
 	// FixedPerms marks a folder from an archive that records no real
 	// permissions or owner (SetFixedPermissions): FinishDirs leaves its mode
 	// and owner as the restore created them.
 	FixedPerms bool
-	// SHA256 is the hash of the payload as written, set only for files when
-	// the reader was told to hash (SetHashFiles).
-	SHA256 []byte
 	// Meta is the entry's recorded details (see PXARTreeEntry.Meta) and
 	// MetaOpts which of them the restore applies (SetRestoreDetails). A
 	// file's extended attributes and ACL are applied as it is written, a
 	// folder's by FinishDirs, and file attributes such as immutable by
 	// ApplyEntryFlags last. MetaNotes says what could not be applied.
-	Meta      *EntryMeta
-	MetaOpts  EntryMetaOptions
+	Meta *EntryMeta
+	// Ext holds the details few files have; nil when none of them is set.
+	Ext *PXARFileExtras
+}
+
+// PXARFileExtras holds the details of a PXARExtractedFile that few files have,
+// so that a restore of millions of files does not keep room for them in every
+// record. A field left at its zero value means the same as no PXARFileExtras.
+type PXARFileExtras struct {
+	Data       []byte
+	SkipReason string
+	// SHA256 is the hash of the payload as written, set only for files when
+	// the reader was told to hash (SetHashFiles).
+	SHA256 []byte
+	// MetaNotes says what of Meta could not be applied.
 	MetaNotes []string
 	// DirNote says why a folder's recorded flag (case sensitive, Windows) could
 	// not be put back, "" when it was or there was none.
@@ -562,6 +579,108 @@ type PXARExtractedFile struct {
 	// why, or what the restoring account lacks (the certificate).
 	EFS     string
 	EFSNote string
+}
+
+// extrasOf returns x as a file's rare details, nil when none of them is set,
+// so that a file with none keeps nothing for them.
+func extrasOf(x PXARFileExtras) *PXARFileExtras {
+	if x.Data == nil && x.SkipReason == "" && x.SHA256 == nil && x.MetaNotes == nil && x.DirNote == "" &&
+		x.HardlinkTo == "" && x.LinkTarget == "" && x.LinkKind == "" && x.EFS == "" && x.EFSNote == "" {
+		return nil
+	}
+	return &x
+}
+
+// Extras returns f's rare details for setting one, adding them first when f
+// has none. A copy of a PXARExtractedFile shares them with the original.
+func (f *PXARExtractedFile) Extras() *PXARFileExtras {
+	if f.Ext == nil {
+		f.Ext = &PXARFileExtras{}
+	}
+	return f.Ext
+}
+
+// The rare details of a PXARExtractedFile, each its zero value when f has none.
+
+// Data returns f's Data.
+func (f PXARExtractedFile) Data() []byte {
+	if f.Ext == nil {
+		return nil
+	}
+	return f.Ext.Data
+}
+
+// SkipReason returns why f was skipped, "" when it was not.
+func (f PXARExtractedFile) SkipReason() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.SkipReason
+}
+
+// SHA256 returns the hash of f's payload as written (see PXARFileExtras).
+func (f PXARExtractedFile) SHA256() []byte {
+	if f.Ext == nil {
+		return nil
+	}
+	return f.Ext.SHA256
+}
+
+// MetaNotes returns what of f's Meta could not be applied.
+func (f PXARExtractedFile) MetaNotes() []string {
+	if f.Ext == nil {
+		return nil
+	}
+	return f.Ext.MetaNotes
+}
+
+// DirNote returns why a folder's recorded flag could not be put back.
+func (f PXARExtractedFile) DirNote() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.DirNote
+}
+
+// HardlinkTo returns, for a hard link the restore made, the restored path of
+// the file it is another name of.
+func (f PXARExtractedFile) HardlinkTo() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.HardlinkTo
+}
+
+// LinkTarget returns, for a link the restore made, the target it was made with.
+func (f PXARExtractedFile) LinkTarget() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.LinkTarget
+}
+
+// LinkKind returns file, dir or junction for a link made on Windows.
+func (f PXARExtractedFile) LinkKind() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.LinkKind
+}
+
+// EFS returns EFSRestored or EFSSaved for an NTFS-encrypted file, "" otherwise.
+func (f PXARExtractedFile) EFS() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.EFS
+}
+
+// EFSNote returns why an NTFS-encrypted file was saved rather than restored.
+func (f PXARExtractedFile) EFSNote() string {
+	if f.Ext == nil {
+		return ""
+	}
+	return f.Ext.EFSNote
 }
 
 // Values of PXARExtractedFile.EFS.
@@ -1674,7 +1793,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if isUnsafeArchivePath(e.Path) {
 			extracted = append(extracted, PXARExtractedFile{
 				Path: e.Path, IsDir: e.IsDir,
-				Skipped: true, SkipReason: "unsafe archive path refused (possible traversal)",
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: "unsafe archive path refused (possible traversal)"},
 			})
 			return nil
 		}
@@ -1689,7 +1808,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if pr.underCreatedLink(fullPath) {
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, IsDir: e.IsDir,
-				Skipped: true, SkipReason: "refused: path runs through a symlink restored from the archive",
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: "refused: path runs through a symlink restored from the archive"},
 			})
 			return nil
 		}
@@ -1722,7 +1841,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			if err := pr.writableDir(osp); err != nil {
 				extracted = append(extracted, PXARExtractedFile{
 					Path: fullPath, IsDir: true,
-					Skipped: true, SkipReason: fmt.Sprintf("mkdir: %v", err),
+					Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir: %v", err)},
 				})
 				return nil
 			}
@@ -1730,7 +1849,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 				Path: fullPath, ArchivePath: e.Path, IsDir: true,
 				Mode: os.FileMode(e.Mode & 0777), ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
 				RawMode: e.Mode, UID: e.UID, GID: e.GID, KeepOwnTime: keepTime, Existed: existed, FixedPerms: pr.fixedFileMode != 0,
-				Meta: e.Meta, MetaOpts: pr.metaOpts, DirNote: pr.initDir(e.Path, osp),
+				Meta: e.Meta, MetaOpts: pr.metaOpts, Ext: extrasOf(PXARFileExtras{DirNote: pr.initDir(e.Path, osp)}),
 			})
 			return nil
 		}
@@ -1740,7 +1859,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if err := pr.writableDir(filepath.Dir(osp)); err != nil {
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("mkdir parent: %v", err),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir parent: %v", err)},
 			})
 			return nil
 		}
@@ -1751,7 +1870,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if why := pr.caseClash(fullPath); why != "" {
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: why,
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: why},
 			})
 			return nil
 		}
@@ -1759,7 +1878,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			if _, err := os.Stat(osp); err == nil {
 				extracted = append(extracted, PXARExtractedFile{
 					Path: fullPath, Size: e.Size,
-					Skipped: true, Expected: true, SkipReason: "already exists",
+					Skipped: true, Expected: true, Ext: &PXARFileExtras{SkipReason: "already exists"},
 				})
 				return nil
 			}
@@ -1784,7 +1903,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		if err != nil {
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("open: %v", err),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("open: %v", err)},
 			})
 			return nil
 		}
@@ -1805,7 +1924,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			_ = os.Remove(tmpPath)
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("write: %v", copyErr),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("write: %v", copyErr)},
 			})
 			return nil
 		}
@@ -1813,7 +1932,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			_ = os.Remove(tmpPath)
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("close: %v", closeErr),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("close: %v", closeErr)},
 			})
 			return nil
 		}
@@ -1824,7 +1943,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			_ = os.Remove(tmpPath)
 			extracted = append(extracted, PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("rename: %v", renErr),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("rename: %v", renErr)},
 			})
 			return nil
 		}
@@ -1842,9 +1961,9 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		res := PXARExtractedFile{
 			Path: pl.path, ArchivePath: e.Path, Size: e.Size,
 			Mode: os.FileMode(e.Mode & 0777), ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
-			RawMode: e.Mode, UID: e.UID, GID: e.GID, SHA256: sum,
-			Meta: e.Meta, MetaOpts: pr.metaOpts, MetaNotes: notes,
-			EFS: pl.efs, EFSNote: pl.note,
+			RawMode: e.Mode, UID: e.UID, GID: e.GID,
+			Meta: e.Meta, MetaOpts: pr.metaOpts,
+			Ext: extrasOf(PXARFileExtras{SHA256: sum, MetaNotes: notes, EFS: pl.efs, EFSNote: pl.note}),
 		}
 		if pl.efs == EFSSaved {
 			res.ArchivePath = "" // a saved export gets none of the file's recorded details
@@ -1922,13 +2041,13 @@ func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted []PXARExt
 	}
 	written := make(map[string]PXARExtractedFile)
 	for _, f := range extracted {
-		if !f.Skipped && !f.IsDir && f.ArchivePath != "" && f.Mode&os.ModeSymlink == 0 && f.HardlinkTo == "" && f.RawMode&uint32(IFMT) != uint32(IFIFO) {
+		if !f.Skipped && !f.IsDir && f.ArchivePath != "" && f.Mode&os.ModeSymlink == 0 && f.HardlinkTo() == "" && f.RawMode&uint32(IFMT) != uint32(IFIFO) {
 			written[f.ArchivePath] = f
 		}
 	}
 	for _, l := range links {
 		fail := func(reason string, expected bool) {
-			extracted = append(extracted, PXARExtractedFile{Path: l.fullPath, Skipped: true, Expected: expected, SkipReason: reason})
+			extracted = append(extracted, PXARExtractedFile{Path: l.fullPath, Skipped: true, Expected: expected, Ext: &PXARFileExtras{SkipReason: reason}})
 		}
 		osp := OSPath(l.fullPath)
 		if fi, err := os.Lstat(osp); err == nil {
@@ -1961,7 +2080,7 @@ func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted []PXARExt
 		extracted = append(extracted, PXARExtractedFile{
 			Path: l.fullPath, ArchivePath: l.e.Path, Size: t.Size, Mode: t.Mode, RawMode: t.RawMode,
 			UID: t.UID, GID: t.GID, ModTime: t.ModTime, ModNanos: t.ModNanos, ModTimeSet: t.ModTimeSet,
-			HardlinkTo: t.Path,
+			Ext: &PXARFileExtras{HardlinkTo: t.Path},
 		})
 	}
 	return extracted
@@ -2158,7 +2277,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 		if isUnsafeArchivePath(e.Path) {
 			appendResult(PXARExtractedFile{
 				Path: e.Path, IsDir: e.IsDir,
-				Skipped: true, SkipReason: "unsafe archive path refused (possible traversal)",
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: "unsafe archive path refused (possible traversal)"},
 			})
 			return nil
 		}
@@ -2169,7 +2288,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 		if pr.underCreatedLink(fullPath) {
 			appendResult(PXARExtractedFile{
 				Path: fullPath, IsDir: e.IsDir,
-				Skipped: true, SkipReason: "refused: path runs through a symlink restored from the archive",
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: "refused: path runs through a symlink restored from the archive"},
 			})
 			return nil
 		}
@@ -2197,7 +2316,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 			if err := pr.writableDir(osp); err != nil {
 				appendResult(PXARExtractedFile{
 					Path: fullPath, IsDir: true,
-					Skipped: true, SkipReason: fmt.Sprintf("mkdir: %v", err),
+					Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir: %v", err)},
 				})
 				return nil
 			}
@@ -2205,21 +2324,21 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 				Path: fullPath, ArchivePath: e.Path, IsDir: true,
 				Mode: os.FileMode(e.Mode & 0777), ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
 				RawMode: e.Mode, UID: e.UID, GID: e.GID, KeepOwnTime: keepTime, Existed: existed, FixedPerms: pr.fixedFileMode != 0,
-				Meta: e.Meta, MetaOpts: pr.metaOpts, DirNote: pr.initDir(e.Path, osp),
+				Meta: e.Meta, MetaOpts: pr.metaOpts, Ext: extrasOf(PXARFileExtras{DirNote: pr.initDir(e.Path, osp)}),
 			})
 			return nil
 		}
 		if err := pr.writableDir(filepath.Dir(osp)); err != nil {
 			appendResult(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: fmt.Sprintf("mkdir parent: %v", err),
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("mkdir parent: %v", err)},
 			})
 			return nil
 		}
 		if why := pr.caseClash(fullPath); why != "" {
 			appendResult(PXARExtractedFile{
 				Path: fullPath, Size: e.Size,
-				Skipped: true, SkipReason: why,
+				Skipped: true, Ext: &PXARFileExtras{SkipReason: why},
 			})
 			return nil
 		}
@@ -2227,7 +2346,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 			if _, err := os.Stat(osp); err == nil {
 				appendResult(PXARExtractedFile{
 					Path: fullPath, Size: e.Size,
-					Skipped: true, Expected: true, SkipReason: "already exists",
+					Skipped: true, Expected: true, Ext: &PXARFileExtras{SkipReason: "already exists"},
 				})
 				return nil
 			}
@@ -2304,7 +2423,7 @@ func (pr *PXARReader) extractOneFileParallel(e PXARTreeEntry, fullPath string, p
 	if err != nil {
 		return PXARExtractedFile{
 			Path: fullPath, Size: e.Size,
-			Skipped: true, SkipReason: fmt.Sprintf("open: %v", err),
+			Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("open: %v", err)},
 		}
 	}
 	tmpPath := out.Name()
@@ -2327,14 +2446,14 @@ func (pr *PXARReader) extractOneFileParallel(e PXARTreeEntry, fullPath string, p
 		_ = os.Remove(tmpPath)
 		return PXARExtractedFile{
 			Path: fullPath, Size: e.Size,
-			Skipped: true, SkipReason: fmt.Sprintf("write: %v", copyErr),
+			Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("write: %v", copyErr)},
 		}
 	}
 	if closeErr != nil {
 		_ = os.Remove(tmpPath)
 		return PXARExtractedFile{
 			Path: fullPath, Size: e.Size,
-			Skipped: true, SkipReason: fmt.Sprintf("close: %v", closeErr),
+			Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("close: %v", closeErr)},
 		}
 	}
 
@@ -2345,7 +2464,7 @@ func (pr *PXARReader) extractOneFileParallel(e PXARTreeEntry, fullPath string, p
 		_ = os.Remove(tmpPath)
 		return PXARExtractedFile{
 			Path: fullPath, Size: e.Size,
-			Skipped: true, SkipReason: fmt.Sprintf("rename: %v", renErr),
+			Skipped: true, Ext: &PXARFileExtras{SkipReason: fmt.Sprintf("rename: %v", renErr)},
 		}
 	}
 	osp = pl.osp
@@ -2362,9 +2481,9 @@ func (pr *PXARReader) extractOneFileParallel(e PXARTreeEntry, fullPath string, p
 	res := PXARExtractedFile{
 		Path: pl.path, ArchivePath: e.Path, Size: e.Size,
 		Mode: os.FileMode(e.Mode & 0777), ModTime: e.ModTime, ModNanos: e.ModNanos, ModTimeSet: e.ModTimeSet,
-		RawMode: e.Mode, UID: e.UID, GID: e.GID, SHA256: sum,
-		Meta: e.Meta, MetaOpts: pr.metaOpts, MetaNotes: notes,
-		EFS: pl.efs, EFSNote: pl.note,
+		RawMode: e.Mode, UID: e.UID, GID: e.GID,
+		Meta: e.Meta, MetaOpts: pr.metaOpts,
+		Ext: extrasOf(PXARFileExtras{SHA256: sum, MetaNotes: notes, EFS: pl.efs, EFSNote: pl.note}),
 	}
 	if pl.efs == EFSSaved {
 		res.ArchivePath = "" // a saved export gets none of the file's recorded details
