@@ -49,12 +49,15 @@ func folderTimeJobs(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMet
 	if opt.KeepNewTimes {
 		return nil
 	}
-	var idx map[string]FileMetaEntry
+	// The folders' recorded times by path (a copy of each whole entry took
+	// much more memory with millions of them).
+	type times struct{ created, accessed int64 }
+	var idx map[string]times
 	if meta != nil && opt.Created {
-		idx = make(map[string]FileMetaEntry, len(meta.Entries))
-		for _, e := range meta.Entries {
-			if e.IsDir {
-				idx[e.Path] = e
+		idx = map[string]times{}
+		for i := range meta.Entries {
+			if e := &meta.Entries[i]; e.IsDir {
+				idx[e.Path] = times{e.Created, e.Accessed}
 			}
 		}
 	}
@@ -65,7 +68,7 @@ func folderTimeJobs(files []PXARExtractedFile, meta *BackupFileMeta, opt FileMet
 		}
 		j := folderTimeJob{path: f.Path, mod: time.Unix(f.ModTime, int64(f.ModNanos))}
 		if e, ok := idx[f.ArchivePath]; ok && f.ArchivePath != "" {
-			j.created, j.accessed = e.Created, e.Accessed
+			j.created, j.accessed = e.created, e.accessed
 		}
 		dirs = append(dirs, j)
 	}
