@@ -97,7 +97,9 @@ func (h *harness) screen() string {
 
 func (h *harness) waitFor(s string) {
 	h.t.Helper()
-	h.waitForWithin(s, 5*time.Second)
+	// 15 s: a wait that succeeds returns at once, and a busy CI runner has
+	// taken more than 5 s to redraw (TestSettingsFileExportImport, 11/12/2026).
+	h.waitForWithin(s, 15*time.Second)
 }
 
 // waitForWithin is waitFor with a longer allowance, for a step that follows a
