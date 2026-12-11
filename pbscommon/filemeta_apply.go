@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -50,22 +49,15 @@ func (pbs *PBSClient) DownloadFileMeta() (*CombinedBackupFileMeta, error) {
 	return meta, nil
 }
 
-// decodeFileMetaBlob decodes the details blob as stored: gzipped JSON.
+// decodeFileMetaBlob decodes the details blob as stored: gzipped JSON, read as
+// it is unpacked (filemeta_decode.go).
 func decodeFileMetaBlob(raw []byte) (*CombinedBackupFileMeta, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = gz.Close() }()
-	payload, err := io.ReadAll(gz)
-	if err != nil {
-		return nil, err
-	}
-	var meta CombinedBackupFileMeta
-	if err := json.Unmarshal(payload, &meta); err != nil {
-		return nil, err
-	}
-	return &meta, nil
+	return decodeFileMetaStream(gz, true)
 }
 
 // LinkInfoFor returns the lookup a restore hands the reader (SetLinkInfo) to
