@@ -26,15 +26,23 @@ func TestHasTrailingDotOrSpace(t *testing.T) {
 }
 
 func TestAbsPathKeepsTrailingDot(t *testing.T) {
-	if got, err := AbsPath(`C:\data\notes.`); err != nil || got != `C:\data\notes.` {
-		t.Errorf("AbsPath absolute = %q, %v", got, err)
+	root := t.TempDir()
+	t.Cleanup(func() { _ = os.RemoveAll(`\\?\` + root) })
+	// A folder that really is called "notes." keeps its name.
+	if err := os.Mkdir(`\\?\`+filepath.Join(root, "notes."), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	if got, err := AbsPath(`C:\data\.\x.\`); err != nil || got != `C:\data\x.` {
-		t.Errorf("AbsPath unclean = %q, %v", got, err)
+	want := filepath.Join(root, "notes.")
+	if got, err := AbsPath(want); err != nil || got != want {
+		t.Errorf("AbsPath existing = %q, %v; want %q", got, err, want)
 	}
-	wd, _ := os.Getwd()
-	if got, err := AbsPath(`rel.\x`); err != nil || got != filepath.Join(wd, `rel.`, `x`) {
-		t.Errorf("AbsPath relative = %q, %v", got, err)
+	if got, err := AbsPath(root + `\.\notes.\`); err != nil || got != want {
+		t.Errorf("AbsPath unclean = %q, %v; want %q", got, err, want)
+	}
+	// No entry of that exact name: Windows' usual tidying, so a stray
+	// trailing space or dot typed after a folder name still finds the folder.
+	if got, err := AbsPath(root + ` `); err != nil || got != root {
+		t.Errorf("AbsPath stray space = %q, %v; want %q", got, err, root)
 	}
 	if got, err := AbsPath(`C:\data\plain`); err != nil || got != `C:\data\plain` {
 		t.Errorf("AbsPath plain = %q, %v", got, err)

@@ -171,13 +171,16 @@ func CreateVSSSnapshot(paths []string, needFiles bool, backup_callback func(sn m
 	snapshots := make(map[string]SnapShot)
 
 	for _, path := range paths {
-		if filepath.IsAbs(path) {
-			// filepath.Abs would strip a trailing dot or space from a folder
-			// name (GetFullPathName); an absolute path only needs cleaning.
-			path = filepath.Clean(path)
-		} else {
-			path, _ = filepath.Abs(path)
+		// filepath.Abs strips a trailing dot or space from a folder name
+		// (GetFullPathName). Keep the exact name when a folder of that exact
+		// name exists (made by Linux); otherwise Windows' usual tidying.
+		abs, _ := filepath.Abs(path)
+		if clean := filepath.Clean(path); filepath.IsAbs(path) && clean != abs && !strings.HasPrefix(clean, `\\`) {
+			if _, err := os.Lstat(`\\?\` + clean); err == nil {
+				abs = clean
+			}
 		}
+		path = abs
 		volName := filepath.VolumeName(path)
 		volName += "\\"
 		subPath := path[len(volName):] //Strp C:\, 3 chars or whatever it is

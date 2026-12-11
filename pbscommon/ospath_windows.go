@@ -62,17 +62,24 @@ func AbsPath(path string) (string, error) {
 	if path == "" || strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
 		return filepath.Abs(path)
 	}
-	if filepath.IsAbs(path) {
-		return filepath.Clean(path), nil
-	}
 	if !hasTrailingDotOrSpace(path) {
 		return filepath.Abs(path)
 	}
-	wd, err := os.Getwd()
-	if err != nil {
-		return "", err
+	p := filepath.Clean(path)
+	if !filepath.IsAbs(p) {
+		wd, err := os.Getwd()
+		if err != nil {
+			return "", err
+		}
+		p = filepath.Join(wd, p)
 	}
-	return filepath.Join(wd, path), nil
+	// Keep the exact name only when an entry of that exact name exists, so a
+	// folder typed with a stray trailing space ("D:\Data ") still means
+	// D:\Data, as it always has.
+	if _, err := os.Lstat(LongPath(p)); err != nil {
+		return filepath.Abs(path)
+	}
+	return p, nil
 }
 
 // hasTrailingDotOrSpace reports whether any element of path ends in a dot or
