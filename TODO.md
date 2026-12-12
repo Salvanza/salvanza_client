@@ -5,7 +5,7 @@ What is still open after 2.0. Finished work is in [CHANGELOG.md](CHANGELOG.md).
 ## Release and distribution
 
 - [ ] **Authenticode signing** of the programs and the MSIs, through SignPath Foundation (free for open source, signs builds from CI). Pending; until then SmartScreen and Defender may warn, and the checksums and the build attestation are the proof of origin. Once signed, check that the signature shows in the file properties and that a fresh Windows 11 install gives no SmartScreen warning.
-- [ ] **Salvanza's own icon and header logo.** The rename to Salvanza for Proxmox Backup Server is done (programs, folders, packages, MSI, the `salvanza-cli` command line); the unbranded app still wants artwork of its own.
+- [x] **Salvanza's own icon.** Done: the programs, MSI and app use Salvanza's icon (`installer/icons/salvanza-gui.ico`, `gui/Icon.png`); the rebranded builds keep their own.
 - [ ] **Installer: another brand found, replace it or install beside it.** Today every brand's MSI (Salvanza, Nimbus Backup, Etitech Backup) removes any other brand's install, and the new service removes the other brands' services and takes over their settings when it has none. The installer could detect another brand and ask whether to replace it (today's behaviour) or install side by side, each with its own service, folders and settings. Side by side also needs the services not to share the local API port (`127.0.0.1:18765`) and the command line's one-run-at-a-time lock to be thought through.
 - [ ] Maybe: without a subcommand, `salvanza-cli` could choose the kind of backup from the options: `-backupdir` (or `-backupstream`) for folders, `-backupdev` for disks, from the command line or the config file. Later, one run could back up both.
 - [ ] **"Unable to automatically close all requested applications" on removal.** Removing the app from a desktop (Programs and Features, or `msiexec /x` with a UI) shows it every time the background service is running; OK carries on and the removal completes. Windows Installer's Restart Manager check runs before the package stops the service, finds `salvanza-svc` (before the rename, `ProxmoxBackupClientSVC`) holding its program file and ends with error 350 (restart required). Stop the service before that check, or change how the package uses Restart Manager (`MSIRESTARTMANAGERCONTROL`, `MSIRMSHUTDOWN`), without breaking upgrades and repairs; details in [MSI_UNINSTALL_TEST.md](MSI_UNINSTALL_TEST.md), where the removal pages themselves now pass.
@@ -44,10 +44,10 @@ What is still open after 2.0. Finished work is in [CHANGELOG.md](CHANGELOG.md).
 - [x] **An app package for Alpine** (x86_64 `.apk`, tested on Alpine 3.23). Done for 2.1.
 - [x] **Alpine: an aarch64 package** (the same build on the arm64 runner).
 - [ ] Alpine: a real apk repository with a project signing key instead of `--allow-untrusted`.
-- [ ] Apple silicon: the macOS service for arm64 is built and expected to work, but has not been tried on a real Apple silicon Mac.
+- [x] **Apple silicon.** Tested on GitHub's Apple silicon runners (`macos-latest`) in the restore and end-to-end matrices, and on Intel (`macos-15-intel`), on every run of those workflows. Not yet tried on a physical Apple silicon Mac.
 - [ ] Per-user rights on the service API, from the caller identity the system already provides (#163).
 - [ ] A Docker image of `salvanza-cli` for Synology and QNAP NAS (#164).
-- [ ] Waking from sleep and Modern Standby: known limits, and reports (#169).
+- [x] **Waking from sleep.** Done for 2.1: each timetable can wake the computer from sleep or hibernate, a set can run when the computer wakes, the app says waking is best effort on Modern Standby computers, and a set chooses what the computer does after its backup. #169 stays open to collect reports of machines that do not wake.
 - [ ] Optional password protection for the administrative panel (#170).
 
 ## Bare-metal restore ISO
