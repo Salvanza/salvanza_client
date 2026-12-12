@@ -42,3 +42,29 @@ func TestApplyEntryFlagsOneSummaryNote(t *testing.T) {
 		t.Errorf("notes %v", n)
 	}
 }
+
+// A folder gets its attributes after everything in it (an immutable folder
+// takes no more changes), deeper folders first; files as the list has them.
+func TestApplyEntryFlagsFoldersAfterContents(t *testing.T) {
+	savedF, savedS := applyFlagsOS, applyFlagsSupported
+	defer func() { applyFlagsOS, applyFlagsSupported = savedF, savedS }()
+	var order []string
+	applyFlagsOS = func(path string, flags uint64) error { order = append(order, path); return nil }
+	applyFlagsSupported = FlagImmutable
+	o := EntryMetaOptions{Attributes: true}
+	m := &EntryMeta{Flags: FlagImmutable}
+	files := []PXARExtractedFile{
+		{Path: "d", IsDir: true, Meta: m, MetaOpts: o},
+		{Path: "d/a", Meta: m, MetaOpts: o},
+		{Path: "d/e", IsDir: true, Meta: m, MetaOpts: o},
+		{Path: "d/e/b", Meta: m, MetaOpts: o},
+		{Path: "kept", IsDir: true, Existed: true, KeepOwnTime: true, Meta: m, MetaOpts: o},
+		{Path: "d/skip", Skipped: true, Meta: m, MetaOpts: o},
+	}
+	if n := ApplyEntryFlags(files); len(n) != 0 {
+		t.Fatalf("notes %v", n)
+	}
+	if got := strings.Join(order, ","); got != "d/a,d/e/b,d/e,d" {
+		t.Errorf("order %s, want d/a,d/e/b,d/e,d", got)
+	}
+}

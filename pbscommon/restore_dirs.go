@@ -227,15 +227,6 @@ func ApplyEntryFlags(extracted []PXARExtractedFile) []string {
 
 // ApplyEntryFlagsOf is ApplyEntryFlags for any list.
 func ApplyEntryFlagsOf(extracted RestoredFiles) ([]string, error) {
-	list, err := deepestFirst(extracted, func(f *PXARExtractedFile) bool {
-		if f.Skipped || f.Meta == nil || f.Meta.Flags == 0 || !f.MetaOpts.Attributes {
-			return false
-		}
-		return !(f.IsDir && (f.Existed && f.KeepOwnTime || f.FixedPerms))
-	})
-	if err != nil {
-		return nil, err
-	}
 	var notes []string
 	supported := uint64(0)
 	if applyFlagsOS != nil {
@@ -245,18 +236,47 @@ func ApplyEntryFlagsOf(extracted RestoredFiles) ([]string, error) {
 	// immutable on Windows) is one note for the whole restore, not one per
 	// file.
 	var lacking, lackingFlags uint64
-	for _, f := range list {
-		if left := f.Meta.Flags &^ supported; left != 0 {
+	apply := func(path string, recorded uint64) {
+		if left := recorded &^ supported; left != 0 {
 			lacking++
 			lackingFlags |= left
 		}
-		flags := f.Meta.Flags & supported
+		flags := recorded & supported
 		if flags == 0 {
-			continue
+			return
 		}
-		if err := applyFlagsOS(OSPath(f.Path), flags); err != nil {
-			notes = append(notes, fmt.Sprintf("%s: file attributes (%s) not restored: %v", f.Path, FlagNames(flags), err))
+		if err := applyFlagsOS(OSPath(path), flags); err != nil {
+			notes = append(notes, fmt.Sprintf("%s: file attributes (%s) not restored: %v", path, FlagNames(flags), err))
 		}
+	}
+	// A file's attributes are set as the list is read: nothing else in the
+	// restore changes it afterwards. A folder's wait until everything in it
+	// has its own (an immutable folder takes no more changes), so only the
+	// folders are kept, with just their path and attributes: a copy of every
+	// record took 750 MB for 2 million files whose FAT attributes are recorded.
+	type dirFlags struct {
+		path  string
+		flags uint64
+	}
+	var dirs []dirFlags
+	err := extracted.Each(func(_ int, f *PXARExtractedFile) bool {
+		if f.Skipped || f.Meta == nil || f.Meta.Flags == 0 || !f.MetaOpts.Attributes {
+			return true
+		}
+		switch {
+		case !f.IsDir:
+			apply(f.Path, f.Meta.Flags)
+		case !(f.Existed && f.KeepOwnTime || f.FixedPerms):
+			dirs = append(dirs, dirFlags{f.Path, f.Meta.Flags})
+		}
+		return true
+	})
+	if err != nil {
+		return notes, err
+	}
+	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].path) > len(dirs[j].path) })
+	for _, d := range dirs {
+		apply(d.path, d.flags)
 	}
 	if lacking > 0 {
 		notes = append(notes, fmt.Sprintf("File attributes (%s) of %d files and folders cannot be restored on %s",

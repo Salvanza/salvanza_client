@@ -333,8 +333,10 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 		return err
 	}
 	var reader *pbscommon.PXARReader
+	var pra *pbscommon.DIDXReaderAt
 	if payloadName != "" {
-		pra, psize, err := rc.NewDIDXReaderAt(payloadName, 64, nil)
+		var psize int64
+		pra, psize, err = rc.NewDIDXReaderAt(payloadName, 64, nil)
 		if err != nil {
 			return fmt.Errorf("opening the payload %s: %w", payloadName, err)
 		}
@@ -430,6 +432,13 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 			_ = pbscommon.RelockDirsOf(files)
 		}
 		return fmt.Errorf("error extracting archive: %w", err)
+	}
+	// Every file is written: the chunks the archive's readers hold are not
+	// needed by the passes that follow (streams kept in a store have their
+	// own reader).
+	metaRA.DropCache()
+	if pra != nil {
+		pra.DropCache()
 	}
 	if err := os.MkdirAll(target, 0o700); err != nil { // an archive with nothing selected
 		return err

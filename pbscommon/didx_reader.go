@@ -637,6 +637,27 @@ func (r *DIDXReaderAt) SetBlobCacheBytes(n int64) {
 	r.blobs = newByteChunkCache(n)
 }
 
+// DropCache frees the chunks the reader holds and stops its read-ahead, for
+// a reader whose walk is over (a restore once every file is written: the
+// passes after it took an hour on 2 million files, with up to 64 chunks of
+// each archive, 336 MB, kept for nothing). Reads still work afterwards; they
+// fetch what they need again.
+func (r *DIDXReaderAt) DropCache() {
+	r.SetPrefetchEnabled(false)
+	r.cache.clear()
+	if r.blobs != nil {
+		r.blobs.clear()
+	}
+}
+
+func (c *chunkCache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ll.Init()
+	clear(c.items)
+	c.bytes = 0
+}
+
 func (c *chunkCache) get(idx int) ([]byte, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
