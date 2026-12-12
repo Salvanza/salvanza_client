@@ -140,7 +140,7 @@ try {
             Copy-Item (Join-Path $bin 'salvanza-svc.exe') (Join-Path $bin "$b-svc.exe") -Force
         }
         $msi = Join-Path $OutDir "$brand-$Version-windows7-$msiArch.msi"
-        Invoke-Checked "candle ($brand)" { & $candle -nologo "-dProductVersion=$ProductVersion" "-dArch=$msiArch" -ext WixUIExtension -ext WixUtilExtension -out (Join-Path $obj "$brand.wixobj") $wxs }
+        Invoke-Checked "candle ($brand)" { & $candle -nologo "-dProductVersion=$ProductVersion" "-dArch=$msiArch" '-dWin7=yes' -ext WixUIExtension -ext WixUtilExtension -out (Join-Path $obj "$brand.wixobj") $wxs }
         Invoke-Checked "light ($brand)" { & $light -nologo -ext WixUIExtension -ext WixUtilExtension -sval -out $msi (Join-Path $obj "$brand.wixobj") }
         Remove-Item ([IO.Path]::ChangeExtension($msi, '.wixpdb')) -ErrorAction SilentlyContinue
         "    built $msi"

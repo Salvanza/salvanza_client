@@ -150,9 +150,12 @@ echo "==> Preparing build artifacts in $WORK"
 BIN_DIR="$ROOT/gui/build/bin"
 # The system part of the file names: <Brand>-<version>-<system>-<processor>.msi.
 MSI_OS="windows"
+# Win7 for ProductBody.wxi: the Windows 7 installers warn when WebView2 is missing.
+WIN7_WXS="no"
 if [ "$WIN7" = 1 ]; then
     BIN_DIR="$ROOT/gui/build/bin-win7"
     MSI_OS="windows7"
+    WIN7_WXS="yes"
 fi
 if [ "$ARCH" = 386 ]; then
     BIN_DIR="$ROOT/gui/build/bin-win7-x86"
@@ -451,6 +454,7 @@ for ENTRY in $BRANDS; do
     run_wine wine Z:/opt/wix/candle.exe \
         -dProductVersion="$PRODUCT_VERSION" \
         -dArch="$MSI_ARCH" \
+        -dWin7="$WIN7_WXS" \
         -ext WixUIExtension \
         -ext WixUtilExtension \
         "Z:/work/installer/wix/$WXS_FILE" \

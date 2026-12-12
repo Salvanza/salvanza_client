@@ -20,6 +20,13 @@
   <?define Win64 = "yes" ?>
   <?define ProgramFilesDir = "ProgramFiles64Folder" ?>
   <?endif ?>
+  <!-- Win7: "yes" for the separate Windows 7 installers (build_msi_linux.sh
+       and build-msi-win7.ps1 pass it), which add the WebView2 warning page
+       (WebView2Dlg below). The regular installers leave it out: on Windows 10
+       and later the app fetches WebView2 itself (gui/webview2_check.go). -->
+  <?ifndef Win7 ?>
+  <?define Win7 = "no" ?>
+  <?endif ?>
   <Product Id="*"
            Name="$(var.ProductName)"
            Language="1033"
@@ -441,6 +448,37 @@
     </InstallExecuteSequence>
     <Property Id="DESKTOPSHORTCUTS" Value="1" />
 
+    <?if $(var.Win7) = "yes" ?>
+    <!-- ==================== WEBVIEW2 (Windows 7 installers) ==================== -->
+    <!-- The app window needs the WebView2 Runtime, and on Windows 7, 8 and 8.1
+         it cannot be fetched automatically: version 109 is installed by hand
+         (docs/manual/GUI.md). When it is missing, a warning page (WebView2Dlg)
+         comes before Ready to install. It only warns: the service and the
+         command line work without it, so the install carries on. A page of
+         the UI sequence, so /quiet and /passive installs never show it.
+         Installed means a "pv" value that is not empty or 0.0.0.0 in one of
+         the places an install leaves it, as the app checks
+         (gui/webview2_windows.go). Windows 10 and later (the 32-bit installer
+         runs there too) have CurrentMajorVersionNumber and get no page: the
+         app fetches WebView2 itself there. -->
+    <Property Id="PBCWV2PVWOW">
+      <RegistrySearch Id="WebView2PvWow" Root="HKLM" Key="SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="$(var.Win64)" />
+    </Property>
+    <Property Id="PBCWV2PVMACHINE">
+      <RegistrySearch Id="WebView2PvMachine" Root="HKLM" Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="$(var.Win64)" />
+    </Property>
+    <Property Id="PBCWV2PVUSER">
+      <RegistrySearch Id="WebView2PvUser" Root="HKCU" Key="Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" />
+    </Property>
+    <Property Id="PBCWIN10">
+      <RegistrySearch Id="Windows10OrLater" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentMajorVersionNumber" Type="raw" Win64="$(var.Win64)" />
+    </Property>
+    <CustomAction Id="WebView2Missing" Property="PBCWEBVIEW2WARN" Value="1" />
+    <InstallUISequence>
+      <Custom Action="WebView2Missing" After="AutoStartBoxTicked"><![CDATA[NOT Installed AND NOT PBCWIN10 AND NOT ((PBCWV2PVWOW AND PBCWV2PVWOW <> "0.0.0.0") OR (PBCWV2PVMACHINE AND PBCWV2PVMACHINE <> "0.0.0.0") OR (PBCWV2PVUSER AND PBCWV2PVUSER <> "0.0.0.0"))]]></Custom>
+    </InstallUISequence>
+    <?endif ?>
+
     <!-- ==================== SETTINGS FOR MANY COMPUTERS ==================== -->
     <!-- CONFIGFILE=<full path of a file saved with Preferences > Export>: the
          installed service program, run as SYSTEM before the service starts,
@@ -529,7 +567,12 @@
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
           <Publish Property="AUTOSTART" Value="1" Order="1">PBCAUTOSTARTBOX = "1"</Publish>
           <Publish Property="AUTOSTART" Value="0" Order="2"><![CDATA[PBCAUTOSTARTBOX <> "1"]]></Publish>
+          <?if $(var.Win7) = "yes" ?>
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="3">NOT PBCWEBVIEW2WARN</Publish>
+          <Publish Event="NewDialog" Value="WebView2Dlg" Order="4">PBCWEBVIEW2WARN</Publish>
+          <?else ?>
           <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="3">1</Publish>
+          <?endif ?>
         </Control>
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="InstallDirDlg">1</Publish>
@@ -553,6 +596,46 @@
           <Text>The app then waits in the notification area for every user who signs in. Leave it unticked to start the app only when it is needed: the background service runs the Backup Sets on their schedules either way.</Text>
         </Control>
       </Dialog>
+
+      <?if $(var.Win7) = "yes" ?>
+      <!-- Windows 7 installers: the WebView2 warning (PBCWEBVIEW2WARN, see
+           WEBVIEW2 above), after Start at sign-in. Worded as the app's own
+           message on Windows 7, 8 and 8.1 (webview2LegacyText in
+           gui/webview2_windows.go), and links to the same steps. -->
+      <Dialog Id="WebView2Dlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="AutoStartDlg">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="320" Height="15" Transparent="yes" NoPrefix="yes">
+          <Text>Warning: the app window cannot open until it is installed.</Text>
+        </Control>
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="300" Height="15" Transparent="yes" NoPrefix="yes">
+          <Text>{\WixUI_Font_Title}Microsoft WebView2 Runtime not found</Text>
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="WarningIcon" Type="Icon" X="15" Y="54" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="WixUI_Ico_Exclam" />
+        <Control Id="Needs" Type="Text" X="48" Y="54" Width="310" Height="44" NoPrefix="yes">
+          <Text>The app window needs the Microsoft WebView2 Runtime, version 109, and it is not installed on this computer. That is the last version for Windows 7, 8 and 8.1, and it cannot be downloaded automatically on this Windows.</Text>
+        </Control>
+        <Control Id="HowTo" Type="Text" X="48" Y="102" Width="310" Height="34" NoPrefix="yes">
+          <Text>Download it from the Microsoft Update Catalog on any computer and install it as an administrator, before or after this install. The manual has the steps:</Text>
+        </Control>
+        <Control Id="ManualLink" Type="Hyperlink" X="48" Y="138" Width="310" Height="12">
+          <Text><![CDATA[<a href="https://github.com/Salvanza/salvanza_client/blob/develop/docs/manual/GUI.md#installing-webview2-109-on-windows-7-8-and-81">Installing WebView2 109 on Windows 7, 8 and 8.1</a>]]></Text>
+        </Control>
+        <Control Id="CarryOn" Type="Text" X="48" Y="160" Width="310" Height="44" NoPrefix="yes">
+          <Text>Backups keep running through the service. The text window (salvanza-cli tui) and the command line work without it. Click Next to carry on with the install.</Text>
+        </Control>
+      </Dialog>
+      <?endif ?>
 
       <Dialog Id="UninstallDlg" Width="370" Height="270" Title="[ProductName] - Uninstall">
         <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes">
@@ -591,7 +674,8 @@
     </UI>
 
     <!-- WixUI_InstallDir (WiX 3.14) as it is, except: AutoStartDlg comes
-         between InstallDirDlg and VerifyReadyDlg, Remove goes through
+         between InstallDirDlg and VerifyReadyDlg (in the Windows 7 installers
+         followed by WebView2Dlg when WebView2 is missing), Remove goes through
          UninstallDlg, and no ARPNOMODIFY property (see SetNoModifyForPages). -->
     <UI Id="WixUI_PbcInstallDir">
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
@@ -631,7 +715,12 @@
       <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
       <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
 
+      <?if $(var.Win7) = "yes" ?>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="AutoStartDlg" Order="1">NOT Installed AND NOT PBCWEBVIEW2WARN</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WebView2Dlg" Order="1">NOT Installed AND PBCWEBVIEW2WARN</Publish>
+      <?else ?>
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="AutoStartDlg" Order="1">NOT Installed</Publish>
+      <?endif ?>
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2"><![CDATA[Installed AND NOT PATCH AND WixUI_InstallMode<>"Remove"]]></Publish>
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="UninstallDlg" Order="2">Installed AND NOT PATCH AND WixUI_InstallMode="Remove"</Publish>
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2">Installed AND PATCH</Publish>
