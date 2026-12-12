@@ -1508,6 +1508,16 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 			_ = l.Close()
 		}
 	}()
+	// A folder whose protective flags (immutable, append only, no unlink on
+	// macOS, the BSDs and Solaris) an extraction lifted to write into it gets
+	// them back last, unless the backup's own flags protect it by then; also
+	// when the restore stops early. Deferred before the folder modes below,
+	// so it runs after them.
+	defer func() {
+		for _, l := range pbscommon.RelockFolderFlags(extracted) {
+			writeBackupLog(l)
+		}
+	}()
 	// The folders an extraction had to open to write into (a read-only
 	// folder of an earlier restore) get their recorded mode back in
 	// finishExtraction (FinishDirs). If the restore stops before it, they

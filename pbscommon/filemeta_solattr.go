@@ -27,6 +27,30 @@ var (
 	solProtectAttrs = []string{"appendonly", "immutable", "nounlink"}
 )
 
+// solProtectMask gives the protective attributes set in bools as bits, in
+// the order of solProtectAttrs, the form unlockOS and relockOS pass them in.
+func solProtectMask(bools map[string]bool) uint64 {
+	var m uint64
+	for i, n := range solProtectAttrs {
+		if bools[n] {
+			m |= 1 << i
+		}
+	}
+	return m
+}
+
+// solProtectNames is the names of the protective attributes in mask
+// (solProtectMask).
+func solProtectNames(mask uint64) []string {
+	var out []string
+	for i, n := range solProtectAttrs {
+		if mask&(1<<i) != 0 {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // solCrtime is the name of the creation time attribute (two uint64: seconds
 // and nanoseconds).
 const solCrtime = "crtime"

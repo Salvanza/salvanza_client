@@ -36,6 +36,9 @@ type PXARReader struct {
 	// unlocks: the folders an extraction opened to write into them
 	// (restore_unlock.go).
 	unlocks dirUnlocks
+	// flagUnlocks: the folders whose protective flags an extraction cleared
+	// to write into them (restore_unlock.go).
+	flagUnlocks flagUnlocks
 
 	// Split (pxar format version 2) archives: ra/size are the metadata
 	// stream (.mpxar) and payloadRA/payloadSize the payload stream (.ppxar)
@@ -1782,6 +1785,7 @@ func (pr *PXARReader) ExtractWithRewriter(rewriter PathRewriter, includePaths []
 func (pr *PXARReader) ExtractList(rewriter PathRewriter, includePaths []string, overwrite bool) (*ExtractedList, error) {
 	res, err := pr.extractWithRewriter(rewriter, includePaths, overwrite)
 	pr.settleUnlocks(res, err)
+	pr.settleFlagUnlocks(res, err)
 	if err == nil && res != nil {
 		err = res.Err()
 	}
@@ -1790,11 +1794,14 @@ func (pr *PXARReader) ExtractList(rewriter PathRewriter, includePaths []string, 
 
 // sliceOfList returns an extraction's list as a slice, for the callers that
 // take one: the list's own records while it is in memory, a copy read from
-// disk otherwise (and the file freed).
+// disk otherwise (and the file freed). A slice cannot carry the folders whose
+// protective flags the extraction cleared (ExtractedList.relocks), so they
+// get them back now, before the restore's last pass.
 func sliceOfList(l *ExtractedList, err error) ([]PXARExtractedFile, error) {
 	if l == nil {
 		return nil, err
 	}
+	l.relockFolders()
 	s, serr := l.Slice()
 	if l.OnDisk() {
 		_ = l.Close()
@@ -1930,7 +1937,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		// can still redirect the write — confining the parent chain (no-follow /
 		// Windows reparse handling) is a separate hardening.
 		fsStart := time.Now()
-		out, err := createPartFile(filepath.Dir(osp), PartTempPattern(filepath.Base(fullPath)))
+		out, err := createPartFile(filepath.Dir(osp), PartTempPattern(filepath.Base(fullPath)), &pr.flagUnlocks)
 		pr.fsOverheadNanos.Add(int64(time.Since(fsStart)))
 		if err != nil {
 			extracted.Append(PXARExtractedFile{
@@ -2269,6 +2276,7 @@ func (pr *PXARReader) ExtractWithRewriterParallel(rewriter PathRewriter, include
 func (pr *PXARReader) ExtractListParallel(rewriter PathRewriter, includePaths []string, overwrite bool, workers int) (*ExtractedList, error) {
 	res, err := pr.extractWithRewriterParallel(rewriter, includePaths, overwrite, workers)
 	pr.settleUnlocks(res, err)
+	pr.settleFlagUnlocks(res, err)
 	if err == nil && res != nil {
 		err = res.Err()
 	}
@@ -2476,7 +2484,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 func (pr *PXARReader) extractOneFileParallel(e PXARTreeEntry, fullPath string, payload *io.SectionReader) PXARExtractedFile {
 	osp := OSPath(fullPath) // the \\?\ form for a Windows device name (com1, nul.txt)
 	fsStart := time.Now()
-	out, err := createPartFile(filepath.Dir(osp), PartTempPattern(filepath.Base(fullPath)))
+	out, err := createPartFile(filepath.Dir(osp), PartTempPattern(filepath.Base(fullPath)), &pr.flagUnlocks)
 	pr.fsOverheadNanos.Add(int64(time.Since(fsStart)))
 	if err != nil {
 		return PXARExtractedFile{

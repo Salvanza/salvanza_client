@@ -19,7 +19,7 @@ import (
 
 const solAttrRW = "SUNWattr_rw"
 
-func init() { unlockOS = solUnlock }
+func init() { unlockOS, relockOS = solUnlock, solRelock }
 
 // solSysAttrOpen opens path's SUNWattr_rw, not following a link.
 func solSysAttrOpen(path string, write bool) (*os.File, error) {
@@ -184,23 +184,51 @@ func applyEntryCreationTime(destPath string, e FileMetaEntry) error {
 	return nil
 }
 
-// solUnlock clears immutable, appendonly and nounlink on path (see unlockOS).
-func solUnlock(path string) (func(), bool) {
+// solUnlock clears immutable, appendonly and nounlink on path and returns
+// those it cleared (solProtectMask; see unlockOS).
+func solUnlock(path string) (uint64, bool) {
 	if fi, err := os.Lstat(path); err != nil || fi.Mode()&os.ModeSymlink != 0 {
-		return nil, false
+		return 0, false
 	}
 	cur, ok, err := solReadSysAttrs(path)
 	if err != nil || !ok {
-		return nil, false
+		return 0, false
 	}
-	clear, back := map[string]bool{}, map[string]bool{}
-	for _, n := range solProtectAttrs {
-		if cur.Bools[n] {
-			clear[n], back[n] = false, true
-		}
+	was := solProtectMask(cur.Bools)
+	if was == 0 {
+		return 0, false
 	}
-	if len(clear) == 0 || solWriteSysAttrs(path, clear, nil) != nil {
-		return nil, false
+	clear := map[string]bool{}
+	for _, n := range solProtectNames(was) {
+		clear[n] = false
 	}
-	return func() { _ = solWriteSysAttrs(path, back, nil) }, true
+	if solWriteSysAttrs(path, clear, nil) != nil {
+		return 0, false
+	}
+	return was, true
+}
+
+// solRelock sets the attributes solUnlock cleared again (see relockOS).
+func solRelock(path string, cleared uint64) string {
+	if fi, err := os.Lstat(path); err != nil || fi.Mode()&os.ModeSymlink != 0 {
+		return ""
+	}
+	cur, ok, err := solReadSysAttrs(path)
+	if err != nil || !ok {
+		return ""
+	}
+	all := uint64(1)<<len(solProtectAttrs) - 1
+	now := solProtectMask(cur.Bools)
+	if _, ok := relockFlags(now, cleared&all, all); !ok {
+		return ""
+	}
+	back := map[string]bool{}
+	names := solProtectNames(cleared)
+	for _, n := range names {
+		back[n] = true
+	}
+	if solWriteSysAttrs(path, back, nil) != nil {
+		return ""
+	}
+	return strings.Join(names, ",")
 }

@@ -566,6 +566,7 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 				notes = append(notes, n)
 			}
 			notes = append(notes, fin.Meta.DetailLines()...)
+			notes = append(notes, fin.Relocked...)
 			// A Unix backup restored on Windows: its owners and modes, which
 			// Windows cannot hold, kept in a script that puts them back on Unix.
 			if runtime.GOOS == "windows" && !ch.IgnoreOwnership && !ch.IgnorePermissions && reader.UnixPermsWanted(nil) {

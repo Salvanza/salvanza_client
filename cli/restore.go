@@ -459,6 +459,9 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	for _, l := range fin.Meta.DetailLines() {
 		fmt.Fprintln(os.Stderr, l)
 	}
+	for _, l := range fin.Relocked {
+		fmt.Fprintln(os.Stderr, l)
+	}
 	if o.verbose {
 		for _, n := range fin.Notes {
 			fmt.Fprintln(os.Stderr, "Not applied: "+n)

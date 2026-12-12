@@ -42,6 +42,27 @@ func ffSet(path string, names []string) ([]byte, error) {
 
 func ffLsArgs() []string { return []string{"-/v"} }
 
+// For TestFolderProtectionRelock (restore_relock_unix_test.go): a folder
+// protected with immutable, and nounlink for the backup's own protection.
+
+const ffProtectName, ffBackupProtectName = "immutable", "nounlink"
+
+func ffProtect(path string) ([]byte, error) { return ffSet(path, []string{ffProtectName}) }
+
+func ffBackupProtect(path string) ([]byte, error) { return ffSet(path, []string{ffBackupProtectName}) }
+
+// ffProtection names path's protective attributes, "" when it has none.
+func ffProtection(path string) (string, error) {
+	cur, ok, err := solReadSysAttrs(path)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("no system attributes on %s's file system", path)
+	}
+	return strings.Join(solProtectNames(solProtectMask(cur.Bools)), ","), nil
+}
+
 func ffRecordedNames(e FileMetaEntry) []string { return e.SolAttrs }
 
 // ffLsNames reads the attributes ls -/v lists in braces ("{archive,
@@ -161,8 +182,19 @@ func TestSolSysAttrsLayout(t *testing.T) {
 	}
 	t.Logf("immutable as uid %d: %v", os.Geteuid(), err)
 	if err == nil {
-		if relock, ok := solUnlock(c); !ok || relock == nil {
-			t.Error("solUnlock did not clear immutable")
+		cleared, ok := solUnlock(c)
+		if !ok || cleared != solProtectMask(map[string]bool{"immutable": true}) {
+			t.Errorf("solUnlock cleared %b, %v; want immutable", cleared, ok)
+		}
+		// Put back, then left alone once it is protected again.
+		if what := solRelock(c, cleared); what != "immutable" {
+			t.Errorf("solRelock set %q, want immutable", what)
+		}
+		if what := solRelock(c, cleared); what != "" {
+			t.Errorf("solRelock on a protected file set %q", what)
+		}
+		if _, ok := solUnlock(c); !ok {
+			t.Error("solUnlock did not clear immutable again")
 		}
 	}
 }

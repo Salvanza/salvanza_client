@@ -72,8 +72,9 @@ func ffTempDir(t *testing.T) string {
 }
 
 // ffRestore restores an archive and its details into dest as the app does
-// (RestoreChoices: extraction, then FinishRestore), and returns the notes
-// and what the details' apply did. Every entry must be written.
+// (RestoreChoices: extraction, then FinishRestoreOf), and returns the notes,
+// the lines about folders whose protection was put back (Relocked), and what
+// the details' apply did. Every entry must be written.
 func ffRestore(t *testing.T, pxar []byte, meta *BackupFileMeta, dest string, overwrite bool) ([]string, FileMetaApplyResult) {
 	t.Helper()
 	var c RestoreChoices
@@ -82,20 +83,23 @@ func ffRestore(t *testing.T, pxar []byte, meta *BackupFileMeta, dest string, ove
 	}
 	pr := NewPXARReader(pxar)
 	c.PrepareReader(pr, nil, meta)
-	files, err := pr.ExtractWithRewriter(func(p string) string { return filepath.Join(dest, filepath.FromSlash(p)) }, nil, overwrite)
+	files, err := pr.ExtractList(func(p string) string { return filepath.Join(dest, filepath.FromSlash(p)) }, nil, overwrite)
+	defer func() { _ = files.Close() }()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range files {
+	_ = files.Each(func(_ int, f *PXARExtractedFile) bool {
 		if f.Skipped && !f.Expected {
 			t.Errorf("%s not restored: %s", f.Path, f.SkipReason())
 		}
-	}
-	fin, err := c.FinishRestore(files, meta)
+		return true
+	})
+	fin, err := c.FinishRestoreOf(files, meta)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return append(fin.Notes, fin.Meta.Errors...), fin.Meta
+	notes := append(fin.Notes, fin.Meta.Errors...)
+	return append(notes, fin.Relocked...), fin.Meta
 }
 
 // ffCheckTree compares every recorded entry of meta with what is at dest.

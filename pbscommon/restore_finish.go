@@ -171,6 +171,10 @@ type RestoreFinish struct {
 	Meta FileMetaApplyResult
 	// EFS: what became of encrypted (EFS) files; its Lines are for the result.
 	EFS EFSSummary
+	// Relocked: one line for each folder whose protective flags the
+	// extraction lifted to write into it and the restore put back
+	// (RelockFolderFlags).
+	Relocked []string
 }
 
 // MetaNote is a short sentence on what was not put back, or "".
@@ -194,7 +198,10 @@ func (f RestoreFinish) MetaNote() string {
 // IgnorePermissions, the side-car's details (archMeta, may be nil), and the
 // file attributes such as immutable, and on Windows the folders' times
 // (ApplyFolderTimesLast), last, since nothing can change those files
-// afterwards. Only a cancelled side-car apply returns an error.
+// afterwards. A folder whose protective flags the extraction lifted to write
+// into it gets them back at the very end, unless the backup's own protect it
+// by then (RelockFolderFlags), also when the restore stops early. Only a
+// cancelled side-car apply returns an error.
 func (c RestoreChoices) FinishRestore(files []PXARExtractedFile, archMeta *BackupFileMeta) (RestoreFinish, error) {
 	return c.FinishRestoreOf(FileSlice(files), archMeta)
 }
@@ -202,8 +209,8 @@ func (c RestoreChoices) FinishRestore(files []PXARExtractedFile, archMeta *Backu
 // FinishRestoreOf is FinishRestore for any list of files, such as the
 // ExtractedList an extraction kept on disk. A failure to read the list or the
 // details back from disk is returned as well, after the steps that could run.
-func (c RestoreChoices) FinishRestoreOf(files RestoredFiles, archMeta *BackupFileMeta) (RestoreFinish, error) {
-	var out RestoreFinish
+func (c RestoreChoices) FinishRestoreOf(files RestoredFiles, archMeta *BackupFileMeta) (out RestoreFinish, _ error) {
+	defer func() { out.Relocked = RelockFolderFlags(files) }()
 	var readErr error
 	keep := func(err error) {
 		if err != nil && readErr == nil {

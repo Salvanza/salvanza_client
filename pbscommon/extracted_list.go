@@ -104,6 +104,10 @@ type ExtractedList struct {
 	// patch holds the records changed (Set) after they were written to disk.
 	patch map[int]PXARExtractedFile
 	buf   []byte
+	// relocks holds the folders whose protective flags the extraction
+	// cleared to write into them, with what it cleared (settleFlagUnlocks),
+	// until RelockFolderFlags or Close puts them back. Never on disk.
+	relocks map[string]uint64
 }
 
 // NewExtractedList returns an empty list.
@@ -244,11 +248,15 @@ func (l *ExtractedList) Reset() {
 	}
 }
 
-// Close frees the list and its temporary file. A closed list is empty.
+// Close frees the list and its temporary file. A closed list is empty. A
+// folder whose protective flags the extraction cleared and that the restore
+// has not given back yet (a restore stopped before its last pass) gets them
+// back here.
 func (l *ExtractedList) Close() error {
 	if l == nil {
 		return nil
 	}
+	l.relockFolders()
 	err := l.disk.close()
 	l.disk, l.mem, l.patch, l.n = nil, nil, nil, 0
 	return err
