@@ -6,14 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
 
 // FreeBSD and NetBSD details kept in the metadata side-car: the system
-// namespace attributes, user ones too large for an XATTR record, and NFSv4
-// ACLs (pxar_entrymeta_bsd.go has what goes in the archive).
+// namespace attributes, user ones too large for an XATTR record, NFSv4 ACLs
+// and the file flags (pxar_entrymeta_bsd.go has what goes in the archive).
 
 const nfs4KindHere = NFS4KindBSD
 
@@ -91,6 +93,72 @@ func applyOSSidecarXattrs(path string, names []string, vals map[string][]byte) [
 	}
 	return notes
 }
+
+// collectOSFlags records the file flags (chflags(2)) of path, whose Lstat
+// result is info, with this system's name: FlagsOS set and Flags 0 say it
+// had none, so a restore here clears what writing it set (ZFS sets uarch).
+// keep reports whether the flags alone are worth an entry.
+func collectOSFlags(e *FileMetaEntry, path string, info os.FileInfo) (keep, failed bool) {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return false, false
+	}
+	e.Flags, e.FlagsOS = st.Flags, runtime.GOOS
+	return st.Flags != 0, false
+}
+
+// applyOSFlags sets the recorded file flags a restore may put back
+// (BSDRestorableFlags: the owner's, and root's when running as root), keeping
+// any the record does not speak for. Flags from macOS are left to the
+// restore's summary (MacOnlyDetails), as are a Solaris backup's attributes.
+func applyOSFlags(path string, e FileMetaEntry) []string {
+	if e.FlagsOS != FlagsOSFreeBSD && e.FlagsOS != FlagsOSNetBSD {
+		return nil
+	}
+	here := runtime.GOOS
+	root := os.Geteuid() == 0
+	apply, left := BSDRestorableFlags(here, e.Flags, root)
+	var st unix.Stat_t
+	if err := unix.Lstat(path, &st); err != nil {
+		return []string{"file flags not restored: " + err.Error()}
+	}
+	if st.Mode&unix.S_IFMT == unix.S_IFLNK {
+		return nil
+	}
+	var notes []string
+	handled := bsdUserFlags[here]
+	if root {
+		handled |= bsdRootFlags[here]
+	}
+	if want := uint32(st.Flags)&^handled | apply; want != uint32(st.Flags) {
+		if err := unix.Chflags(path, int(want)); err != nil {
+			what := BSDFlagNames(apply)
+			if what == "" {
+				what = "(none set)"
+			}
+			if errors.Is(err, unix.EOPNOTSUPP) || errors.Is(err, unix.ENOTSUP) {
+				notes = append(notes, fmt.Sprintf("file flags %s not restored: the file system does not support them", what))
+			} else {
+				notes = append(notes, fmt.Sprintf("file flags %s not restored: %v", what, err))
+			}
+		}
+	}
+	if r := left & bsdRootFlags[here]; r != 0 && !root {
+		notes = append(notes, "file flags "+BSDFlagNames(r)+" need a restore run as root")
+	}
+	// FreeBSD's uarch (ZFS sets it on every change) is no reason for a note.
+	if other := bsdFlagsAnyRestorable(left) &^ bsdRootFlags[here] &^ UFArchive; other != 0 && e.FlagsOS != here {
+		notes = append(notes, fmt.Sprintf("file flags %s of a %s backup do not exist on %s", BSDFlagNames(other), bsdSystemName(e.FlagsOS), bsdSystemName(here)))
+	}
+	return notes
+}
+
+// The BSDs keep a birth time, but no call sets it: creation times are not
+// put back here.
+
+func ApplyCreationTime(string, int64) error { return nil }
+
+func applyEntryCreationTime(string, FileMetaEntry) error { return nil }
 
 // applyNFS4ACL sets a recorded NFSv4 ACL.
 func applyNFS4ACL(path string, a *NFS4ACL) error {

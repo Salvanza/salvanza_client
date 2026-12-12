@@ -109,7 +109,7 @@ func MacOnlyDetails(e FileMetaEntry) string {
 	if HasMacACL(e.MacACL) {
 		parts = append(parts, "ACL")
 	}
-	if f, _ := MacRestorableFlags(e.Flags, true); f != 0 {
+	if f, _ := MacRestorableFlags(e.Flags, true); f != 0 && e.FlagsOS == "" {
 		parts = append(parts, "file flags "+MacFlagNames(f))
 	}
 	if len(e.MacXattrs) > 0 {

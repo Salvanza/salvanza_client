@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"sort"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -291,11 +293,13 @@ type FileMetaApplyOptions struct {
 	// SELinux label; macOS, those too large for the archive).
 	Xattrs bool
 	// Attrs: the file attributes (Windows: read-only, hidden, system,
-	// archive; macOS: the file flags).
+	// archive; macOS, FreeBSD, NetBSD: the file flags; Solaris: the system
+	// attributes).
 	Attrs bool
 	// Streams: alternate data streams and NTFS extended attributes (Windows).
 	Streams bool
-	// Created: the creation time (Windows) or birth time (macOS).
+	// Created: the creation time (Windows, Solaris crtime) or birth time
+	// (macOS).
 	Created bool
 	// KeepNewTimes leaves the modification time a stream write changed as it
 	// is (the restore was asked not to put times back).
@@ -336,7 +340,11 @@ type FileMetaApplyResult struct {
 	// MacOnly counts the entries with details only a restore on macOS puts
 	// back (a macOS backup restored elsewhere).
 	MacOnly int
-	Errors  []string
+	// OtherSystemOnly counts the entries with file flags or system attributes
+	// only a restore on FreeBSD, NetBSD or Solaris puts back (such a backup
+	// restored elsewhere).
+	OtherSystemOnly int
+	Errors          []string
 
 	// Windows details put back (and those that could not be), each with the
 	// first failure, which the summary lines quote.
@@ -594,6 +602,31 @@ func applyFileMeta(items fileMetaItems, opt FileMetaApplyOptions) (FileMetaApply
 		}
 		if res.MacOnly > 0 {
 			logf("macOS details (ACLs, file flags, extended attributes kept in the metadata) left out on %d files: only a restore on macOS puts them back", res.MacOnly)
+		}
+	}
+	if opt.Attrs {
+		// The file flags of a FreeBSD or NetBSD backup, and the system
+		// attributes of a Solaris one, restored on another kind of system.
+		systems := map[string]bool{}
+		if err := items.each(func(_ int, it FileMetaItem) bool {
+			if sys, d := OtherSystemDetails(it.Entry, runtime.GOOS); d != "" {
+				res.OtherSystemOnly++
+				systems[sys] = true
+				if res.OtherSystemOnly <= fileMetaLogLimit {
+					logf("Not restored on %s, %s only: %s of %s", runtime.GOOS, sys, d, it.Path)
+				}
+			}
+			return true
+		}); err != nil {
+			return res, err
+		}
+		if res.OtherSystemOnly > 0 {
+			names := make([]string, 0, len(systems))
+			for s := range systems {
+				names = append(names, s)
+			}
+			sort.Strings(names)
+			logf("File flags and system attributes left out on %d files: only a restore on %s puts them back", res.OtherSystemOnly, strings.Join(names, " or "))
 		}
 	}
 	if opt.security() {

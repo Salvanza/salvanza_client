@@ -52,7 +52,8 @@ type RestoreChoices struct {
 	IgnoreOwnership bool `json:"ignore_ownership"`
 	// IgnorePermissions leaves the permission bits out (files and folders
 	// get the mode a new one gets here), and on Windows the file attributes,
-	// on macOS the file flags.
+	// on macOS, FreeBSD and NetBSD the file flags, on Solaris the system
+	// attributes.
 	IgnorePermissions bool `json:"ignore_permissions"`
 	// NoTimes leaves files and folders with the time of the restore.
 	NoTimes bool `json:"no_times"`
@@ -79,7 +80,7 @@ func (c RestoreChoices) MetaApply() FileMetaApplyOptions {
 		Xattrs:       !c.IgnoreXattrs,
 		Attrs:        !c.IgnorePermissions,
 		Streams:      !c.IgnoreXattrs,
-		Created:      (runtime.GOOS == "windows" || runtime.GOOS == "darwin") && !c.NoTimes,
+		Created:      (runtime.GOOS == "windows" || runtime.GOOS == "darwin" || runtime.GOOS == "solaris") && !c.NoTimes,
 		KeepNewTimes: c.NoTimes,
 	}
 }

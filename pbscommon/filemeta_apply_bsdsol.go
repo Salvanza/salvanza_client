@@ -9,21 +9,22 @@ import (
 )
 
 // The side-car's details on FreeBSD, NetBSD and Solaris: the extended
-// attributes the archive could not carry and NFSv4 ACLs (see
-// filemeta_xattr_bsdsol.go). Windows and macOS details have no meaning here.
-
-func ApplyCreationTime(string, int64) error { return nil }
-
-func applyEntryCreationTime(string, FileMetaEntry) error { return nil }
+// attributes the archive could not carry, NFSv4 ACLs, and the file flags
+// (BSD) or system attributes and creation time (Solaris) (see
+// filemeta_xattr_bsdsol.go). Windows and macOS details have no meaning here,
+// apart from a creation time on Solaris (ApplyCreationTime there).
 
 func ApplyFileAttributes(string, uint32) {}
 
 func ApplyLinkAttributes(string, uint32) {}
 
-// ApplySidecarSecurity puts back the recorded attributes (opt.Xattrs) and the
-// NFSv4 ACL (opt.ACLs), the ACL last: it may take away the right to change
-// the rest. An NFSv4 ACL recorded by another kind of system is left out with
-// a note, and so are a Linux backup's side-car attributes.
+// ApplySidecarSecurity puts back the recorded attributes (opt.Xattrs), the
+// NFSv4 ACL (opt.ACLs) and, last, the file flags or system attributes
+// (opt.Attrs): the ACL may take away the right to change the rest, and
+// immutable stops every change. An NFSv4 ACL recorded by another kind of
+// system is left out with a note, and so are a Linux backup's side-car
+// attributes; flags of another kind of system are noted once for the
+// restore (OtherSystemDetails, MacOnlyDetails).
 func ApplySidecarSecurity(destPath string, entry FileMetaEntry, sddls []string, opt FileMetaApplyOptions) error {
 	if entry.Link != nil {
 		return nil
@@ -46,6 +47,9 @@ func ApplySidecarSecurity(destPath string, entry FileMetaEntry, sddls []string, 
 		} else if err := applyNFS4ACL(destPath, entry.NFS4ACL); err != nil {
 			errs = append(errs, "NFSv4 ACL not restored: "+err.Error())
 		}
+	}
+	if opt.Attrs {
+		errs = append(errs, applyOSFlags(destPath, entry)...)
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "; "))

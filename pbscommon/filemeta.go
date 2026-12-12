@@ -73,7 +73,8 @@ type FileMetaEntry struct {
 	// back as the creation time) and CreatedNs its nanoseconds below
 	// Created's 100 ns unit. Flags are the BSD file flags (chflags(2)), all
 	// of them; a restore puts back only those an owner, or root, may set
-	// (MacRestorableFlags).
+	// (MacRestorableFlags). FreeBSD and NetBSD record theirs here as well,
+	// with FlagsOS set (BSDRestorableFlags).
 	CreatedNs uint32 `json:"cn,omitempty"`
 	Flags     uint32 `json:"fl,omitempty"`
 	// MacXattrs are macOS extended attributes kept here rather than in the
@@ -90,6 +91,17 @@ type FileMetaEntry struct {
 	// record.
 	OSXattrs map[string][]byte `json:"ox,omitempty"`
 	NFS4ACL  *NFS4ACL          `json:"n4,omitempty"`
+	// FlagsOS names the system whose flags the entry records: FlagsOSFreeBSD
+	// or FlagsOSNetBSD (their chflags(2) flags in Flags), FlagsOSSolaris (the
+	// system attributes in SolAttrs). Set, it also says they were read, so
+	// none recorded means none were set. Empty is macOS, which recorded Flags
+	// first. Added 2026-12-12; older readers ignore it.
+	FlagsOS string `json:"fo,omitempty"`
+	// SolAttrs are the Solaris and illumos system attributes set on the file
+	// or folder, by their fgetattr(3C) names ("hidden", "immutable"), sorted.
+	// On Solaris, Created and CreatedNs hold the creation time (crtime).
+	// Added 2026-12-12; older readers ignore it.
+	SolAttrs []string `json:"sa,omitempty"`
 }
 
 // Kinds of NFSv4 ACL (NFS4ACL.Kind): the entry layout of the system that

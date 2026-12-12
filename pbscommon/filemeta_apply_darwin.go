@@ -58,7 +58,10 @@ func ApplySidecarSecurity(destPath string, entry FileMetaEntry, sddls []string, 
 	if (opt.ACLs || opt.Xattrs) && len(entry.Xattrs) > 0 {
 		errs = append(errs, fmt.Sprintf("%d Linux extended attributes not restored on macOS", len(entry.Xattrs)))
 	}
-	if opt.Attrs && entry.Flags != 0 {
+	// Flags with FlagsOS set are another system's (FreeBSD, NetBSD, Solaris),
+	// numbered differently: the restore's summary notes them
+	// (OtherSystemDetails).
+	if opt.Attrs && entry.Flags != 0 && entry.FlagsOS == "" {
 		left, err := ApplyMacFlags(destPath, entry.Flags)
 		if err != nil {
 			errs = append(errs, err.Error())

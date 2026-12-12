@@ -11,9 +11,10 @@ import (
 
 // XattrCollector implements MetaCollector on FreeBSD, NetBSD and Solaris: what
 // the archive's own records cannot carry (FileMetaEntry.OSXattrs and
-// NFS4ACL; see pxar_entrymeta_bsd.go and pxar_entrymeta_solaris.go). Only
-// entries with something to record are kept, so a tree without such details
-// leaves no side-car at all.
+// NFS4ACL; see pxar_entrymeta_bsd.go and pxar_entrymeta_solaris.go), the BSD
+// file flags and the Solaris system attributes and creation time (Flags,
+// SolAttrs, Created). Only entries with something to record are kept, so a
+// tree without such details leaves no side-car at all.
 type XattrCollector struct {
 	root string
 
@@ -57,8 +58,9 @@ func (c *XattrCollector) Collect(absPath string, info os.FileInfo, isDir bool) e
 	e := FileMetaEntry{Path: filepath.ToSlash(rel), IsDir: isDir}
 	xs, acl, failed := collectOSSidecar(absPath, isDir)
 	e.NFS4ACL = acl
+	flagged, ffailed := collectOSFlags(&e, absPath, info)
 	c.mu.Lock()
-	if failed {
+	if failed || ffailed {
 		c.errors++
 	}
 	for _, x := range xs {
@@ -67,7 +69,7 @@ func (c *XattrCollector) Collect(absPath string, info os.FileInfo, isDir bool) e
 			c.errors++
 		}
 	}
-	if len(e.OSXattrs) > 0 || e.NFS4ACL != nil {
+	if len(e.OSXattrs) > 0 || e.NFS4ACL != nil || flagged {
 		c.meta.Entries = append(c.meta.Entries, e)
 	}
 	c.mu.Unlock()

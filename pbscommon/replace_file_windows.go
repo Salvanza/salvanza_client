@@ -32,3 +32,10 @@ func replaceFile(tmp, dst string) error {
 	}
 	return nil
 }
+
+// createPartFile makes the temporary file a restored file's content goes to,
+// in dir (replace_file_other.go clears protective folder flags on Unix;
+// Windows folders have none that stop it).
+func createPartFile(dir, pattern string) (*os.File, error) {
+	return os.CreateTemp(dir, pattern)
+}
