@@ -98,6 +98,8 @@ func main() {
 			crashMsg := fmt.Sprintf("PANIC in main: %v\n%s", r, debug.Stack())
 			writeDebugLog(crashMsg)
 			writeCrashReport(crashMsg)
+			// A failed WebView2 download ends here: say so (Windows only).
+			webview2ExplainCrash()
 			fmt.Fprint(os.Stderr, "\n!!! APPLICATION CRASHED !!!\nSee crash_report.txt for details\n")
 			os.Exit(1)
 		}

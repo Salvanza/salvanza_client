@@ -12,6 +12,7 @@ import (
 
 // MessageBox flags and result (winuser.h), kept here as plain numbers.
 const (
+	mbOK          = 0x00000000
 	mbYesNo       = 0x00000004
 	mbIconWarning = 0x00000030
 	idYes         = 6
@@ -88,6 +89,23 @@ func webview2Ask(text string, icon uint32) bool {
 		return false
 	}
 	return r == idYes
+}
+
+// webview2ExplainCrash runs when main recovers from a panic. With no network,
+// Wails' WebView2 download (v2.13.0, internal/webview2runtime
+// downloadBootstrapper) closes a nil response and panics after its "Missing
+// Requirements" box, so the app closed without a word. If the runtime is
+// still missing, say the download failed and where the offline steps are.
+func webview2ExplainCrash() {
+	if webview2Installed() {
+		return
+	}
+	writeDebugLog("WebView2 check: the app stopped with the runtime still missing; showing the offline steps")
+	t, _ := syscall.UTF16PtrFromString(webview2FailedText)
+	c, _ := syscall.UTF16PtrFromString(webview2Caption)
+	if _, err := windows.MessageBox(0, t, c, mbOK|mbIconWarning); err != nil {
+		writeDebugLog(fmt.Sprintf("WebView2 check: message box failed: %v", err))
+	}
 }
 
 // webview2Precheck runs before wails.Run. It returns true when the app must
