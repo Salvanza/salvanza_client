@@ -33,12 +33,12 @@ case "$step" in
 produce)
 	SALVANZA_PERM_PRODUCE="$out/archives"
 	export SALVANZA_PERM_PRODUCE
-	tests='^(TestPermMatrix|TestPermProduce|TestRestoreGaps|TestFinishDirsSelectedFile|TestApplyDirMode|TestPosixArchiveRoundTrip|TestSelectiveSymlinkRestoreViaBST|TestApplyDirMetadata|TestEntryMetaPosixShape)$'
+	tests='^(TestPermMatrix|TestPermProduce|TestRestoreGaps|TestFinishDirsSelectedFile|TestApplyDirMode|TestPosixArchiveRoundTrip|TestSelectiveSymlinkRestoreViaBST|TestApplyDirMetadata|TestEntryMetaPosixShape|TestFileFlags|TestBSDFlagNamesMatchChflags|TestSolSysAttrsLayout)$'
 	;;
 restore)
 	SALVANZA_PERM_ARCHIVES="$PWD/restore-matrix-in"
 	export SALVANZA_PERM_ARCHIVES
-	tests='^TestPermRestore$'
+	tests='^(TestPermRestore|TestFileFlagsRestore)$'
 	;;
 *)
 	echo "run.sh: unknown step $step" >&2
