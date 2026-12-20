@@ -7,11 +7,12 @@ export const REPO = 'https://github.com/salvanza/salvanza_client'
 
 // Same ids as gui/manuals.go; path is the file's place in the repository.
 export const MANUALS = [
-  { id: 'gui', path: 'docs/manual/GUI.md', label: 'manualGui' },
-  { id: 'web', path: 'docs/manual/WEB.md', label: 'manualWeb' },
-  { id: 'cli', path: 'docs/manual/CLI.md', label: 'manualCli' },
-  { id: 'bmr', path: 'docs/manual/BMR.md', label: 'manualBmr' },
-  { id: 'restore', path: 'docs/RESTORE_GUIDE.md', label: 'manualRestore' },
+  // file: the name Save a copy offers, as gui/manuals.go gives the app's dialog.
+  { id: 'gui', path: 'docs/manual/GUI.md', label: 'manualGui', file: 'Proxmox-Backup-Client-GUI-manual.md' },
+  { id: 'web', path: 'docs/manual/WEB.md', label: 'manualWeb', file: 'Proxmox-Backup-Client-web-interface-manual.md' },
+  { id: 'cli', path: 'docs/manual/CLI.md', label: 'manualCli', file: 'Proxmox-Backup-Client-command-line-manual.md' },
+  { id: 'bmr', path: 'docs/manual/BMR.md', label: 'manualBmr', file: 'Proxmox-Backup-Client-bare-metal-restore-manual.md' },
+  { id: 'restore', path: 'docs/RESTORE_GUIDE.md', label: 'manualRestore', file: 'Proxmox-Backup-Client-restore-scenarios.md' },
 ]
 
 // Where the machine backup screen's "How to install" opens the GUI manual:

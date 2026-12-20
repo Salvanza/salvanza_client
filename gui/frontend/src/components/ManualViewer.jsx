@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '../i18n/i18nContext'
 import { MANUALS, REPO, renderManual, repoRef, isoReleaseURL } from '../manuals'
+import { browserDownload } from '../download'
 
 const { GetManual, SaveManual } = window.go?.main?.App || {}
 
-// In the service's web page Save would write the file on the server, so it
-// is greyed out there with the same tip as App.jsx's WEB_NOT_YET.
+// In the service's web page the app's save dialog would open on the server,
+// so Save a copy is the browser's own download there.
 const IN_WEB_PAGE = !!window.__SALVANZA_WEB__
-const WEB_NOT_YET = 'Not available in the web page yet; use the app on this machine.'
 
 // The Help page: the user manuals built into the app, one at a time, with a
 // contents list beside them. doc/anchor/nonce come from App so a menu item or
@@ -59,6 +59,13 @@ export default function ManualViewer({ doc, anchor, nonce, onOpen, appVersion })
   const onSave = async () => {
     setSaveMsg('')
     try {
+      if (IN_WEB_PAGE) {
+        const md = texts[manual.id] ?? await GetManual(manual.id)
+        const name = browserDownload(manual.file, md, 'text/markdown;charset=utf-8')
+        const done = t('manualDownloaded')
+        setSaveMsg(`${done === 'manualDownloaded' ? 'Downloaded by the browser as' : done} ${name}`)
+        return
+      }
       const path = await SaveManual?.(manual.id)
       if (path) setSaveMsg(`${t('manualSaved')} ${path}`)
     } catch (err) {
@@ -80,11 +87,7 @@ export default function ManualViewer({ doc, anchor, nonce, onOpen, appVersion })
         <div className="manual-actions">
           <input type="search" className="manual-find" placeholder={t('manualFind')} value={find}
             onChange={(e) => setFind(e.target.value)} onKeyDown={onFind} />
-          {IN_WEB_PAGE
-            ? <span className="web-off" title={t('webNotYet') === 'webNotYet' ? WEB_NOT_YET : t('webNotYet')}>
-                <button className="btn btn-secondary" disabled>{t('manualSave')}</button>
-              </span>
-            : <button className="btn btn-secondary" onClick={onSave}>{t('manualSave')}</button>}
+          <button className="btn btn-secondary" onClick={onSave}>{t('manualSave')}</button>
           <a className="btn btn-secondary" href={`${REPO}/blob/${ref}/${manual.path}`} target="_blank"
             rel="noopener noreferrer" data-external="true">{t('manualOnGitHub')}</a>
           <a className="btn btn-secondary" href={isoReleaseURL(appVersion)} target="_blank"

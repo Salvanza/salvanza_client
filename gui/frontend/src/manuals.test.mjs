@@ -11,6 +11,16 @@ assert.equal(isoReleaseURL('v2.1.0-rc.1'), `${REPO}/releases/tag/v2.1.0-rc.1`)
 assert.equal(isoReleaseURL('dev-e5b1bed'), `${REPO}/releases/latest`)
 assert.equal(isoReleaseURL(''), `${REPO}/releases/latest`)
 
+// Save a copy offers the same file names in the web page (manuals.js) as the
+// app's save dialog (gui/manuals.go).
+{
+  const goSrc = readFileSync(fileURLToPath(new URL('../../manuals.go', import.meta.url)), 'utf8')
+  for (const m of MANUALS) {
+    assert.ok(goSrc.includes(`"${m.id}":`) && goSrc.includes(`"${m.path}", "${m.file}"`),
+      `manuals.js file name for ${m.id} differs from gui/manuals.go`)
+  }
+}
+
 const s = makeSlugger()
 assert.equal(s('9. Restore'), '9-restore')
 assert.equal(s('9.4 Choose where and how'), '94-choose-where-and-how')
