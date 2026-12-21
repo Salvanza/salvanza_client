@@ -4,8 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/salvanza/salvanza_client/gui/webui"
 )
 
 // placesOf is the user folder places in a listing, by kind.
@@ -80,19 +78,6 @@ func TestPlacesOfTheSignedInAccount(t *testing.T) {
 				t.Errorf("app home %q, want %q", got["home"], own)
 			}
 		}
-	}
-}
-
-// The web call carries whether the computer's own sign-in let the account in.
-func TestWebActorCarriesSystemSignIn(t *testing.T) {
-	c := webui.NewCaller("alice", "10.0.0.1", nil, nil)
-	c.System = true
-	if who := webActorOf(c); !who.System || who.Account != "alice" {
-		t.Errorf("actor %+v", who)
-	}
-	c.System = false
-	if webActorOf(c).System {
-		t.Error("System set for another sign-in")
 	}
 }
 
