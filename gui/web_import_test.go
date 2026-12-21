@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/salvanza/salvanza_client/gui/webui"
+	"pbscommon"
 )
 
 // importDispatcher is a dispatcher with the page's import calls.
@@ -20,7 +21,7 @@ func importDispatcher(t *testing.T, r *webRig) *webui.Dispatcher {
 	for _, name := range webOnlyCalls {
 		special[name] = func([]json.RawMessage) (any, error) { return nil, errWebOnlyCaller }
 	}
-	names := append([]string{"SaveImportedKey", "ImportMasterPublicKey"}, webOnlyCalls...)
+	names := append([]string{"ImportMasterPublicKey"}, webOnlyCalls...)
 	d, err := webui.NewDispatcher(r.a, names, special)
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +86,56 @@ func TestWebImportKeyRead(t *testing.T) {
 		if strings.Contains(line, "secret-key-text") {
 			t.Fatalf("the key is in the access log: %q", line)
 		}
+	}
+}
+
+// A real key file picked on the page is read by the service, and saved into
+// its keys folder, checked there (not as the app's checked key: a key with
+// a mistake in it is refused), once only.
+func TestWebImportKeyEndToEnd(t *testing.T) {
+	r := newWebRig(t)
+	d := importDispatcher(t, r)
+	enc, err := pbscommon.GenerateEncryptionKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	crypt, err := pbscommon.NewCryptConfig(enc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(r.dir, "copy.json")
+	if err := pbscommon.SaveKeyFile(path, crypt); err != nil {
+		t.Fatal(err)
+	}
+	out, err := d.CallAs(r.right, "ReadImportKeyFileAt", args(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ki := out.(KeyImport)
+	if ki.Problem != "" || ki.Fingerprint != crypt.Fingerprint() || !ki.Checked {
+		t.Fatalf("read %#v", ki)
+	}
+	if _, err := d.CallAs(r.right, "SaveImportedKey", args(t, strings.Replace(ki.KeyText, `"data": "`, `"data": "A`, 1), "")); err == nil {
+		t.Fatal("a key with a mistake in it was saved")
+	}
+	out, err = d.CallAs(r.right, "SaveImportedKey", args(t, ki.KeyText, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := out.(ImportedKeyResult)
+	dir, err := getConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.AlreadyThere || res.Info.Fingerprint != crypt.Fingerprint() || filepath.Dir(res.Info.Path) != filepath.Join(dir, "keys") {
+		t.Fatalf("saved %#v", res)
+	}
+	out, err = d.CallAs(r.right, "SaveImportedKey", args(t, ki.KeyText, ""))
+	if err != nil || !out.(ImportedKeyResult).AlreadyThere {
+		t.Fatalf("saved again: %#v, %v", out, err)
+	}
+	if l := r.logged(webui.EventKeyChanged); len(l) != 3 || !strings.Contains(l[1], "Encryption key imported") || !strings.Contains(l[2], "already in the keys folder") {
+		t.Fatalf("log %q", l)
 	}
 }
 
@@ -212,7 +263,7 @@ func TestWebImportCallsOnTheList(t *testing.T) {
 	for _, n := range webCallNames {
 		on[n] = true
 	}
-	for _, name := range append([]string{"SaveImportedKey", "ImportMasterPublicKey"}, webOnlyCalls...) {
+	for _, name := range append([]string{"ImportMasterPublicKey"}, webOnlyCalls...) {
 		if !on[name] {
 			t.Errorf("%s is not on the web page's list", name)
 		}

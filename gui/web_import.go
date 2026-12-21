@@ -24,9 +24,11 @@ const (
 	webSettingsImportMax = 16 << 20
 )
 
-// webOnlyCalls are the page's calls the app has no method for: CallerFuncs,
-// with a stand-in in the dispatcher that only says so.
-var webOnlyCalls = []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "ImportSettingsFile"}
+// webOnlyCalls are the page's calls the service's App has no method for:
+// CallerFuncs, with a stand-in in the dispatcher that only says so.
+// (SaveImportedKey is the app's: the service stores a key the app checked,
+// StoreImportedKey; from the page it checks the key itself.)
+var webOnlyCalls = []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "ImportSettingsFile", "SaveImportedKey"}
 
 var errWebOnlyCaller = errors.New("this call needs the account signed in")
 
@@ -97,7 +99,11 @@ func webImportCalls(a *App, d *webui.Dispatcher) error {
 			if err := webArgs(args, &text, &passphrase); err != nil {
 				return nil, err
 			}
-			res, err := a.SaveImportedKey(text, passphrase)
+			out, _, _, err := prepareImportedKey(text, passphrase)
+			if err != nil {
+				return nil, err
+			}
+			res, err := a.storeKeyFromApp(out)
 			if err != nil {
 				return nil, err
 			}
