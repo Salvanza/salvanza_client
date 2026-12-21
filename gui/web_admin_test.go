@@ -38,6 +38,7 @@ func TestWebWritesNeedAdmin(t *testing.T) {
 		"undo":        func() error { _, err := webUndoCall(r.a, user, args(t, record)); return err },
 		"delete kept": func() error { return webDeleteKeptCall(r.a, user, args(t, record)) },
 		"new folder":  func() error { _, err := webCreateFolderCall(r.a, user, args(t, r.dir, "x")); return err },
+		"rename":      func() error { _, err := webRenameFolderCall(r.a, user, args(t, r.dir, "x")); return err },
 	}
 	for name, call := range calls {
 		err := call()

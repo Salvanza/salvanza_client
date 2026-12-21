@@ -163,6 +163,9 @@ func webFileCalls(a *App, d *webui.Dispatcher) error {
 		"CreateFolder": func(c *webui.Caller, args []json.RawMessage) (any, error) {
 			return webCreateFolderCall(a, c, args)
 		},
+		"RenameFolder": func(c *webui.Caller, args []json.RawMessage) (any, error) {
+			return webRenameFolderCall(a, c, args)
+		},
 		// Each start returns the run's id; Stop on its card passes it to
 		// CancelRestoreRun (restore_runs.go).
 		"RestoreSnapshotWith": func(c *webui.Caller, args []json.RawMessage) (any, error) {
@@ -293,6 +296,25 @@ func webCreateFolderCall(a *App, c *webui.Caller, args []json.RawMessage) (DirEn
 	}
 	c.Log(webui.EventFolderCreated, "New folder from the folder browser", append([]string{"folder", e.Path}, webShareFields(a, e.Path)...)...)
 	writeDebugLog(fmt.Sprintf("Web interface: folder %s made by %s from %s", e.Path, c.Account, c.IP))
+	return e, nil
+}
+
+// webRenameFolderCall renames a folder for the folder browser (F2, and a
+// new folder named in place).
+func webRenameFolderCall(a *App, c *webui.Caller, args []json.RawMessage) (DirEntry, error) {
+	var path, name string
+	if err := webArgs(args, &path, &name); err != nil {
+		return DirEntry{}, err
+	}
+	if err := webAdminOnly(c); err != nil {
+		return DirEntry{}, err
+	}
+	e, err := a.renameFolderFor(webActorOf(c), path, name)
+	if err != nil {
+		return DirEntry{}, err
+	}
+	c.Log(webui.EventFolderRenamed, "Folder renamed in the folder browser", append([]string{"folder", path, "renamed_to", e.Path}, webShareFields(a, e.Path)...)...)
+	writeDebugLog(fmt.Sprintf("Web interface: folder %s renamed to %s by %s from %s", path, e.Path, c.Account, c.IP))
 	return e, nil
 }
 

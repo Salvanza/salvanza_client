@@ -65,8 +65,9 @@ const (
 	EventUnblocked = "address-unblocked"
 	// Files written from the page: a restore started or stopped, an
 	// undelete, a roll back, its undo, the deletion of what a roll back
-	// kept, and a folder made in the folder browser. Each with who, from
-	// where, which Backup Set or backup, which snapshot, and where to.
+	// kept, and a folder made or renamed in the folder browser. Each with
+	// who, from where, which Backup Set or backup, which snapshot, and where
+	// to.
 	EventRestore         = "restore"
 	EventRestoreStop     = "restore-stop"
 	EventUndelete        = "undelete"
@@ -74,6 +75,7 @@ const (
 	EventRollbackUndo    = "rollback-undo"
 	EventRollbackDeleted = "rollback-copies-deleted"
 	EventFolderCreated   = "folder-created"
+	EventFolderRenamed   = "folder-renamed"
 	EventShareLogin      = "share-login-saved"
 	// A Proxmox Backup Server added, changed, removed, made the default or
 	// given a pinned certificate, and an encryption key made, locked down or

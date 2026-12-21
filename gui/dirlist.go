@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -26,6 +28,36 @@ type DirEntry struct {
 	// on a place, or a place that cannot be used (Path "").
 	NeedLogin string `json:"need_login,omitempty"`
 	Note      string `json:"note,omitempty"`
+	// Hidden: the system's file browser hides it unless asked to show
+	// hidden items (a name starting with a dot on Linux and macOS, also the
+	// hidden flag on macOS; the Hidden attribute on Windows). The folder
+	// browser hides it by default; the backup tree shows it (it is backed up).
+	Hidden bool `json:"hidden,omitempty"`
+	// Place is the kind of a user folder among the folder browser's places
+	// (home, desktop, documents, downloads), "" for any other entry.
+	Place string `json:"place,omitempty"`
+}
+
+// errFolderMissing and errNotAFolder are a path that cannot be listed
+// because nothing is there, or because a file is: the page puts them in
+// the system's own words.
+func errFolderMissing(path string) error { return fmt.Errorf("the folder %s does not exist", path) }
+
+func errNotAFolder(path string) error { return fmt.Errorf("%s is not a folder", path) }
+
+// plainListError is the error of a folder that cannot be listed, as
+// errFolderMissing or errNotAFolder when it is one of those; nil otherwise.
+// Not for a refusal on a share (shareIOError says why there).
+func plainListError(path string, err error) error {
+	if fi, serr := os.Stat(path); serr == nil && !fi.IsDir() {
+		return errNotAFolder(path)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		if _, serr := os.Stat(path); errors.Is(serr, fs.ErrNotExist) {
+			return errFolderMissing(path)
+		}
+	}
+	return nil
 }
 
 // ListDirectory lists the immediate children of path for the tree-picker's
@@ -72,6 +104,11 @@ func (a *App) listDirectoryFor(who actor, path string) ([]DirEntry, error) {
 	entries, err := os.ReadDir(path)
 	if err != nil {
 		writeDebugLog(fmt.Sprintf("ListDirectory(%q): %v", path, err))
+		if _, _, onShare := splitShare(path); !onShare {
+			if plain := plainListError(path, err); plain != nil {
+				return nil, plain
+			}
+		}
 		return nil, mountAccessError(path, shareIOError(path, err))
 	}
 
@@ -87,6 +124,7 @@ func (a *App) listDirectoryFor(who actor, path string) ([]DirEntry, error) {
 		name := e.Name()
 		info, err := e.Info()
 		isDir := e.IsDir()
+		hidden := hiddenEntry(name, info, err)
 		if who.Web && err == nil && pbscommon.IsLinkEntry(filepath.Join(path, name), info) {
 			// From the web page a link or junction is looked through only
 			// where a path typed there may lead (checkWebReach, which looks
@@ -104,7 +142,7 @@ func (a *App) listDirectoryFor(who actor, path string) ([]DirEntry, error) {
 			} else {
 				isDir, note = true, "a link to another computer"
 			}
-			result = append(result, DirEntry{Name: name, Path: p, IsDir: isDir, Note: note})
+			result = append(result, DirEntry{Name: name, Path: p, IsDir: isDir, Note: note, Hidden: hidden})
 			continue
 		}
 		if err == nil && info.Mode()&os.ModeSymlink != 0 {
@@ -118,9 +156,10 @@ func (a *App) listDirectoryFor(who actor, path string) ([]DirEntry, error) {
 			}
 		}
 		result = append(result, DirEntry{
-			Name:  name,
-			Path:  filepath.Join(path, name),
-			IsDir: isDir,
+			Name:   name,
+			Path:   filepath.Join(path, name),
+			IsDir:  isDir,
+			Hidden: hidden,
 		})
 	}
 
@@ -201,7 +240,79 @@ func (a *App) listFolderPlacesFor(who actor) ([]DirEntry, error) {
 			roots = append(roots, e)
 		}
 	}
-	return roots, nil
+	// The user folders first, as the system's dialogs list them above the
+	// drives: those of the account the service (or the app) runs as, that
+	// exist and that who may open.
+	var mine []DirEntry
+	for _, e := range userPlaces() {
+		if seen[strings.ToLower(e.Path)] || who.mayRead(e.Path) != nil {
+			continue
+		}
+		seen[strings.ToLower(e.Path)] = true
+		mine = append(mine, e)
+	}
+	return append(mine, roots...), nil
+}
+
+// userPlaces are the user folders of the account this process runs as, in
+// the order the folder browser shows them: home, desktop, documents,
+// downloads; each only when it is a folder, and none twice.
+func userPlaces() []DirEntry {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return nil
+	}
+	var out []DirEntry
+	seen := map[string]bool{}
+	add := func(kind, p string) {
+		if p == "" || !filepath.IsAbs(p) {
+			return
+		}
+		p = filepath.Clean(p)
+		key := p
+		if foldsCase {
+			key = strings.ToLower(p)
+		}
+		if seen[key] {
+			return
+		}
+		if fi, err := os.Stat(p); err != nil || !fi.IsDir() {
+			return
+		}
+		seen[key] = true
+		out = append(out, DirEntry{Name: p, Path: p, IsDir: true, Place: kind})
+	}
+	add("home", home)
+	for _, kind := range []string{"desktop", "documents", "downloads"} {
+		add(kind, userFolder(home, kind))
+	}
+	return out
+}
+
+// xdgUserDir reads key from a user-dirs.dirs text (lines such as
+// XDG_DESKTOP_DIR="$HOME/Desktop"), with home for $HOME. A folder set to
+// home itself means the account has none (xdg-user-dirs' way to turn one
+// off): "" and true. Not there: false.
+func xdgUserDir(text, key, home string) (string, bool) {
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "#") || !strings.HasPrefix(line, key+"=") {
+			continue
+		}
+		v := strings.Trim(strings.TrimPrefix(line, key+"="), `"`)
+		if strings.HasPrefix(v, "$HOME") {
+			v = home + strings.TrimPrefix(v, "$HOME")
+		}
+		if !strings.HasPrefix(v, "/") {
+			return "", false
+		}
+		v = path.Clean(v)
+		if v == path.Clean(home) {
+			return "", true
+		}
+		return v, true
+	}
+	return "", false
 }
 
 // sharePlaces are the network share places for account (signed in to the web
@@ -325,25 +436,120 @@ func (a *App) createFolderFor(who actor, parent, name string) (DirEntry, error) 
 	return DirEntry{Name: name, Path: p, IsDir: true}, nil
 }
 
-// checkFolderName accepts one folder's name as every system the app runs
-// on takes it: not empty, "." or "..", no separator (/ or \), no control
-// character, no <>:"|?*, no space or dot at its end (Windows drops them), not
-// a Windows device name (CON, NUL, COM1...), at most 255 bytes.
-func checkFolderName(name string) error {
+// RenameFolder gives the folder at path the name name in the same folder
+// (the folder browser's F2, and its New folder named in place) and returns
+// it. name is one folder's name, never a path; only a folder is renamed.
+func (a *App) RenameFolder(path, name string) (DirEntry, error) {
+	return a.renameFolderFor(appActor, path, name)
+}
+
+// renameFolderFor is RenameFolder for who (actor.go). Neither the folder nor
+// its new name may be in the service's own folders, and no folder that holds
+// one of them is renamed (that would move them).
+func (a *App) renameFolderFor(who actor, path, name string) (DirEntry, error) {
+	if err := who.mayChange(); err != nil {
+		return DirEntry{}, err
+	}
+	if err := checkFolderName(name); err != nil {
+		return DirEntry{}, err
+	}
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return DirEntry{}, fmt.Errorf("%s is not a full path", quotePath(path))
+	}
+	parent := filepath.Dir(path)
+	if parent == path || filepath.Base(path) == "" {
+		return DirEntry{}, fmt.Errorf("%s is a drive or the system's root, which cannot be renamed", path)
+	}
+	to := filepath.Join(parent, name)
+	if err := who.mayWrite(path); err != nil {
+		return DirEntry{}, err
+	}
+	if err := who.mayWrite(to); err != nil {
+		return DirEntry{}, err
+	}
+	for _, f := range serviceOwnFolders() {
+		if withinFolder(f, path) {
+			return DirEntry{}, errServiceFolder(path, f)
+		}
+		if r, err := resolvedPath(path); err == nil && withinFolder(f, r) {
+			return DirEntry{}, errServiceFolder(path, f)
+		}
+	}
+	release, err := a.holdShares(parent)
+	if err != nil {
+		return DirEntry{}, err
+	}
+	defer release()
+	fi, err := os.Lstat(path)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return DirEntry{}, errFolderMissing(path)
+		}
+		return DirEntry{}, fmt.Errorf("cannot open %s: %w", path, shareIOError(path, err))
+	}
+	if !fi.IsDir() {
+		if t, terr := os.Stat(path); fi.Mode()&os.ModeSymlink == 0 || terr != nil || !t.IsDir() {
+			return DirEntry{}, errNotAFolder(path)
+		}
+	}
+	if to == path {
+		return DirEntry{Name: name, Path: to, IsDir: true}, nil
+	}
+	// A name taken by another entry is refused (a rename would replace an
+	// empty folder on Linux); the same folder with its name in other
+	// capitals is no other entry where names ignore case.
+	if ti, err := os.Lstat(to); err == nil && !os.SameFile(ti, fi) {
+		return DirEntry{}, fmt.Errorf("%s already exists", to)
+	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return DirEntry{}, fmt.Errorf("cannot rename %s: %w", path, shareIOError(to, err))
+	}
+	if err := os.Rename(path, to); err != nil {
+		return DirEntry{}, fmt.Errorf("cannot rename %s: %w", path, shareIOError(path, err))
+	}
+	writeDebugLog(fmt.Sprintf("RenameFolder: %s renamed to %s", path, to))
+	return DirEntry{Name: name, Path: to, IsDir: true}, nil
+}
+
+// checkFolderName accepts one folder's name as the system this runs on
+// takes it (checkFolderNameOn).
+func checkFolderName(name string) error { return checkFolderNameOn(runtime.GOOS, name) }
+
+// errWindowsNameChars is Windows' own refusal of a name with a character it
+// does not take.
+var errWindowsNameChars = errors.New(`a file name can't contain any of the following characters: \ / : * ? " < > |`)
+
+// checkFolderNameOn accepts one folder's name as the system goos takes it,
+// as its own file browser does. Everywhere: not empty, "." or "..", at most
+// 255 bytes, no "/" and no NUL. macOS: no ":" either (Finder shows a "/" for
+// it). Windows: none of \ / : * ? " < > | or a control character, no space
+// or dot at its end (Windows drops them), not a device name (CON, NUL,
+// COM1...).
+func checkFolderNameOn(goos, name string) error {
+	win := goos == "windows"
 	switch {
-	case strings.TrimSpace(name) == "":
-		return errors.New("type a name for the new folder")
+	case name == "" || (win && strings.TrimSpace(name) == ""):
+		return errors.New("type a name for the folder")
 	case name == "." || name == "..":
 		return fmt.Errorf("%q cannot be a folder's name", name)
 	case len(name) > 255:
 		return errors.New("the name is longer than 255 bytes")
-	case strings.HasSuffix(name, " ") || strings.HasSuffix(name, "."):
-		return errors.New("a folder's name cannot end with a space or a dot")
+	}
+	if !win {
+		if strings.ContainsRune(name, 0) || strings.Contains(name, "/") || (goos == "darwin" && strings.Contains(name, ":")) {
+			if goos == "darwin" {
+				return errors.New(`a folder's name cannot contain "/" or ":"`)
+			}
+			return errors.New(`a folder's name cannot contain "/"`)
+		}
+		return nil
 	}
 	for _, r := range name {
 		if r < 0x20 || r == 0x7f || strings.ContainsRune(`/\<>:"|?*`, r) {
-			return fmt.Errorf("a folder's name cannot hold %q", r)
+			return errWindowsNameChars
 		}
+	}
+	if strings.HasSuffix(name, " ") || strings.HasSuffix(name, ".") {
+		return errors.New("a folder's name cannot end with a space or a dot")
 	}
 	base := strings.ToUpper(name)
 	if i := strings.IndexByte(base, '.'); i >= 0 {

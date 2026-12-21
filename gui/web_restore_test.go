@@ -443,6 +443,16 @@ func TestWebFolderAndStopCalls(t *testing.T) {
 	if len(r.logged(webui.EventFolderCreated)) != 1 {
 		t.Error("a refused folder was logged")
 	}
+	re, err := webRenameFolderCall(r.a, r.none, args(t, e.Path, "Renamed on the web"))
+	if err != nil || re.Path != filepath.Join(r.dir, "Renamed on the web") {
+		t.Fatalf("rename %+v %v", re, err)
+	}
+	if l := r.logged(webui.EventFolderRenamed); len(l) != 1 || !strings.Contains(l[0], "Renamed on the web") || !strings.Contains(l[0], "From the web") {
+		t.Fatalf("rename log %q", r.lines)
+	}
+	if _, err := webRenameFolderCall(r.a, r.none, args(t, re.Path, "../escape")); err == nil {
+		t.Error("a new name with a path accepted")
+	}
 
 	w := &webService{app: r.a, runs: nil}
 	d, err := w.dispatcher()
@@ -499,7 +509,7 @@ func TestWebRestoreCallNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, n := range []string{"RestoreSnapshotWith", "CancelRestore", "CancelRestoreRun", "StartUndelete", "StartRollback", "UndoRollback",
-		"DeleteRollbackCopies", "ListFolderPlaces", "CreateFolder", "ListSnapshots", "OpenSnapshotTree", "ListSnapshotChildren",
+		"DeleteRollbackCopies", "ListFolderPlaces", "CreateFolder", "RenameFolder", "ListSnapshots", "OpenSnapshotTree", "ListSnapshotChildren",
 		"SnapshotSelectionBytes", "GetSnapshotMeta", "CheckRestoreACLs", "SelectSnapshotByPatterns", "SearchFiles", "CancelSearch"} {
 		if !d.Allowed(n) {
 			t.Errorf("%s is missing from the web page's list", n)
