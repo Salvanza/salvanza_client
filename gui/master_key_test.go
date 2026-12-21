@@ -98,7 +98,7 @@ func TestMasterKeyPairImportAndRecover(t *testing.T) {
 	if _, err := a.CreateMasterKeyPair(dir, "1234"); err == nil {
 		t.Fatal("a short master passphrase was taken")
 	}
-	res, err := a.CreateMasterKeyPair(dir, "master-pass")
+	res, err := a.CreateMasterKeyPair(dir, "master-pass-2026")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestMasterKeyPairImportAndRecover(t *testing.T) {
 			t.Fatalf("%s in the keys folder holds a private key", e.Name())
 		}
 	}
-	if _, err := a.CreateMasterKeyPair(dir, "master-pass"); err == nil {
+	if _, err := a.CreateMasterKeyPair(dir, "master-pass-2026"); err == nil {
 		t.Fatal("an existing master key was overwritten")
 	}
 
@@ -156,10 +156,10 @@ func TestMasterKeyPairImportAndRecover(t *testing.T) {
 	if _, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "wrong-pass", KeyCopyFile: copyPath}); err == nil {
 		t.Fatal("a wrong master passphrase recovered the key")
 	}
-	if _, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass"}); err == nil {
+	if _, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass-2026"}); err == nil {
 		t.Fatal("recovered without a key copy or a snapshot")
 	}
-	got, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass", KeyCopyFile: copyPath})
+	got, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass-2026", KeyCopyFile: copyPath})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestMasterKeyPairImportAndRecover(t *testing.T) {
 		t.Fatalf("the creation time was not kept: %+v", kc)
 	}
 	// Recovering it twice finds the same file.
-	twice, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass", KeyCopyFile: copyPath})
+	twice, err := a.RecoverKeyWithMasterKey(RecoverKeyRequest{PrivateKeyFile: res.PrivatePath, MasterPassphrase: "master-pass-2026", KeyCopyFile: copyPath})
 	if err != nil || twice.Info.Path != got.Info.Path || !twice.AlreadyThere {
 		t.Fatalf("twice: %+v %v", twice, err)
 	}

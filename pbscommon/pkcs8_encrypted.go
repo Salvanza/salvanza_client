@@ -51,9 +51,19 @@ type pbkdf2Params struct {
 	PRF       pkix.AlgorithmIdentifier `asn1:"optional"`
 }
 
-const pkcs8Iterations = 2048 // OpenSSL's default for PKCS#8
+// pkcs8Iterations are the PBKDF2 rounds a master private key is written with:
+// OWASP's figure for PBKDF2-HMAC-SHA256, against OpenSSL's default of 2048,
+// so each passphrase tried on a lost file takes 300 times the work. The
+// count is in the file, so OpenSSL and the official client read it as any.
+const pkcs8Iterations = 600_000
 
 func encryptPKCS8(der, passphrase []byte) ([]byte, error) {
+	return encryptPKCS8Rounds(der, passphrase, pkcs8Iterations)
+}
+
+// encryptPKCS8Rounds is encryptPKCS8 with rounds PBKDF2 rounds (tests write
+// keys as earlier versions did).
+func encryptPKCS8Rounds(der, passphrase []byte, rounds int) ([]byte, error) {
 	salt := make([]byte, 16)
 	iv := make([]byte, aes.BlockSize)
 	if _, err := rand.Read(salt); err != nil {
@@ -62,7 +72,7 @@ func encryptPKCS8(der, passphrase []byte) ([]byte, error) {
 	if _, err := rand.Read(iv); err != nil {
 		return nil, err
 	}
-	key := pbkdf2.Key(passphrase, salt, pkcs8Iterations, 32, sha256.New)
+	key := pbkdf2.Key(passphrase, salt, rounds, 32, sha256.New)
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, err
@@ -72,7 +82,7 @@ func encryptPKCS8(der, passphrase []byte) ([]byte, error) {
 	ct := make([]byte, len(plain))
 	cipher.NewCBCEncrypter(block, iv).CryptBlocks(ct, plain)
 
-	kdfParams, err := asn1.Marshal(pbkdf2Params{Salt: salt, Iter: pkcs8Iterations, KeyLength: 32,
+	kdfParams, err := asn1.Marshal(pbkdf2Params{Salt: salt, Iter: rounds, KeyLength: 32,
 		PRF: pkix.AlgorithmIdentifier{Algorithm: oidHMACSHA256, Parameters: asn1.NullRawValue}})
 	if err != nil {
 		return nil, err

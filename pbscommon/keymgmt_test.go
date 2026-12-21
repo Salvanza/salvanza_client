@@ -105,7 +105,10 @@ func TestMasterKeyPEMs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("4096 bit key")
 	}
-	pub, priv, key, err := GenerateMasterKey([]byte("master-pass"))
+	if _, _, _, err := GenerateMasterKey([]byte("master-pass")); err == nil {
+		t.Fatal("a master key made with a passphrase that fails the rule")
+	}
+	pub, priv, key, err := GenerateMasterKey([]byte("master-pass-2026"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +119,7 @@ func TestMasterKeyPEMs(t *testing.T) {
 	if err != nil || p.N.Cmp(key.N) != 0 {
 		t.Fatalf("public: %v", err)
 	}
-	k, err := ParseMasterPrivateKey(priv, []byte("master-pass"))
+	k, err := ParseMasterPrivateKey(priv, []byte("master-pass-2026"))
 	if err != nil || k.N.Cmp(key.N) != 0 {
 		t.Fatalf("private: %v", err)
 	}

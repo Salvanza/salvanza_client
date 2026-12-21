@@ -30,7 +30,7 @@ const (
 // CallerFuncs, with a stand-in in the dispatcher that only says so.
 // (SaveImportedKey is the app's: the service stores a key the app checked,
 // StoreImportedKey; from the page it checks the key itself.)
-var webOnlyCalls = []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "ImportSettingsFile", "SaveImportedKey"}
+var webOnlyCalls = []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "ImportSettingsFile", "SaveImportedKey", "CreateMasterKeyForWeb"}
 
 var errWebOnlyCaller = errors.New("this call needs the account signed in")
 
@@ -46,6 +46,11 @@ func webFileArg(args []json.RawMessage) (string, error) {
 	if err := webArgs(args, &path); err != nil {
 		return "", err
 	}
+	return webLocalFile(path)
+}
+
+// webLocalFile is webFileArg for a path given in another form.
+func webLocalFile(path string) (string, error) {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return "", errors.New("Pick a file.")

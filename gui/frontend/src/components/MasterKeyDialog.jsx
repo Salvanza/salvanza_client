@@ -2,6 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '../i18n/i18nContext'
 import Icon from './Icon'
 import RadioGroup from './RadioGroup'
+import { pickFile } from './FolderPicker'
+import { browserDownload } from '../download'
+import { bytesFromBase64 } from '../keyCopy'
+import { masterPassphraseProblem, MASTER_PASSPHRASE_HINT } from '../masterPassphrase'
+import { productName } from '../productName'
+
+// The service's web page (shim.js): the private half of a new master key
+// comes to the browser as a download, never written on the service's
+// computer; a key is recovered with a private half picked in the page's
+// folder browser, on that computer.
+const inWeb = !!window.__SALVANZA_WEB__
+const pemTypes = { private: [{ label: 'PEM files', exts: ['.pem'] }], copy: [{ label: 'Key copies', exts: ['.key', '.blob'] }] }
 
 // MasterKeyDialog does the master key jobs of salvanza-cli key (gui/master_key.go):
 //   mode "create":  make a master key pair in a folder the user picks; its
@@ -103,7 +115,9 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
   }, [mode, source, snaps, serverId])
 
   const pick = async (kind, set) => {
-    const fn = kind === 'folder' ? api('ChooseMasterKeyFolder') : api('OpenMasterKeyFileDialog')
+    const fn = inWeb
+      ? () => pickFile({ title: kind === 'private' ? tl('masterKeyPrivateFile', 'Master private key (master-private.pem)') : tl('masterKeyCopyFile', 'Saved key copy'), types: pemTypes[kind] || [] })
+      : (kind === 'folder' ? api('ChooseMasterKeyFolder') : api('OpenMasterKeyFileDialog'))
     if (!fn) return
     try {
       const p = kind === 'folder' ? await fn() : await fn(kind)
@@ -115,13 +129,23 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
 
   const create = async () => {
     setMsg(null)
-    if (pass1.length < 5) { setMsg({ ok: false, text: tl('masterKeyPassShort', 'The passphrase needs at least 5 characters.') }); return }
+    const problem = masterPassphraseProblem(pass1)
+    if (problem) { setMsg({ ok: false, text: problem }); return }
     if (pass1 !== pass2) { setMsg({ ok: false, text: tl('masterKeyPassMismatch', 'The two passphrases are not the same.') }); return }
-    const fn = api('CreateMasterKeyPair')
+    const fn = api(inWeb ? 'CreateMasterKeyForWeb' : 'CreateMasterKeyPair')
     if (!fn) return
-    setBusy(tl('masterKeyMaking', 'Making a 4096 bit master key. This takes a few seconds...'))
+    setBusy(inWeb
+      ? tl('masterKeyMakingWeb', 'Making the master key. This is done on the computer running {product}; on a slow computer it can take up to a minute.').replace('{product}', () => productName())
+      : tl('masterKeyMakingSlow', 'Making a 4096 bit master key. This takes a few seconds, up to a minute on a slow computer...'))
     try {
-      const r = await fn(folder, pass1)
+      let r
+      if (inWeb) {
+        const file = await fn(pass1)
+        const name = browserDownload(file.name, bytesFromBase64(file.data), 'application/x-pem-file')
+        r = { downloaded: name, imported: file.imported }
+      } else {
+        r = await fn(folder, pass1)
+      }
       setPass1(''); setPass2('')
       setDone(r)
       if (onCreated && r && r.imported) onCreated(r.imported)
@@ -185,18 +209,23 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
             <div style={warnBox}>
               <Icon name="warning" /> {tl('masterKeyCreateWarn', 'Keep the private half (master-private.pem) and its passphrase somewhere safe and away from this computer: a USB stick in a drawer, a password manager. They are never stored by this app. If you lose them, a lost encryption key cannot be recovered, by anyone.')}
             </div>
-            <div className="form-group">
-              <label>{tl('masterKeyFolder', 'Folder for the master key files')}</label>
-              <div style={row}>
-                <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} spellCheck={false} style={{ flex: '1 1 auto', minWidth: 0 }} />
-                <button type="button" className="btn btn-secondary" style={btn} onClick={() => pick('folder', setFolder)} disabled={!!busy}>
-                  <Icon name="folder" /> {tl('choose', 'Choose...')}
-                </button>
+            {inWeb ? (
+              <p style={note('var(--fg-666666, #666)')}>{tl('masterKeyWebDownload', 'The private half (master-private.pem) is downloaded by this browser, to this computer. It is never kept on the computer running the service. Move it somewhere safe, then delete it from the downloads folder.')}</p>
+            ) : (
+              <div className="form-group">
+                <label>{tl('masterKeyFolder', 'Folder for the master key files')}</label>
+                <div style={row}>
+                  <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} spellCheck={false} style={{ flex: '1 1 auto', minWidth: 0 }} />
+                  <button type="button" className="btn btn-secondary" style={btn} onClick={() => pick('folder', setFolder)} disabled={!!busy}>
+                    <Icon name="folder" /> {tl('choose', 'Choose...')}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
             <div className="form-group">
               <label>{tl('masterKeyPass', 'Passphrase for the private half')}</label>
               <input type="password" value={pass1} onChange={(e) => setPass1(e.target.value)} autoComplete="new-password" spellCheck={false} />
+              <div style={note('var(--fg-666666, #666)')}>{tl('masterKeyPassHint', MASTER_PASSPHRASE_HINT)}</div>
             </div>
             <div className="form-group no-bottom-margin">
               <label>{tl('masterKeyPassAgain', 'The passphrase again')}</label>
@@ -208,15 +237,19 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
           <>
             <p style={{ marginTop: 0 }}><Icon name="check" /> {tl('masterKeyCreated', 'The master key was made.')}</p>
             <div style={{ fontSize: '13px', wordBreak: 'break-all' }}>
-              <div>{tl('masterKeyPrivateAt', 'Private half (keep it safe, away from this computer):')} {done.private_path}</div>
-              <div>{tl('masterKeyPublicAt', 'Public half:')} {done.public_path}</div>
+              {done.downloaded
+                ? <div>{tl('masterKeyPrivateDownloaded', 'Private half, downloaded by this browser:')} {done.downloaded}</div>
+                : <div>{tl('masterKeyPrivateAt', 'Private half (keep it safe, away from this computer):')} {done.private_path}</div>}
+              <div>{tl('masterKeyPublicAt', 'Public half:')} {done.downloaded ? (done.imported && done.imported.path) : done.public_path}</div>
               <div>{tl('masterKeyFingerprint', 'Fingerprint:')} {done.imported && done.imported.fingerprint}</div>
             </div>
-            <div style={warnBox}>{tl('masterKeyCreatedNext', 'Its public half is now set for this server. Save the server, and from the next backup on each snapshot holds a copy of the key. Move master-private.pem off this computer now.')}</div>
+            <div style={warnBox}>{done.downloaded
+              ? tl('masterKeyCreatedNextWeb', 'Its public half is now set for this server. Save the server, and from the next backup on each snapshot holds a copy of the key. If the browser did not save the file, close this window and make the master key again: the private half is not kept anywhere else.')
+              : tl('masterKeyCreatedNext', 'Its public half is now set for this server. Save the server, and from the next backup on each snapshot holds a copy of the key. Move master-private.pem off this computer now.')}</div>
           </>
         )}
         {status}
-        {footer(create, tl('masterKeyCreateBtn', 'Create master key'), !folder.trim() || !pass1 || !pass2)}
+        {footer(create, tl('masterKeyCreateBtn', 'Create master key'), (!inWeb && !folder.trim()) || !pass1 || !pass2)}
       </KeyDialogShell>
     )
   }

@@ -25,10 +25,6 @@ function resolve(name, prop) {
 const inWeb = !!window.__SALVANZA_WEB__
 const keyTypes = [{ label: 'PBS key files', exts: ['.json'] }]
 const masterTypes = { public: [{ label: 'Master public keys', exts: ['.pem'] }] }
-// Making a master key pair, recovering a key with one (both handle the
-// master private key) and changing a key's passphrase: not from the web
-// page in this version.
-const masterWebNote = inWeb ? 'Not available in the web page; use the app on this machine.' : undefined
 
 /**
  * EncryptionKeyField edits the path to a PBS encryption key file.
@@ -329,12 +325,10 @@ export default function EncryptionKeyField({
           <div style={{ color: 'var(--fg-c62828, #c62828)', wordBreak: 'break-word' }}>{reason}</div>
         )}
         <div style={{ marginTop: '4px' }}>
-          <span title={masterWebNote} style={{ display: 'inline-block' }}>
-            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '4px 10px', fontSize: '12px' }}
-              onClick={() => setMasterDialog('recover')} disabled={busy || inWeb}>
-              <Icon name="key" /> {tl('masterKeyRecoverOpen', 'Recover a lost key with the master key...')}
-            </button>
-          </span>
+          <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '4px 10px', fontSize: '12px' }}
+            onClick={() => setMasterDialog('recover')} disabled={busy}>
+            <Icon name="key" /> {tl('masterKeyRecoverOpen', 'Recover a lost key with the master key...')}
+          </button>
         </div>
         {info && info.open_to_others && (
           <div style={{ color: 'var(--fg-c62828, #c62828)', marginTop: '4px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -395,11 +389,9 @@ export default function EncryptionKeyField({
             </div>
           )}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <span title={masterWebNote} style={{ display: 'inline-block' }}>
-              <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={() => setMasterDialog('create')} disabled={busy || inWeb}>
-                <Icon name="key" /> {tl('masterKeyCreateOpen', 'Create master key...')}
-              </button>
-            </span>
+            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={() => setMasterDialog('create')} disabled={busy}>
+              <Icon name="key" /> {tl('masterKeyCreateOpen', 'Create master key...')}
+            </button>
             <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handleMasterImport} disabled={!importMaster || !openMasterFile || busy}>
               <Icon name="file" /> {tl('masterKeyImportOpen', 'Use a master public key file...')}
             </button>
@@ -428,12 +420,10 @@ export default function EncryptionKeyField({
         <div style={{ marginTop: '10px', fontSize: '13px' }}>
           <div style={{ fontWeight: 600, marginBottom: '4px' }}>{t('encryptionPassphraseTitle')}</div>
           <div style={{ color: 'var(--fg-666666, #666)', fontSize: '12px', marginBottom: '6px' }}>{t('encryptionPassphraseIntro')}</div>
-          <span title={masterWebNote} style={{ display: 'inline-block' }}>
-            <button type="button" className="btn btn-secondary" style={{ margin: '0 0 8px', padding: '4px 10px', fontSize: '12px' }}
-              onClick={() => setChangingPass(true)} disabled={busy || !info.exists || inWeb}>
-              <Icon name="lock" /> {tl('passChangeOpen', 'Change the passphrase...')}
-            </button>
-          </span>
+          <button type="button" className="btn btn-secondary" style={{ margin: '0 0 8px', padding: '4px 10px', fontSize: '12px' }}
+            onClick={() => setChangingPass(true)} disabled={busy || !info.exists}>
+            <Icon name="lock" /> {tl('passChangeOpen', 'Change the passphrase...')}
+          </button>
           <label style={{ display: 'flex', gap: '6px', alignItems: 'flex-start', marginBottom: '4px', fontWeight: 'normal' }}>
             <input
               type="radio"

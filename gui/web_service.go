@@ -79,6 +79,8 @@ var webCallNames = []string{
 	// pasted or held to the browser's camera
 	"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "SaveImportedKey", "ImportMasterPublicKey", "ImportSettingsFile",
 	"ReadImportKeyText", "VerifyImportedKey", "ReadImportKeyCameraFrame",
+	// The master key and a key's passphrase (CallerFuncs, web_masterkey.go)
+	"CreateMasterKeyForWeb", "RecoverKeyWithMasterKey", "ChangeEncryptionKeyPassphrase", "ListKeyCopySnapshots",
 	// Backup Sets, runs, history and logs
 	"GetScheduledJobs", "SaveScheduledJob", "UpdateScheduledJob", "DeleteScheduledJob", "SetScheduledJobEnabled",
 	"RunScheduledJobNow", "RunScheduledJobNowRead", "GetJobHistory", "GetLastBackupDirs", "DryRunBackupSet",
@@ -593,6 +595,9 @@ func (w *webService) dispatcher() (*webui.Dispatcher, error) {
 	// Key and settings imports from files picked in the folder browser
 	// (web_import.go).
 	if err := webImportCalls(a, d); err != nil {
+		return nil, err
+	}
+	if err := webMasterKeyCalls(a, d); err != nil {
 		return nil, err
 	}
 	d.Log = writeDebugLog

@@ -51,7 +51,7 @@ func TestMasterKeyMakeImportRecover(t *testing.T) {
 	if _, _, err := makeMasterKey(kt, filepath.Join(dir, "missing"), []byte("master-pass")); err == nil {
 		t.Fatal("made a key in a folder that is not there")
 	}
-	priv, info, err := makeMasterKey(kt, dir, []byte("master-pass"))
+	priv, info, err := makeMasterKey(kt, dir, []byte("master-pass-2026"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestMasterKeyMakeImportRecover(t *testing.T) {
 	if got, _ := kt.MasterKeyInfo(info.Path); got.Fingerprint != info.Fingerprint {
 		t.Fatalf("stored info %+v", got)
 	}
-	if _, _, err := makeMasterKey(kt, dir, []byte("master-pass")); err == nil {
+	if _, _, err := makeMasterKey(kt, dir, []byte("master-pass-2026")); err == nil {
 		t.Fatal("an existing master key was overwritten")
 	}
 	if _, err := importMasterKeyFile(kt, priv); err == nil {

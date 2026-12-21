@@ -225,13 +225,15 @@ func (e *serverEditor) createMasterKey() {
 	dir := tview.NewInputField().SetLabel("Folder ").SetFieldWidth(60).SetText(home)
 	p1 := tview.NewInputField().SetLabel("Passphrase ").SetFieldWidth(40).SetMaskCharacter('*')
 	p2 := tview.NewInputField().SetLabel("Passphrase again ").SetFieldWidth(40).SetMaskCharacter('*')
-	e.keyForm("mastercreate", "Create a master key", 19, func(f *tview.Form, done func()) {
+	e.keyForm("mastercreate", "Create a master key", 21, func(f *tview.Form, done func()) {
 		f.AddFormItem(dir).AddFormItem(p1).AddFormItem(p2)
+		addHint(f, pbscommon.MasterPassphraseHint, 2)
 		addHint(f, tag(colWarn)+"master-private.pem and its passphrase are the only way to open the key copies. Keep them away from this computer (a USB stick in a drawer, a password manager). This window never stores them. Lose them and a lost key cannot be recovered, by anyone.", 4)
 		f.AddButton("Create", func() {
 			folder, pass, again := strings.TrimSpace(dir.GetText()), p1.GetText(), p2.GetText()
-			if len(pass) < 5 {
-				a.errorBox("The passphrase needs at least 5 characters.")
+			if err := pbscommon.CheckMasterPassphrase([]byte(pass)); err != nil {
+				msg := strings.TrimSuffix(err.Error(), ".")
+				a.errorBox(strings.ToUpper(msg[:1]) + msg[1:] + ".")
 				return
 			}
 			if pass != again {
@@ -239,7 +241,7 @@ func (e *serverEditor) createMasterKey() {
 				return
 			}
 			done()
-			a.setFlash("making a 4096 bit master key ...")
+			a.setFlash("making a 4096 bit master key (up to a minute on a slow computer) ...")
 			go func() {
 				priv, info, err := makeMasterKey(kt, folder, []byte(pass))
 				a.app.QueueUpdateDraw(func() {

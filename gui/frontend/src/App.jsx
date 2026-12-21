@@ -15,6 +15,7 @@ import PassphraseModal from './components/PassphraseModal'
 import ShareLoginDialog from './components/ShareLoginDialog'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog'
 import FolderPickerHost, { pickFolder, pickFile } from './components/FolderPicker'
+import { setProductName } from './productName'
 import TabStrip from './components/TabStrip'
 import ThemePicker, { hasStoredTheme, applyStoredTheme, heroFromAccent, setDark } from './components/ThemePicker'
 import EncryptionKeyField from './components/EncryptionKeyField'
@@ -2189,6 +2190,7 @@ function App() {
           const b = await GetBrand()
           if (b) {
             setBrand(b)
+            setProductName(b)
             // A saved Theme choice (Preferences) always wins over the brand's own
             // default accent — it's a later, more specific, explicit user choice —
             // but only for the DEFAULT (unbranded) identity. A real brand's accent

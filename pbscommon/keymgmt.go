@@ -169,8 +169,8 @@ func RSADecryptKey(priv *rsa.PrivateKey, blob []byte) (*KeyConfig, error) {
 // PEM (PUBLIC KEY) and the private half as encrypted PKCS#8 PEM (ENCRYPTED
 // PRIVATE KEY, AES-256-CBC with PBKDF2), the files create-master-key writes.
 func GenerateMasterKey(passphrase []byte) (pubPEM, privPEM []byte, key *rsa.PrivateKey, err error) {
-	if len(passphrase) < 5 {
-		return nil, nil, nil, errors.New("the passphrase must have at least 5 characters")
+	if err := CheckMasterPassphrase(passphrase); err != nil {
+		return nil, nil, nil, err
 	}
 	key, err = rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {

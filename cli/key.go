@@ -232,7 +232,7 @@ func keyShowMain(name string, args []string) {
 }
 
 func keyCreateMasterMain(name string, args []string) {
-	spec := cmdSpec{name: name, summary: "Creates an RSA master key pair in this folder, as proxmox-backup-client key create-master-key:\nmaster-public.pem, to give backups (-master-pubkey-file), and master-private.pem, protected by a\npassword (asked twice, or PBS_MASTER_KEY_PASSWORD), to keep safe and away from the computers it serves.", max: 0}
+	spec := cmdSpec{name: name, summary: "Creates an RSA master key pair in this folder, as proxmox-backup-client key create-master-key:\nmaster-public.pem, to give backups (-master-pubkey-file), and master-private.pem, protected by a\npassword (asked twice, or PBS_MASTER_KEY_PASSWORD), to keep safe and away from the computers it serves.\n" + pbscommon.MasterPassphraseHint, max: 0}
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	spec.parse(fs, args)
 	pass, err := secretOrPrompt("PBS_MASTER_KEY_PASSWORD", "Master Key Password", true)
