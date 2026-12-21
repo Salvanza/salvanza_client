@@ -3,18 +3,32 @@ import { useTranslation } from '../i18n/i18nContext'
 import Icon from './Icon'
 import { WEB_NEEDS_ADMIN } from '../webAccess'
 import { typeShows, joinPath, fileNameProblem, withExt } from './filePick'
+import {
+  setBrowsedOS, browsedOS, sortEntries, visibleItems, folderNameProblem, sameName, newFolderName,
+  typeAhead, TYPE_AHEAD_MS, openErrorKind,
+} from './pickerLogic'
 
 // The web page's folder browser: what the app's system folder dialog is in
-// the window, for the computer the service runs on. Mount <FolderPickerHost />
+// the window, for the computer the service runs on, and made to behave as
+// that system's own dialog does (File Explorer's on Windows, the GTK file
+// chooser on Linux, the Open panel on macOS). Mount <FolderPickerHost />
 // once; anywhere else call
 //
-//   const dir = await pickFolder({ title, start })   // the folder, or null
+//   const dir = await pickFolder({ title, start, purpose })   // the folder, or null
 //
-// It lists the places (drives, or / with the mounted disks and shares), the
-// folders in the one open, goes up, opens a path typed in, and makes a new
-// folder (CreateFolder, written to the access log). Keyboard: the arrow keys
-// move in the list, Enter opens the folder marked, Backspace goes up, Escape
-// cancels; Tab stays inside the box.
+// purpose names what the folder is for ('restore-dest', say): with no start
+// the picker opens where the last one chosen for it was (kept in the
+// browser). It lists the places (the user folders, then the drives, or /
+// with the mounted disks and shares), the folders in the one open in
+// natural order (dir9 before dir10, case ignored, folders first), goes up,
+// opens a path typed in, makes a new folder at once with the system's name
+// for it, ready to be renamed (CreateFolder), and renames one (F2,
+// RenameFolder; both written to the access log). Hidden items are left out
+// until "Show hidden items" (Ctrl+H) is ticked. Keyboard: the arrow keys
+// move in the list, letters typed jump to the first row starting with them,
+// Enter opens the folder marked, Backspace or Alt+Up goes up, F2 renames,
+// Escape cancels (or, while a name is typed, that name); Tab stays inside
+// the box, and a click outside it does nothing (it is modal).
 //
 // Network shares (Windows): the service uses a share only with its server's
 // saved network share login. A place whose server has none (the account's
@@ -34,6 +48,27 @@ import { typeShows, joinPath, fileNameProblem, withExt } from './filePick'
 // already is refused unless replace is true.
 
 let open = null
+
+// The system of the computer browsed (the service's: GetSystemInfo's os),
+// set by the page (pickerLogic.js keeps it, for the trees too); until it is
+// known, a path's form tells.
+export function setFolderPickerOS(os) { setBrowsedOS(os) }
+const osFor = (path) => browsedOS(path)
+
+// The last folder chosen for each purpose, kept in the browser (as the
+// systems' dialogs keep it per program).
+const LAST_KEY = 'folderPicker.last.'
+const purposeOf = (r) => r.purpose || `${r.mode || 'folder'}:${r.title || ''}`
+function recall(purpose) {
+  try { return localStorage.getItem(LAST_KEY + purpose) || '' } catch (_e) { return '' }
+}
+function remember(purpose, dir) {
+  try { if (dir) localStorage.setItem(LAST_KEY + purpose, dir) } catch (_e) { /* not kept */ }
+}
+const HIDDEN_KEY = 'folderPicker.showHidden'
+function recallShowHidden() {
+  try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_e) { return false }
+}
 
 // sentence is an error from the service as a sentence: its first letter in
 // capitals (Go's errors start in lower case).
@@ -90,7 +125,13 @@ export function parentOf(path) {
 
 export default function FolderPickerHost() {
   const { t } = useTranslation()
-  const tl = (key, fallback) => { const v = t(key); return v && v !== key ? v : fallback }
+  const tl = (key, fallback, params) => {
+    const v = t(key, params)
+    if (v && v !== key) return v
+    let s = fallback
+    for (const [p, x] of Object.entries(params || {})) s = s.split(`{${p}}`).join(String(x))
+    return s
+  }
   const [req, setReq] = useState(null)
   const [path, setPath] = useState('') // '' shows the places
   const [typed, setTyped] = useState('')
@@ -101,14 +142,24 @@ export default function FolderPickerHost() {
   const [mark, setMark] = useState(-1) // the highlighted row, -1 for none
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [naming, setNaming] = useState(false)
-  const [newName, setNewName] = useState('')
+  // A folder's name being typed in its row: { kind: 'new' | 'rename', path,
+  // orig, name }. A new folder is made at once with the system's name for it
+  // and then renamed so, as File Explorer does.
+  const [edit, setEdit] = useState(null)
+  const editRef = useRef(null)
+  const editInputRef = useRef(null)
+  const [showHidden, setShowHidden] = useState(recallShowHidden)
+  const showHiddenRef = useRef(showHidden)
+  showHiddenRef.current = showHidden
   const [notes, setNotes] = useState([]) // remarks on the places that cannot be used
   const [login, setLogin] = useState(null) // { server, path, user, pass } while saving a share login
+  const loginRef = useRef(null)
   const boxRef = useRef(null)
   const listRef = useRef(null)
   const returnFocus = useRef(null)
   const loadGen = useRef(0)
+  // The letters typed for the type-ahead jump, and when the last one was.
+  const typedAhead = useRef({ text: '', at: 0 })
   // The request and type filter as go() reads them (it runs before the
   // state of a request just opened is set).
   const reqRef = useRef(null)
@@ -116,18 +167,35 @@ export default function FolderPickerHost() {
   const mode = req?.mode || 'folder'
   const types = req?.types || []
   const files = mode !== 'folder'
+  const os = osFor(path || req?.start || '')
 
   // shownOf is what the list shows of what a folder holds: its folders, and
-  // picking files, the files of the type chosen.
+  // picking files, the files of the type chosen; hidden items only when
+  // they are to be shown.
   function shownOf(list, idx) {
     const r = reqRef.current
-    if (!r || (r.mode || 'folder') === 'folder') return list
+    const seen = visibleItems(list, showHiddenRef.current)
+    if (!r || (r.mode || 'folder') === 'folder') return seen
     const ts = r.types || []
     const exts = idx < ts.length ? ts[idx].exts : []
-    return list.filter((e) => e.is_dir || typeShows(e.name, exts))
+    return seen.filter((e) => e.is_dir || typeShows(e.name, exts))
   }
   const items = shownOf(listed, typeIdx)
   const exts = typeIdx < types.length ? types[typeIdx].exts : []
+
+  // rowLabel is what a row shows: a user folder's name (Home, Desktop...),
+  // a drive or mount by its path, anything else by its name.
+  function rowLabel(e) {
+    if (e.place) {
+      return {
+        home: tl('fpPlaceHome', 'Home'),
+        desktop: tl('fpPlaceDesktop', 'Desktop'),
+        documents: tl('fpPlaceDocuments', 'Documents'),
+        downloads: tl('fpPlaceDownloads', 'Downloads'),
+      }[e.place] || e.name
+    }
+    return path === '' && !e.name.includes(' (') ? e.path : e.name
+  }
 
   useEffect(() => {
     open = (r) => {
@@ -136,13 +204,15 @@ export default function FolderPickerHost() {
       typeIdxRef.current = 0
       setReq(r)
       setError('')
-      setNaming(false)
-      setNewName('')
+      editRef.current = null
+      setEdit(null)
       setLogin(null)
       setTypeIdx(0)
       setPicked([])
       setFileName(r.mode === 'save' ? (r.name || '') : '')
-      go(r.start || '', undefined, true, r.mode || 'folder')
+      // With no folder given, where the last one chosen for this purpose
+      // was (a folder gone since opens the nearest one above it).
+      go(r.start || recall(purposeOf(r)) || '', undefined, true, r.mode || 'folder')
     }
     return () => { open = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,7 +232,7 @@ export default function FolderPickerHost() {
   const markRef = useRef(-1)
   markRef.current = mark
   const quietRef = useRef(false)
-  quietRef.current = !req || busy || naming || !!login || !!error
+  quietRef.current = !req || busy || !!edit || !!login || !!error
   useEffect(() => {
     if (!req) return undefined
     let reading = false
@@ -178,8 +248,9 @@ export default function FolderPickerHost() {
           : (await app().ListDirectory(dir)).filter((e) => e.is_dir || (withFiles && e.path) || (!e.path && e.note))
         if (gen !== loadGen.current || dir !== pathRef.current) return
         list = (list || []).filter((e) => e.path)
+        if (dir !== '') list = sortEntries(list, osFor(dir))
         const prev = listedRef.current
-        if (prev.length === list.length && prev.every((e, i) => e.path === list[i].path && !!e.is_dir === !!list[i].is_dir)) return
+        if (prev.length === list.length && prev.every((e, i) => e.path === list[i].path && !!e.is_dir === !!list[i].is_dir && !!e.hidden === !!list[i].hidden)) return
         const m = markRef.current
         const was = m >= 0 ? shownOf(prev, typeIdxRef.current)[m] : null
         setListed(list)
@@ -199,6 +270,8 @@ export default function FolderPickerHost() {
   const go = async (dir, selectName, fallBack, modeNow) => {
     const gen = ++loadGen.current
     const withFiles = (modeNow || mode) !== 'folder'
+    // A name being typed in a row of the folder left goes with it.
+    if (editRef.current && dir !== pathRef.current) { editRef.current = null; setEdit(null) }
     setBusy(true)
     setError('')
     try {
@@ -214,8 +287,12 @@ export default function FolderPickerHost() {
       setPath(dir)
       setTyped(dir)
       setLogin(null)
+      typedAhead.current = { text: '', at: 0 }
       setNotes((list || []).filter((e) => !e.path && e.note).map((e) => e.note))
       list = (list || []).filter((e) => e.path)
+      // The places keep their order (user folders, then drives); a folder's
+      // rows are in the system's order.
+      if (dir !== '') list = sortEntries(list, osFor(dir))
       setListed(list)
       // Nothing is highlighted in a folder just opened, so Choose takes the
       // folder itself; going up highlights the folder come from, and a new
@@ -236,7 +313,7 @@ export default function FolderPickerHost() {
         go(parentOf(dir), undefined, true)
         return
       }
-      setError(sentence(err))
+      setError(friendlyError(err, dir))
       setTyped(dir)
     } finally {
       if (gen === loadGen.current) setBusy(false)
@@ -249,12 +326,53 @@ export default function FolderPickerHost() {
     if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' })
   }, [mark, items])
 
+  // The list has the focus when the picker opens and when a name typed in a
+  // row is done (unless the focus went on to another control of the box).
+  const editing = !!edit
   useEffect(() => {
-    if (req && listRef.current && !naming) listRef.current.focus()
-  }, [req, naming])
+    if (!req || !listRef.current || editing) return
+    const a = document.activeElement
+    if (!a || a === document.body || !boxRef.current?.contains(a) || listRef.current.contains(a)) listRef.current.focus()
+  }, [req, editing])
+
+  // friendlyError is an error from opening (or making, or renaming) a
+  // folder in the system's own words: Windows' "can't find", the others'
+  // "does not exist", "is not a folder", a name taken; else the service's.
+  function friendlyError(err, dir) {
+    const kind = openErrorKind(err)
+    const p = dir || ''
+    if (kind === 'missing' && p) {
+      return osFor(p) === 'windows'
+        ? tl('fpNotFoundWin', "Windows can't find '{path}'. Check the spelling and try again.", { path: p })
+        : tl('fpNotFound', "The folder '{path}' does not exist.", { path: p })
+    }
+    if (kind === 'notFolder' && p) return tl('fpNotAFolder', "'{path}' is not a folder.", { path: p })
+    if (kind === 'exists') return tl('fpNameExists', 'A folder with that name already exists.')
+    return sentence(err)
+  }
+
+  // nameMessage is a folderNameProblem code in words.
+  const nameMessage = (code) => ({
+    empty: tl('fpNameEmpty', 'Type a name for the folder.'),
+    dots: tl('fpNameDots', 'A folder cannot be named "." or "..".'),
+    long: tl('fpNameLong', 'The name is too long.'),
+    winChars: tl('fpNameWinChars', 'A file name can\'t contain any of the following characters: \\ / : * ? " < > |'),
+    trailing: tl('fpNameTrailing', 'A folder name cannot end with a space or a dot.'),
+    device: tl('fpNameDevice', 'The specified device name is invalid.'),
+    slash: tl('fpNameSlash', 'The folder name cannot contain "/".'),
+    slashColon: tl('fpNameSlashColon', 'The folder name cannot contain "/" or ":".'),
+  }[code] || '')
 
   const close = (value) => {
     if (!req) return
+    if (value && (Array.isArray(value) ? value.length > 0 : true)) {
+      // Kept for the next picker of this purpose: the folder chosen, or the
+      // folder of the file.
+      const first = Array.isArray(value) ? value[0] : value
+      remember(purposeOf(req), (req.mode || 'folder') === 'folder' ? first : parentOf(first))
+    }
+    editRef.current = null
+    setEdit(null)
     req.resolve(value)
     setReq(null)
     const el = returnFocus.current
@@ -262,26 +380,132 @@ export default function FolderPickerHost() {
     setTimeout(() => { if (el && document.contains(el)) el.focus() }, 0)
   }
 
+  // Escape cancels the picker wherever the focus is (on a row, on a button,
+  // or lost to the page), as the system's dialogs do; only while a name is
+  // typed in a row does it cancel that name, and in the share login form
+  // that form. It is caught before the page's own handlers, so nothing under
+  // the picker closes with it.
+  const closeRef = useRef(close)
+  closeRef.current = close
+  loginRef.current = login
+  const loginFormRef = useRef(null)
+  useEffect(() => {
+    if (!req) return undefined
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      if (editInputRef.current && e.target === editInputRef.current) return // the row's own handler
+      e.preventDefault()
+      e.stopPropagation()
+      if (loginRef.current && loginFormRef.current && loginFormRef.current.contains(e.target)) { setLogin(null); return }
+      closeRef.current(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [req])
+
   const goUp = () => {
     if (path === '') return
     const parts = path.replace(/[\\/]+$/, '').split(/[\\/]/)
     go(parentOf(path), parts[parts.length - 1])
   }
 
-  const makeFolder = async () => {
-    const name = newName.trim()
-    if (!name || !path) return
+  const canMakeFolders = !!app().CreateFolder && !WEB_NEEDS_ADMIN
+  const canRename = !!app().RenameFolder && !WEB_NEEDS_ADMIN
+
+  const startEdit = (ed) => {
+    editRef.current = { ...ed, name: ed.orig }
+    setEdit(editRef.current)
+    setError('')
+  }
+  const endEdit = () => {
+    editRef.current = null
+    setEdit(null)
+  }
+  const refocusEdit = () => setTimeout(() => {
+    const el = editInputRef.current
+    if (el) { el.focus(); el.select() }
+  }, 0)
+
+  // newFolder makes a folder at once with the system's name for a new one
+  // ("New folder", "New folder (2)" when taken, and so on), then opens its
+  // name for typing, as File Explorer does.
+  const newFolder = async () => {
+    if (!path || busy || editRef.current || !canMakeFolders) return
     setBusy(true)
     setError('')
+    const base = os === 'darwin' ? tl('fpDefaultFolderMac', 'untitled folder') : tl('fpDefaultFolder', 'New folder')
+    const taken = listed.map((e) => e.name)
     try {
-      const made = await app().CreateFolder(path, name)
-      setNaming(false)
-      setNewName('')
-      await go(path, made?.name || name)
+      let made = null
+      for (let i = 0; i < 25 && !made; i++) {
+        const name = newFolderName(base, taken, os)
+        try {
+          const e = await app().CreateFolder(path, name)
+          made = { name: e?.name || name, path: e?.path || joinPath(path, name) }
+        } catch (err) {
+          // A file of that name, or a folder made meanwhile: the next number.
+          if (openErrorKind(err) !== 'exists') throw err
+          taken.push(name)
+        }
+      }
+      if (!made) throw new Error('already exists')
+      await go(path, made.name)
+      startEdit({ kind: 'new', path: made.path, orig: made.name })
     } catch (err) {
-      setError(sentence(err))
+      setError(friendlyError(err, path))
       setBusy(false)
     }
+  }
+
+  // startRename opens the marked folder's name for typing (F2).
+  const startRename = () => {
+    const m = mark >= 0 ? items[mark] : null
+    if (!m || !m.is_dir || path === '' || busy || editRef.current || !canRename) return
+    startEdit({ kind: 'rename', path: m.path, orig: m.name })
+  }
+
+  // commitEdit gives the folder the name typed (Enter, or the focus moving
+  // on). A name the system refuses, or one taken, is said and stays to be
+  // put right; Escape keeps the name it had.
+  const commitEdit = async () => {
+    const ed = editRef.current
+    if (!ed || ed.saving) return
+    const name = ed.name
+    if (name === ed.orig) { endEdit(); return }
+    const code = folderNameProblem(name, os)
+    if (code) { setError(nameMessage(code)); refocusEdit(); return }
+    if (listed.some((x) => x.path !== ed.path && sameName(x.name, name, os))) {
+      setError(tl('fpNameExists', 'A folder with that name already exists.'))
+      refocusEdit()
+      return
+    }
+    ed.saving = true
+    try {
+      const r = await app().RenameFolder(ed.path, name)
+      endEdit()
+      setError('')
+      await go(path, r?.name || name)
+    } catch (err) {
+      ed.saving = false
+      setError(friendlyError(err, ed.path))
+      refocusEdit()
+    }
+  }
+
+  const onEditKey = (e) => {
+    if (e.key === 'Tab') return // the box moves the focus on; the blur names it
+    e.stopPropagation()
+    if (e.key === 'Enter') { e.preventDefault(); commitEdit() }
+    else if (e.key === 'Escape') { e.preventDefault(); setError(''); endEdit() }
+  }
+
+  const toggleHidden = () => {
+    const was = mark >= 0 ? items[mark] : null
+    const next = !showHidden
+    showHiddenRef.current = next
+    setShowHidden(next)
+    try { localStorage.setItem(HIDDEN_KEY, next ? '1' : '0') } catch (_e) { /* not kept */ }
+    setMark(was ? shownOf(listed, typeIdx).findIndex((x) => x.path === was.path) : -1)
   }
 
   // open is go for a row: a share whose server has no saved login asks for
@@ -338,8 +562,31 @@ export default function FolderPickerHost() {
     if (typed.trim() !== path) { setTyped(path); setError('') }
   }
 
+  // onTypeAhead moves the mark to the first row starting with the letters
+  // typed in quick succession (a pause of TYPE_AHEAD_MS starts again; a key
+  // that moves the mark starts again too). It reports whether it took the key.
+  const onTypeAhead = (e) => {
+    const ta = typedAhead.current
+    const now = Date.now()
+    const fresh = now - ta.at > TYPE_AHEAD_MS
+    const letter = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+    if (!letter || (e.key === ' ' && (fresh || ta.text === ''))) {
+      typedAhead.current = { text: '', at: 0 }
+      return false
+    }
+    const text = (fresh ? '' : ta.text) + e.key
+    typedAhead.current = { text, at: now }
+    e.preventDefault()
+    const i = typeAhead(items.map(rowLabel), text, mark)
+    if (i >= 0) { dropTyped(); setMark(i) }
+    return true
+  }
+
   const onListKey = (e) => {
     if (busy) return
+    if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); typedAhead.current = { text: '', at: 0 }; goUp(); return }
+    if (e.key === 'F2') { e.preventDefault(); startRename(); return }
+    if (onTypeAhead(e)) return
     if (items.length === 0 && e.key !== 'Backspace' && e.key !== 'ArrowLeft') return
     if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp', ' '].includes(e.key)) dropTyped()
     if (e.key === 'ArrowDown') { e.preventDefault(); setMark((m) => Math.min(items.length - 1, m + 1)) }
@@ -355,11 +602,12 @@ export default function FolderPickerHost() {
   }
 
   const onBoxKey = (e) => {
-    if (e.key === 'Escape') {
+    // Ctrl+H (the GTK file chooser's key; Cmd+Shift+. on macOS) shows or
+    // hides the hidden items.
+    if (((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'h' || e.key === 'H')) ||
+      (e.metaKey && e.shiftKey && e.code === 'Period')) {
       e.preventDefault()
-      if (naming) { setNaming(false); setNewName(''); return }
-      if (login) { setLogin(null); return }
-      close(null)
+      toggleHidden()
       return
     }
     if (e.key !== 'Tab') return
@@ -397,12 +645,19 @@ export default function FolderPickerHost() {
     }
     if (!nameProblem) target = joinPath(path, name)
   }
-  const canChoose = !busy && !typedPending && !markNeedsLogin && !login &&
-    (mode === 'open' && req.multiple ? picked.length > 0 : target !== '')
-  const choose = () => close(mode === 'open' && req.multiple ? picked : target)
-  const chooseLabel = req.chooseLabel || (mode === 'save' ? tl('fpSave', 'Save')
+  // Picking files (or saving), a folder marked: the button opens it, as the
+  // systems' Open and Save buttons do.
+  const opensMarked = files && !!marked && marked.is_dir
+  const canChoose = !busy && !typedPending && !login && (opensMarked ||
+    (!markNeedsLogin && (mode === 'open' && req.multiple ? picked.length > 0 : target !== '')))
+  const choose = () => {
+    if (opensMarked) { openRow(marked); return }
+    close(mode === 'open' && req.multiple ? picked : target)
+  }
+  const chooseLabel = opensMarked ? tl('fpGo', 'Open') : req.chooseLabel || (mode === 'save' ? tl('fpSave', 'Save')
     : mode === 'open' ? (req.multiple ? tl('fpChooseFiles', 'Choose the files picked') : tl('fpChooseFile', 'Choose this file'))
       : tl('fpChoose', 'Choose this folder'))
+  const markedFolder = !!marked && marked.is_dir && path !== ''
 
   return (
     <div
@@ -411,7 +666,9 @@ export default function FolderPickerHost() {
         // Held near the top, so the box does not jump as a message comes and goes.
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 1275, padding: '8vh 16px 16px',
       }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) close(null) }}
+      // Modal, as the system's dialogs are: a click outside the box does
+      // nothing (and does not take the focus out of it).
+      onMouseDown={(e) => { if (e.target === e.currentTarget) e.preventDefault() }}
       onKeyDown={onBoxKey}
     >
       <div
@@ -498,19 +755,55 @@ export default function FolderPickerHost() {
               onDoubleClick={() => openRow(e)}
               style={{
                 padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px',
-                background: i === mark ? 'var(--bg-ebf4ff, #ebf4ff)' : 'transparent',
+                background: i === mark ? 'var(--bg-ebf4ff, #ebf4ff)' : 'transparent', minWidth: 0,
+                // A hidden item shown is paler, as File Explorer and Finder draw it.
+                opacity: e.hidden ? 0.6 : 1,
               }}
             >
               {req.multiple && !e.is_dir && (
                 <input type="checkbox" tabIndex={-1} readOnly checked={picked.includes(e.path)} aria-hidden="true" style={{ margin: 0 }} />
               )}
-              <Icon name={e.is_dir ? 'folder' : 'file'} size="16px" />
-              <span style={{ overflowWrap: 'anywhere' }}>{path === '' && !e.name.includes(' (') ? e.path : e.name}</span>
+              <Icon name={e.place === 'home' ? 'user' : e.is_dir ? 'folder' : 'file'} size="16px" />
+              {edit && edit.path === e.path ? (
+                <input
+                  ref={editInputRef}
+                  type="text"
+                  autoFocus
+                  value={edit.name}
+                  onChange={(ev) => { editRef.current = { ...editRef.current, name: ev.target.value }; setEdit(editRef.current); setError('') }}
+                  onFocus={(ev) => ev.target.select()}
+                  onKeyDown={onEditKey}
+                  onBlur={() => { if (editRef.current && !editRef.current.saving) commitEdit() }}
+                  onClick={(ev) => ev.stopPropagation()}
+                  onDoubleClick={(ev) => ev.stopPropagation()}
+                  aria-label={edit.kind === 'new' ? tl('fpNewName', 'Name of the new folder') : tl('fpRenameLabel', 'New name of the folder')}
+                  maxLength={255}
+                  spellCheck={false}
+                  style={{ flex: '1 1 auto', minWidth: 0, margin: 0, padding: '1px 4px', fontSize: '14px' }}
+                />
+              ) : (
+                // One line, cut with an ellipsis; the whole name as its tooltip.
+                <span title={e.place ? e.path : rowLabel(e)} style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {rowLabel(e)}
+                  {e.place && <span style={{ marginLeft: '8px', fontSize: '12px', color: 'var(--fg-64748b, #64748b)' }}>{e.path}</span>}
+                </span>
+              )}
               {e.need_login && (
-                <span style={{ fontSize: '12px', color: 'var(--fg-64748b, #64748b)' }}>{tl('fpNeedsLogin', 'needs a network share login')}</span>
+                <span style={{ fontSize: '12px', color: 'var(--fg-64748b, #64748b)', flex: '0 0 auto' }}>{tl('fpNeedsLogin', 'needs a network share login')}</span>
               )}
             </div>
           ))}
+        </div>
+        <div style={{ padding: '8px 18px 0', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
+          <input
+            id="fp-hidden"
+            type="checkbox"
+            checked={showHidden}
+            onChange={toggleHidden}
+            aria-keyshortcuts="Control+H"
+            style={{ margin: 0 }}
+          />
+          <label htmlFor="fp-hidden" title="Ctrl+H">{tl('fpShowHidden', 'Show hidden items')}</label>
         </div>
         <div style={{ padding: '8px 18px 0', fontSize: '12px', color: 'var(--fg-64748b, #64748b)' }}>
           {mode === 'folder' ? tl('fpKeysHint', 'Enter or a double click opens a folder; Backspace goes up.')
@@ -563,6 +856,7 @@ export default function FolderPickerHost() {
         </div>
         {login && (
           <form
+            ref={loginFormRef}
             data-testid="fp-login"
             style={{ display: 'flex', flexDirection: 'column', gap: '8px', margin: '10px 18px 0', padding: '10px', border: '1px solid var(--bd-e2e8f0, #e2e8f0)', borderRadius: '6px' }}
             onSubmit={(ev) => { ev.preventDefault(); saveLogin() }}
@@ -603,40 +897,28 @@ export default function FolderPickerHost() {
             </div>
           </form>
         )}
-        {naming ? (
-          <form
-            style={{ display: 'flex', gap: '8px', padding: '10px 18px 0', flexWrap: 'wrap' }}
-            onSubmit={(e) => { e.preventDefault(); makeFolder() }}
-          >
-            <input
-              type="text"
-              autoFocus
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              aria-label={tl('fpNewName', 'Name of the new folder')}
-              placeholder={tl('fpNewName', 'Name of the new folder')}
-              maxLength={255}
-              spellCheck={false}
-              style={{ flex: '1 1 200px', minWidth: 0 }}
-            />
-            <button type="submit" className="btn" style={{ margin: 0 }} disabled={busy || !newName.trim()}>
-              {tl('fpMake', 'Make folder')}
-            </button>
-            <button type="button" className="btn btn-secondary" style={{ margin: 0 }} onClick={() => { setNaming(false); setNewName('') }}>
-              {tl('cancel', 'Cancel')}
-            </button>
-          </form>
-        ) : null}
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '14px 18px 18px', flexWrap: 'wrap' }}>
-          <button
-            className="btn btn-secondary"
-            style={{ margin: 0 }}
-            onClick={() => { setNaming(true); setError('') }}
-            disabled={busy || path === '' || naming || !app().CreateFolder || !!WEB_NEEDS_ADMIN}
-            title={WEB_NEEDS_ADMIN || undefined}
-          >
-            {tl('fpNewFolder', 'New folder')}
-          </button>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              className="btn btn-secondary"
+              style={{ margin: 0 }}
+              onClick={newFolder}
+              disabled={busy || path === '' || editing || !canMakeFolders}
+              title={WEB_NEEDS_ADMIN || undefined}
+            >
+              {tl('fpNewFolder', 'New folder')}
+            </button>
+            <button
+              className="btn btn-secondary"
+              style={{ margin: 0 }}
+              onClick={startRename}
+              disabled={busy || !markedFolder || editing || !canRename}
+              title={WEB_NEEDS_ADMIN || 'F2'}
+              aria-keyshortcuts="F2"
+            >
+              {tl('fpRenameBtn', 'Rename')}
+            </button>
+          </div>
           <div style={{ display: 'flex', gap: '10px' }}>
             <button className="btn btn-secondary" style={{ margin: 0 }} onClick={() => close(null)}>
               {tl('cancel', 'Cancel')}

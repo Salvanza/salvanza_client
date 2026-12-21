@@ -1965,6 +1965,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "La liste des fichiers de cet instantané n'a pas pu être lue : {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows ne trouve pas « {path} ». Vérifiez l'orthographe et réessayez.",
+    fpNotFound: "Le dossier « {path} » n'existe pas.",
+    fpNotAFolder: "« {path} » n'est pas un dossier.",
+    fpNameExists: "Un dossier portant ce nom existe déjà.",
+    fpNameEmpty: "Tapez un nom pour le dossier.",
+    fpNameDots: "Un dossier ne peut pas s'appeler « . » ou « .. ».",
+    fpNameLong: "Le nom est trop long.",
+    fpNameWinChars: "Un nom de fichier ne peut pas contenir les caractères suivants : \\ / : * ? \" < > |",
+    fpNameTrailing: "Un nom de dossier ne peut pas se terminer par un espace ou un point.",
+    fpNameDevice: "Le nom de périphérique spécifié n'est pas valide.",
+    fpNameSlash: "Le nom du dossier ne peut pas contenir « / ».",
+    fpNameSlashColon: "Le nom du dossier ne peut pas contenir « / » ou « : ».",
+    fpPlaceHome: "Dossier personnel",
+    fpPlaceDesktop: "Bureau",
+    fpPlaceDocuments: "Documents",
+    fpPlaceDownloads: "Téléchargements",
+    fpDefaultFolder: "Nouveau dossier",
+    fpDefaultFolderMac: "dossier sans titre",
+    fpRenameLabel: "Nouveau nom du dossier",
+    fpRenameBtn: "Renommer",
+    fpShowHidden: "Afficher les éléments masqués",
   },
   en: {
     // Header
@@ -3922,6 +3945,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "The file list of this snapshot could not be read: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows can't find '{path}'. Check the spelling and try again.",
+    fpNotFound: "The folder '{path}' does not exist.",
+    fpNotAFolder: "'{path}' is not a folder.",
+    fpNameExists: "A folder with that name already exists.",
+    fpNameEmpty: "Type a name for the folder.",
+    fpNameDots: "A folder cannot be named \".\" or \"..\".",
+    fpNameLong: "The name is too long.",
+    fpNameWinChars: "A file name can't contain any of the following characters: \\ / : * ? \" < > |",
+    fpNameTrailing: "A folder name cannot end with a space or a dot.",
+    fpNameDevice: "The specified device name is invalid.",
+    fpNameSlash: "The folder name cannot contain \"/\".",
+    fpNameSlashColon: "The folder name cannot contain \"/\" or \":\".",
+    fpPlaceHome: "Home",
+    fpPlaceDesktop: "Desktop",
+    fpPlaceDocuments: "Documents",
+    fpPlaceDownloads: "Downloads",
+    fpDefaultFolder: "New folder",
+    fpDefaultFolderMac: "untitled folder",
+    fpRenameLabel: "New name of the folder",
+    fpRenameBtn: "Rename",
+    fpShowHidden: "Show hidden items",
   },
   it: {
     // Header
@@ -5901,6 +5947,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Impossibile leggere l'elenco dei file di questo snapshot: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Impossibile trovare '{path}'. Verificare che il nome sia stato digitato correttamente, quindi riprovare.",
+    fpNotFound: "La cartella '{path}' non esiste.",
+    fpNotAFolder: "'{path}' non è una cartella.",
+    fpNameExists: "Esiste già una cartella con questo nome.",
+    fpNameEmpty: "Digitare un nome per la cartella.",
+    fpNameDots: "Una cartella non può chiamarsi \".\" o \"..\".",
+    fpNameLong: "Il nome è troppo lungo.",
+    fpNameWinChars: "Un nome di file non può contenere i seguenti caratteri: \\ / : * ? \" < > |",
+    fpNameTrailing: "Il nome di una cartella non può terminare con uno spazio o un punto.",
+    fpNameDevice: "Il nome di dispositivo specificato non è valido.",
+    fpNameSlash: "Il nome della cartella non può contenere \"/\".",
+    fpNameSlashColon: "Il nome della cartella non può contenere \"/\" o \":\".",
+    fpPlaceHome: "Cartella Home",
+    fpPlaceDesktop: "Desktop",
+    fpPlaceDocuments: "Documenti",
+    fpPlaceDownloads: "Download",
+    fpDefaultFolder: "Nuova cartella",
+    fpDefaultFolderMac: "cartella senza titolo",
+    fpRenameLabel: "Nuovo nome della cartella",
+    fpRenameBtn: "Rinomina",
+    fpShowHidden: "Mostra elementi nascosti",
   },
   de: {
     // Header
@@ -7868,6 +7937,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Die Dateiliste dieses Snapshots konnte nicht gelesen werden: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "\"{path}\" wurde nicht gefunden. Überprüfen Sie die Schreibweise, und wiederholen Sie den Vorgang.",
+    fpNotFound: "Der Ordner \"{path}\" ist nicht vorhanden.",
+    fpNotAFolder: "\"{path}\" ist kein Ordner.",
+    fpNameExists: "Ein Ordner mit diesem Namen ist bereits vorhanden.",
+    fpNameEmpty: "Geben Sie einen Namen für den Ordner ein.",
+    fpNameDots: "Ein Ordner kann nicht \".\" oder \"..\" heißen.",
+    fpNameLong: "Der Name ist zu lang.",
+    fpNameWinChars: "Ein Dateiname darf keines der folgenden Zeichen enthalten: \\ / : * ? \" < > |",
+    fpNameTrailing: "Ein Ordnername darf nicht mit einem Leerzeichen oder Punkt enden.",
+    fpNameDevice: "Der angegebene Gerätename ist ungültig.",
+    fpNameSlash: "Der Ordnername darf kein \"/\" enthalten.",
+    fpNameSlashColon: "Der Ordnername darf kein \"/\" und keinen \":\" enthalten.",
+    fpPlaceHome: "Persönlicher Ordner",
+    fpPlaceDesktop: "Desktop",
+    fpPlaceDocuments: "Dokumente",
+    fpPlaceDownloads: "Downloads",
+    fpDefaultFolder: "Neuer Ordner",
+    fpDefaultFolderMac: "Neuer Ordner",
+    fpRenameLabel: "Neuer Name des Ordners",
+    fpRenameBtn: "Umbenennen",
+    fpShowHidden: "Ausgeblendete Elemente anzeigen",
   },
   pl: {
     // Header
@@ -9871,6 +9963,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Nie można odczytać listy plików tej migawki: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "System Windows nie może odnaleźć '{path}'. Sprawdź pisownię i spróbuj ponownie.",
+    fpNotFound: "Folder '{path}' nie istnieje.",
+    fpNotAFolder: "'{path}' nie jest folderem.",
+    fpNameExists: "Folder o tej nazwie już istnieje.",
+    fpNameEmpty: "Wpisz nazwę folderu.",
+    fpNameDots: "Folder nie może mieć nazwy \".\" ani \"..\".",
+    fpNameLong: "Nazwa jest za długa.",
+    fpNameWinChars: "Nazwa pliku nie może zawierać żadnego z następujących znaków: \\ / : * ? \" < > |",
+    fpNameTrailing: "Nazwa folderu nie może kończyć się spacją ani kropką.",
+    fpNameDevice: "Określona nazwa urządzenia jest nieprawidłowa.",
+    fpNameSlash: "Nazwa folderu nie może zawierać \"/\".",
+    fpNameSlashColon: "Nazwa folderu nie może zawierać \"/\" ani \":\".",
+    fpPlaceHome: "Katalog domowy",
+    fpPlaceDesktop: "Pulpit",
+    fpPlaceDocuments: "Dokumenty",
+    fpPlaceDownloads: "Pobrane",
+    fpDefaultFolder: "Nowy folder",
+    fpDefaultFolderMac: "folder bez nazwy",
+    fpRenameLabel: "Nowa nazwa folderu",
+    fpRenameBtn: "Zmień nazwę",
+    fpShowHidden: "Pokaż ukryte elementy",
   },
   es: {
     // Header
@@ -11840,6 +11955,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "No se pudo leer la lista de archivos de esta instantánea: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows no encuentra '{path}'. Compruebe que el nombre es correcto e inténtelo de nuevo.",
+    fpNotFound: "La carpeta '{path}' no existe.",
+    fpNotAFolder: "'{path}' no es una carpeta.",
+    fpNameExists: "Ya existe una carpeta con ese nombre.",
+    fpNameEmpty: "Escriba un nombre para la carpeta.",
+    fpNameDots: "Una carpeta no puede llamarse \".\" ni \"..\".",
+    fpNameLong: "El nombre es demasiado largo.",
+    fpNameWinChars: "Un nombre de archivo no puede contener ninguno de los caracteres siguientes: \\ / : * ? \" < > |",
+    fpNameTrailing: "El nombre de una carpeta no puede terminar en un espacio ni en un punto.",
+    fpNameDevice: "El nombre de dispositivo especificado no es válido.",
+    fpNameSlash: "El nombre de la carpeta no puede contener \"/\".",
+    fpNameSlashColon: "El nombre de la carpeta no puede contener \"/\" ni \":\".",
+    fpPlaceHome: "Carpeta personal",
+    fpPlaceDesktop: "Escritorio",
+    fpPlaceDocuments: "Documentos",
+    fpPlaceDownloads: "Descargas",
+    fpDefaultFolder: "Nueva carpeta",
+    fpDefaultFolderMac: "carpeta sin título",
+    fpRenameLabel: "Nuevo nombre de la carpeta",
+    fpRenameBtn: "Cambiar nombre",
+    fpShowHidden: "Mostrar elementos ocultos",
   },
   bg: {
     // Header
@@ -13805,6 +13943,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Списъкът с файлове на тази моментна снимка не можа да бъде прочетен: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows не може да намери '{path}'. Проверете правописа и опитайте отново.",
+    fpNotFound: "Папката '{path}' не съществува.",
+    fpNotAFolder: "'{path}' не е папка.",
+    fpNameExists: "Вече съществува папка с това име.",
+    fpNameEmpty: "Въведете име за папката.",
+    fpNameDots: "Папка не може да се казва \".\" или \"..\".",
+    fpNameLong: "Името е твърде дълго.",
+    fpNameWinChars: "Името на файл не може да съдържа никой от следните знаци: \\ / : * ? \" < > |",
+    fpNameTrailing: "Името на папка не може да завършва с интервал или точка.",
+    fpNameDevice: "Посоченото име на устройство е невалидно.",
+    fpNameSlash: "Името на папката не може да съдържа \"/\".",
+    fpNameSlashColon: "Името на папката не може да съдържа \"/\" или \":\".",
+    fpPlaceHome: "Домашна папка",
+    fpPlaceDesktop: "Работен плот",
+    fpPlaceDocuments: "Документи",
+    fpPlaceDownloads: "Изтегляния",
+    fpDefaultFolder: "Нова папка",
+    fpDefaultFolderMac: "папка без заглавие",
+    fpRenameLabel: "Ново име на папката",
+    fpRenameBtn: "Преименуване",
+    fpShowHidden: "Показване на скритите елементи",
   },
   cs: {
     // Header
@@ -15781,6 +15942,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Seznam souborů tohoto snímku nelze přečíst: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Systém Windows nemůže najít '{path}'. Zkontrolujte, zda je název zadán správně, a zkuste to znovu.",
+    fpNotFound: "Složka '{path}' neexistuje.",
+    fpNotAFolder: "'{path}' není složka.",
+    fpNameExists: "Složka s tímto názvem již existuje.",
+    fpNameEmpty: "Zadejte název složky.",
+    fpNameDots: "Složka se nemůže jmenovat \".\" ani \"..\".",
+    fpNameLong: "Název je příliš dlouhý.",
+    fpNameWinChars: "Název souboru nesmí obsahovat žádný z následujících znaků: \\ / : * ? \" < > |",
+    fpNameTrailing: "Název složky nesmí končit mezerou ani tečkou.",
+    fpNameDevice: "Zadaný název zařízení je neplatný.",
+    fpNameSlash: "Název složky nesmí obsahovat \"/\".",
+    fpNameSlashColon: "Název složky nesmí obsahovat \"/\" ani \":\".",
+    fpPlaceHome: "Domovská složka",
+    fpPlaceDesktop: "Plocha",
+    fpPlaceDocuments: "Dokumenty",
+    fpPlaceDownloads: "Stažené soubory",
+    fpDefaultFolder: "Nová složka",
+    fpDefaultFolderMac: "složka bez názvu",
+    fpRenameLabel: "Nový název složky",
+    fpRenameBtn: "Přejmenovat",
+    fpShowHidden: "Zobrazit skryté položky",
   },
   el: {
     // Header
@@ -17763,6 +17947,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Δεν ήταν δυνατή η ανάγνωση της λίστας αρχείων αυτού του στιγμιότυπου: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Τα Windows δεν μπορούν να βρουν το '{path}'. Ελέγξτε την ορθογραφία και δοκιμάστε ξανά.",
+    fpNotFound: "Ο φάκελος '{path}' δεν υπάρχει.",
+    fpNotAFolder: "Το '{path}' δεν είναι φάκελος.",
+    fpNameExists: "Υπάρχει ήδη φάκελος με αυτό το όνομα.",
+    fpNameEmpty: "Πληκτρολογήστε ένα όνομα για τον φάκελο.",
+    fpNameDots: "Ένας φάκελος δεν μπορεί να ονομάζεται \".\" ή \"..\".",
+    fpNameLong: "Το όνομα είναι πολύ μεγάλο.",
+    fpNameWinChars: "Ένα όνομα αρχείου δεν μπορεί να περιέχει κανέναν από τους παρακάτω χαρακτήρες: \\ / : * ? \" < > |",
+    fpNameTrailing: "Το όνομα ενός φακέλου δεν μπορεί να τελειώνει σε κενό ή τελεία.",
+    fpNameDevice: "Το καθορισμένο όνομα συσκευής δεν είναι έγκυρο.",
+    fpNameSlash: "Το όνομα του φακέλου δεν μπορεί να περιέχει \"/\".",
+    fpNameSlashColon: "Το όνομα του φακέλου δεν μπορεί να περιέχει \"/\" ή \":\".",
+    fpPlaceHome: "Προσωπικός φάκελος",
+    fpPlaceDesktop: "Επιφάνεια εργασίας",
+    fpPlaceDocuments: "Έγγραφα",
+    fpPlaceDownloads: "Λήψεις",
+    fpDefaultFolder: "Νέος φάκελος",
+    fpDefaultFolderMac: "φάκελος χωρίς τίτλο",
+    fpRenameLabel: "Νέο όνομα του φακέλου",
+    fpRenameBtn: "Μετονομασία",
+    fpShowHidden: "Εμφάνιση κρυφών στοιχείων",
   },
   hu: {
     // Header
@@ -19728,6 +19935,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "A pillanatkép fájllistája nem olvasható be: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "A Windows nem találja a következőt: '{path}'. Ellenőrizze a helyesírást, és próbálja újra.",
+    fpNotFound: "A(z) '{path}' mappa nem létezik.",
+    fpNotAFolder: "A(z) '{path}' nem mappa.",
+    fpNameExists: "Már létezik ilyen nevű mappa.",
+    fpNameEmpty: "Írja be a mappa nevét.",
+    fpNameDots: "Egy mappa neve nem lehet \".\" vagy \"..\".",
+    fpNameLong: "A név túl hosszú.",
+    fpNameWinChars: "A fájlnév nem tartalmazhatja a következő karakterek egyikét sem: \\ / : * ? \" < > |",
+    fpNameTrailing: "A mappa neve nem végződhet szóközre vagy pontra.",
+    fpNameDevice: "A megadott eszköznév érvénytelen.",
+    fpNameSlash: "A mappa neve nem tartalmazhat \"/\" karaktert.",
+    fpNameSlashColon: "A mappa neve nem tartalmazhat \"/\" vagy \":\" karaktert.",
+    fpPlaceHome: "Saját mappa",
+    fpPlaceDesktop: "Asztal",
+    fpPlaceDocuments: "Dokumentumok",
+    fpPlaceDownloads: "Letöltések",
+    fpDefaultFolder: "Új mappa",
+    fpDefaultFolderMac: "névtelen mappa",
+    fpRenameLabel: "A mappa új neve",
+    fpRenameBtn: "Átnevezés",
+    fpShowHidden: "Rejtett elemek megjelenítése",
   },
   lv: {
     // Header
@@ -21704,6 +21934,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Šī momentuzņēmuma failu sarakstu nevarēja nolasīt: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Sistēma Windows nevar atrast '{path}'. Pārbaudiet pareizrakstību un mēģiniet vēlreiz.",
+    fpNotFound: "Mape '{path}' nepastāv.",
+    fpNotAFolder: "'{path}' nav mape.",
+    fpNameExists: "Mape ar šādu nosaukumu jau pastāv.",
+    fpNameEmpty: "Ierakstiet mapes nosaukumu.",
+    fpNameDots: "Mapi nevar nosaukt \".\" vai \"..\".",
+    fpNameLong: "Nosaukums ir pārāk garš.",
+    fpNameWinChars: "Faila nosaukumā nedrīkst būt neviena no šīm rakstzīmēm: \\ / : * ? \" < > |",
+    fpNameTrailing: "Mapes nosaukums nedrīkst beigties ar atstarpi vai punktu.",
+    fpNameDevice: "Norādītais ierīces nosaukums nav derīgs.",
+    fpNameSlash: "Mapes nosaukumā nedrīkst būt \"/\".",
+    fpNameSlashColon: "Mapes nosaukumā nedrīkst būt \"/\" vai \":\".",
+    fpPlaceHome: "Mājas mape",
+    fpPlaceDesktop: "Darbvirsma",
+    fpPlaceDocuments: "Dokumenti",
+    fpPlaceDownloads: "Lejupielādes",
+    fpDefaultFolder: "Jauna mape",
+    fpDefaultFolderMac: "mape bez nosaukuma",
+    fpRenameLabel: "Mapes jaunais nosaukums",
+    fpRenameBtn: "Pārdēvēt",
+    fpShowHidden: "Rādīt slēptos vienumus",
   },
   lt: {
     // Header
@@ -23683,6 +23936,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Nepavyko perskaityti šios momentinės kopijos failų sąrašo: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows neranda '{path}'. Patikrinkite rašybą ir bandykite dar kartą.",
+    fpNotFound: "Aplanko '{path}' nėra.",
+    fpNotAFolder: "'{path}' nėra aplankas.",
+    fpNameExists: "Aplankas tokiu pavadinimu jau yra.",
+    fpNameEmpty: "Įveskite aplanko pavadinimą.",
+    fpNameDots: "Aplankas negali vadintis \".\" arba \"..\".",
+    fpNameLong: "Pavadinimas per ilgas.",
+    fpNameWinChars: "Failo pavadinime negali būti nė vieno iš šių simbolių: \\ / : * ? \" < > |",
+    fpNameTrailing: "Aplanko pavadinimas negali baigtis tarpu arba tašku.",
+    fpNameDevice: "Nurodytas įrenginio pavadinimas netinkamas.",
+    fpNameSlash: "Aplanko pavadinime negali būti \"/\".",
+    fpNameSlashColon: "Aplanko pavadinime negali būti \"/\" arba \":\".",
+    fpPlaceHome: "Namų aplankas",
+    fpPlaceDesktop: "Darbalaukis",
+    fpPlaceDocuments: "Dokumentai",
+    fpPlaceDownloads: "Atsisiuntimai",
+    fpDefaultFolder: "Naujas aplankas",
+    fpDefaultFolderMac: "aplankas be pavadinimo",
+    fpRenameLabel: "Naujas aplanko pavadinimas",
+    fpRenameBtn: "Pervardyti",
+    fpShowHidden: "Rodyti paslėptus elementus",
   },
   nl: {
     // Header
@@ -25648,6 +25924,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "De bestandslijst van deze momentopname kon niet worden gelezen: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows kan '{path}' niet vinden. Controleer de spelling en probeer het opnieuw.",
+    fpNotFound: "De map '{path}' bestaat niet.",
+    fpNotAFolder: "'{path}' is geen map.",
+    fpNameExists: "Er bestaat al een map met die naam.",
+    fpNameEmpty: "Typ een naam voor de map.",
+    fpNameDots: "Een map kan niet \".\" of \"..\" heten.",
+    fpNameLong: "De naam is te lang.",
+    fpNameWinChars: "Een bestandsnaam mag geen van de volgende tekens bevatten: \\ / : * ? \" < > |",
+    fpNameTrailing: "Een mapnaam mag niet eindigen op een spatie of een punt.",
+    fpNameDevice: "De opgegeven apparaatnaam is ongeldig.",
+    fpNameSlash: "De mapnaam mag geen \"/\" bevatten.",
+    fpNameSlashColon: "De mapnaam mag geen \"/\" of \":\" bevatten.",
+    fpPlaceHome: "Persoonlijke map",
+    fpPlaceDesktop: "Bureaublad",
+    fpPlaceDocuments: "Documenten",
+    fpPlaceDownloads: "Downloads",
+    fpDefaultFolder: "Nieuwe map",
+    fpDefaultFolderMac: "naamloze map",
+    fpRenameLabel: "Nieuwe naam van de map",
+    fpRenameBtn: "Naam wijzigen",
+    fpShowHidden: "Verborgen items weergeven",
   },
   pt: {
     // Header
@@ -27625,6 +27924,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Não foi possível ler a lista de ficheiros deste instantâneo: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "O Windows não consegue encontrar '{path}'. Verifique a ortografia e tente novamente.",
+    fpNotFound: "A pasta '{path}' não existe.",
+    fpNotAFolder: "'{path}' não é uma pasta.",
+    fpNameExists: "Já existe uma pasta com esse nome.",
+    fpNameEmpty: "Escreva um nome para a pasta.",
+    fpNameDots: "Uma pasta não pode chamar-se \".\" nem \"..\".",
+    fpNameLong: "O nome é demasiado longo.",
+    fpNameWinChars: "Um nome de ficheiro não pode conter nenhum dos seguintes carateres: \\ / : * ? \" < > |",
+    fpNameTrailing: "O nome de uma pasta não pode terminar com um espaço ou um ponto.",
+    fpNameDevice: "O nome de dispositivo especificado não é válido.",
+    fpNameSlash: "O nome da pasta não pode conter \"/\".",
+    fpNameSlashColon: "O nome da pasta não pode conter \"/\" nem \":\".",
+    fpPlaceHome: "Pasta pessoal",
+    fpPlaceDesktop: "Ambiente de trabalho",
+    fpPlaceDocuments: "Documentos",
+    fpPlaceDownloads: "Transferências",
+    fpDefaultFolder: "Nova pasta",
+    fpDefaultFolderMac: "pasta sem título",
+    fpRenameLabel: "Novo nome da pasta",
+    fpRenameBtn: "Mudar o nome",
+    fpShowHidden: "Mostrar itens ocultos",
   },
   ro: {
     // Header
@@ -29604,6 +29926,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Lista de fișiere a acestui instantaneu nu a putut fi citită: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows nu poate găsi '{path}'. Verificați ortografia și încercați din nou.",
+    fpNotFound: "Dosarul '{path}' nu există.",
+    fpNotAFolder: "'{path}' nu este un dosar.",
+    fpNameExists: "Există deja un dosar cu acest nume.",
+    fpNameEmpty: "Tastați un nume pentru dosar.",
+    fpNameDots: "Un dosar nu se poate numi \".\" sau \"..\".",
+    fpNameLong: "Numele este prea lung.",
+    fpNameWinChars: "Un nume de fișier nu poate conține niciunul dintre următoarele caractere: \\ / : * ? \" < > |",
+    fpNameTrailing: "Numele unui dosar nu se poate termina cu un spațiu sau un punct.",
+    fpNameDevice: "Numele de dispozitiv specificat nu este valid.",
+    fpNameSlash: "Numele dosarului nu poate conține \"/\".",
+    fpNameSlashColon: "Numele dosarului nu poate conține \"/\" sau \":\".",
+    fpPlaceHome: "Dosar personal",
+    fpPlaceDesktop: "Desktop",
+    fpPlaceDocuments: "Documente",
+    fpPlaceDownloads: "Descărcări",
+    fpDefaultFolder: "Dosar nou",
+    fpDefaultFolderMac: "dosar fără titlu",
+    fpRenameLabel: "Numele nou al dosarului",
+    fpRenameBtn: "Redenumire",
+    fpShowHidden: "Afișare elemente ascunse",
   },
   sk: {
     // Header
@@ -31592,6 +31937,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Zoznam súborov tohto snímku sa nepodarilo prečítať: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Systém Windows nemôže nájsť '{path}'. Skontrolujte pravopis a skúste to znova.",
+    fpNotFound: "Priečinok '{path}' neexistuje.",
+    fpNotAFolder: "'{path}' nie je priečinok.",
+    fpNameExists: "Priečinok s týmto názvom už existuje.",
+    fpNameEmpty: "Zadajte názov priečinka.",
+    fpNameDots: "Priečinok sa nemôže volať \".\" ani \"..\".",
+    fpNameLong: "Názov je príliš dlhý.",
+    fpNameWinChars: "Názov súboru nemôže obsahovať žiadny z nasledujúcich znakov: \\ / : * ? \" < > |",
+    fpNameTrailing: "Názov priečinka nemôže končiť medzerou ani bodkou.",
+    fpNameDevice: "Zadaný názov zariadenia je neplatný.",
+    fpNameSlash: "Názov priečinka nemôže obsahovať \"/\".",
+    fpNameSlashColon: "Názov priečinka nemôže obsahovať \"/\" ani \":\".",
+    fpPlaceHome: "Domovský priečinok",
+    fpPlaceDesktop: "Pracovná plocha",
+    fpPlaceDocuments: "Dokumenty",
+    fpPlaceDownloads: "Stiahnuté súbory",
+    fpDefaultFolder: "Nový priečinok",
+    fpDefaultFolderMac: "priečinok bez názvu",
+    fpRenameLabel: "Nový názov priečinka",
+    fpRenameBtn: "Premenovať",
+    fpShowHidden: "Zobraziť skryté položky",
   },
   tr: {
     // Header
@@ -33557,6 +33925,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Bu anlık görüntünün dosya listesi okunamadı: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows '{path}' öğesini bulamıyor. Yazımı denetleyip yeniden deneyin.",
+    fpNotFound: "'{path}' klasörü yok.",
+    fpNotAFolder: "'{path}' bir klasör değil.",
+    fpNameExists: "Bu ada sahip bir klasör zaten var.",
+    fpNameEmpty: "Klasör için bir ad yazın.",
+    fpNameDots: "Bir klasörün adı \".\" veya \"..\" olamaz.",
+    fpNameLong: "Ad çok uzun.",
+    fpNameWinChars: "Dosya adı şu karakterlerden hiçbirini içeremez: \\ / : * ? \" < > |",
+    fpNameTrailing: "Klasör adı boşluk veya nokta ile bitemez.",
+    fpNameDevice: "Belirtilen aygıt adı geçersiz.",
+    fpNameSlash: "Klasör adı \"/\" içeremez.",
+    fpNameSlashColon: "Klasör adı \"/\" veya \":\" içeremez.",
+    fpPlaceHome: "Ev klasörü",
+    fpPlaceDesktop: "Masaüstü",
+    fpPlaceDocuments: "Belgeler",
+    fpPlaceDownloads: "İndirilenler",
+    fpDefaultFolder: "Yeni klasör",
+    fpDefaultFolderMac: "adsız klasör",
+    fpRenameLabel: "Klasörün yeni adı",
+    fpRenameBtn: "Yeniden adlandır",
+    fpShowHidden: "Gizli öğeleri göster",
   },
   uk: {
     // Header
@@ -35559,6 +35950,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "Не вдалося прочитати список файлів цього знімка: {reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows не вдається знайти '{path}'. Перевірте правильність написання та повторіть спробу.",
+    fpNotFound: "Папка '{path}' не існує.",
+    fpNotAFolder: "'{path}' не є папкою.",
+    fpNameExists: "Папка з таким іменем уже існує.",
+    fpNameEmpty: "Введіть ім'я папки.",
+    fpNameDots: "Папка не може мати ім'я \".\" або \"..\".",
+    fpNameLong: "Ім'я задовге.",
+    fpNameWinChars: "Ім'я файлу не може містити жодного з таких символів: \\ / : * ? \" < > |",
+    fpNameTrailing: "Ім'я папки не може закінчуватися пробілом або крапкою.",
+    fpNameDevice: "Указане ім'я пристрою неприпустиме.",
+    fpNameSlash: "Ім'я папки не може містити \"/\".",
+    fpNameSlashColon: "Ім'я папки не може містити \"/\" або \":\".",
+    fpPlaceHome: "Домашня папка",
+    fpPlaceDesktop: "Робочий стіл",
+    fpPlaceDocuments: "Документи",
+    fpPlaceDownloads: "Завантаження",
+    fpDefaultFolder: "Нова папка",
+    fpDefaultFolderMac: "папка без назви",
+    fpRenameLabel: "Нове ім'я папки",
+    fpRenameBtn: "Перейменувати",
+    fpShowHidden: "Показувати приховані елементи",
   },
   zh: {
     // Header
@@ -37519,6 +37933,29 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     snapshotListFailed: "无法读取此快照的文件列表：{reason}",
+
+    // Folder browser as the system's own dialogs (21/12/2026)
+    fpNotFoundWin: "Windows 找不到“{path}”。请检查拼写并重试。",
+    fpNotFound: "文件夹“{path}”不存在。",
+    fpNotAFolder: "“{path}”不是文件夹。",
+    fpNameExists: "已存在同名文件夹。",
+    fpNameEmpty: "请输入文件夹名称。",
+    fpNameDots: "文件夹不能命名为“.”或“..”。",
+    fpNameLong: "名称太长。",
+    fpNameWinChars: "文件名不能包含下列任何字符: \\ / : * ? \" < > |",
+    fpNameTrailing: "文件夹名称不能以空格或句点结尾。",
+    fpNameDevice: "指定的设备名无效。",
+    fpNameSlash: "文件夹名称不能包含“/”。",
+    fpNameSlashColon: "文件夹名称不能包含“/”或“:”。",
+    fpPlaceHome: "主文件夹",
+    fpPlaceDesktop: "桌面",
+    fpPlaceDocuments: "文档",
+    fpPlaceDownloads: "下载",
+    fpDefaultFolder: "新建文件夹",
+    fpDefaultFolderMac: "未命名文件夹",
+    fpRenameLabel: "文件夹的新名称",
+    fpRenameBtn: "重命名",
+    fpShowHidden: "显示隐藏的项目",
   }
 
 }

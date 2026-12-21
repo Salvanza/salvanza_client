@@ -15,7 +15,8 @@ import RadioGroup from './components/RadioGroup'
 import PassphraseModal from './components/PassphraseModal'
 import ShareLoginDialog from './components/ShareLoginDialog'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog'
-import FolderPickerHost, { pickFolder, pickFile } from './components/FolderPicker'
+import FolderPickerHost, { pickFolder, pickFile, setFolderPickerOS } from './components/FolderPicker'
+import { sortEntries } from './components/pickerLogic'
 import { setProductName } from './productName'
 import TabStrip from './components/TabStrip'
 import ThemePicker, { hasStoredTheme, applyStoredTheme, heroFromAccent, setDark } from './components/ThemePicker'
@@ -268,10 +269,6 @@ function dualUnits(n, suffix = '') {
   if (u === 0) return `${fixed(n, 0)} B${suffix}`
   return `${fixed(v, 1)} ${dec[u]}${suffix} (${fixed(n / Math.pow(1024, u), 1)} ${bin[u]}${suffix})`
 }
-
-// Reused collator: same ordering as String.localeCompare but far cheaper per
-// call, which matters when sorting folders with 100k+ entries.
-const pathCollator = new Intl.Collator()
 
 // Shorten a long path by eliding the middle, keeping the start and the file name.
 function middleTruncate(str, max) {
@@ -722,6 +719,8 @@ function App() {
   // Linux does not (Windows paths always ignore it). Set before any path of
   // this render is compared.
   setPosixFoldsCase(systemInfo.os === 'darwin')
+  // The folder browser behaves as this system's own file dialogs do.
+  setFolderPickerOS(systemInfo.os)
   const [config, setConfig] = useState({
     baseurl: '',
     certfingerprint: '',
@@ -3902,10 +3901,9 @@ function App() {
   const slowServerHint = tl('pbsSlowHint', 'PBS is slow to respond (a verify, garbage collection or backup may be running).')
 
   // Without the client's own record at a folder's top (restoreRows.js).
-  const sortChildren = (list) => visibleEntries(list).sort((a, b) => {
-    if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1
-    return pathCollator.compare(a.path, b.path)
-  })
+  // Folders first, then natural order with case ignored (dir9 before
+  // dir10), as the system's file browsers sort.
+  const sortChildren = (list) => sortEntries(visibleEntries(list), snapshotMeta?.os || systemInfo.os)
 
   const handleSelectSnapshot = async (snap, forceRefresh = false) => {
     setLastRestoreResult(r => (r && r.kind === 'restore' ? null : r))
@@ -3991,7 +3989,7 @@ function App() {
     if (IN_WEB_PAGE) {
       // The web page has no system folder dialog: its own folder browser
       // shows the folders of the computer the service runs on.
-      const dir = await pickFolder({ title: tl('fpRestoreTitle', 'Restore to which folder?'), start: restoreDestPath })
+      const dir = await pickFolder({ title: tl('fpRestoreTitle', 'Restore to which folder?'), start: restoreDestPath, purpose: 'restore-dest' })
       if (dir) setRestoreDestPath(dir)
       return
     }
@@ -4575,7 +4573,7 @@ function App() {
     goToBackup: () => setActiveTab('backup'),
     // The web page picks a folder with its own browser (FolderPicker.jsx).
     pickDestFolder: IN_WEB_PAGE
-      ? (start) => pickFolder({ title: tl('fpUndeleteTitle', 'Put the files in which folder?'), start })
+      ? (start) => pickFolder({ title: tl('fpUndeleteTitle', 'Put the files in which folder?'), start, purpose: 'undelete-dest' })
       : null,
     GetServiceStatus, InstallService, StartBackgroundService, StopBackgroundService, RemoveService,
     onStartFailed: (msg) => { dropCardRun(); setRestoreLoading(false); showStatus(`❌ ${msg}`, 'error') },
@@ -5456,7 +5454,7 @@ function App() {
                                 // then asks the password again.
                                 const importForWeb = window.go?.main?.App?.ImportSettingsFile
                                 if (!importForWeb) return
-                                path = await pickFile({ title: t('importSettingsBtn'), types: [{ label: 'JSON files', exts: ['.json'] }] })
+                                path = await pickFile({ title: t('importSettingsBtn'), types: [{ label: 'JSON files', exts: ['.json'] }], purpose: 'import-settings' })
                                 if (!path) return
                                 await importForWeb(path)
                               } else {

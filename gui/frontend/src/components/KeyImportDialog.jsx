@@ -146,14 +146,14 @@ export default function KeyImportDialog({ onClose, onImported }) {
   // typed again: the key is then on this page).
   const fromFile = () => run(null, async () => {
     if (!inWeb) { found(await api('ReadImportKeyFile')(), 'file'); return }
-    const path = await pickFile({ title: t('keyImportFile'), types: [{ label: 'PBS key files', exts: ['.json'] }] })
+    const path = await pickFile({ title: t('keyImportFile'), types: [{ label: 'PBS key files', exts: ['.json'] }], purpose: 'key-files' })
     if (path) found(await api('ReadImportKeyFileAt')(path), 'file')
   })
   // The picture is chosen first, so "Reading the picture" is only shown
   // once there is one: a large photo takes a second or two.
   const fromPicture = () => run(null, async () => {
     const path = inWeb
-      ? await pickFile({ title: t('keyImportPicture'), types: [{ label: 'Pictures', exts: pictureExts }] })
+      ? await pickFile({ title: t('keyImportPicture'), types: [{ label: 'Pictures', exts: pictureExts }], purpose: 'key-picture' })
       : await api('ChooseImportKeyPicture')()
     if (!path) return
     setBusy(t('keyImportReading'))

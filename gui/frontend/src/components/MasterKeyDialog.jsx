@@ -132,7 +132,7 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
 
   const pick = async (kind, set) => {
     const fn = inWeb
-      ? () => pickFile({ title: kind === 'private' ? tl('masterKeyPrivateFile', 'Master private key (master-private.pem)') : tl('masterKeyCopyFile', 'Saved key copy'), types: pemTypes[kind] || [] })
+      ? () => pickFile({ title: kind === 'private' ? tl('masterKeyPrivateFile', 'Master private key (master-private.pem)') : tl('masterKeyCopyFile', 'Saved key copy'), types: pemTypes[kind] || [], purpose: 'key-files' })
       : (kind === 'folder' ? api('ChooseMasterKeyFolder') : api('OpenMasterKeyFileDialog'))
     if (!fn) return
     try {

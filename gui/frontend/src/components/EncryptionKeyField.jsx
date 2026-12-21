@@ -69,7 +69,7 @@ export default function EncryptionKeyField({
   // A new key on the web page goes into the service's keys folder (the
   // service makes keys there only): Save as opens there.
   const openNew = useCallback(inWeb
-    ? () => pickSaveFile({ title: tl('dlgKeySaveTitle', 'Save the new encryption key'), start: parentOf(example), types: keyTypes, name: 'encryption-key.json' })
+    ? () => pickSaveFile({ title: tl('dlgKeySaveTitle', 'Save the new encryption key'), start: parentOf(example), types: keyTypes, name: 'encryption-key.json', purpose: 'key-save' })
     : resolve('OpenEncryptionKeySaveDialog'), [example])
   const verify = useCallback(resolve('VerifyEncryptionKeyPassphrase'), [])
   const restrict = useCallback(resolve('RestrictEncryptionKeyFileAccess'), [])
@@ -92,7 +92,7 @@ export default function EncryptionKeyField({
   const inspectMaster = useCallback(resolve('InspectMasterPublicKey'), [])
   const importMaster = useCallback(resolve('ImportMasterPublicKey'), [])
   const openMasterFile = useCallback(inWeb
-    ? (kind) => pickFile({ title: tl('masterKeyImportTitle', 'Master public key'), types: masterTypes[kind] || [] })
+    ? (kind) => pickFile({ title: tl('masterKeyImportTitle', 'Master public key'), types: masterTypes[kind] || [], purpose: 'key-files' })
     : resolve('OpenMasterKeyFileDialog'), [])
 
   useEffect(() => {
