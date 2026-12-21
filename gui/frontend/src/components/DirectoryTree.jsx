@@ -160,19 +160,19 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
           <Tree>
             {kids === 'loading' && (
               <TreeItem value={node.path + '\u0000loading'} itemType="leaf">
-                <TreeItemLayout>
+                <TreeItemLayout selector={null}>
                   <Spinner size="tiny" label={t('dirTreeLoading')} />
                 </TreeItemLayout>
               </TreeItem>
             )}
             {kids === 'error' && (
               <TreeItem value={node.path + '\u0000error'} itemType="leaf">
-                <TreeItemLayout>{t('dirTreeUnreadable')}</TreeItemLayout>
+                <TreeItemLayout selector={null}>{t('dirTreeUnreadable')}</TreeItemLayout>
               </TreeItem>
             )}
             {Array.isArray(kids) && kids.length === 0 && (
               <TreeItem value={node.path + '\u0000empty'} itemType="leaf">
-                <TreeItemLayout>{t('dirTreeEmpty')}</TreeItemLayout>
+                <TreeItemLayout selector={null}>{t('dirTreeEmpty')}</TreeItemLayout>
               </TreeItem>
             )}
             {Array.isArray(kids) && kids.map((child) => renderNode(child))}
