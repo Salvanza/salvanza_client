@@ -44,6 +44,7 @@ import Icon, { IconText } from './components/Icon'
 import SizeToggle from './components/SizeToggle'
 import RestoreOptionsPanel, { defaultRestoreOptions, restoreChoices } from './components/RestoreOptionsPanel'
 import RestorePatternPick from './components/RestorePatternPick'
+import { rowState, toggleRow } from './components/restoreSelection'
 
 // Translation key for each About page link (aboutLinks in aboutBrand.js).
 const ABOUT_LINK_LABEL = {
@@ -4215,13 +4216,10 @@ function App() {
     if (opening && !snapshotChildren.has(path)) loadChildren(path)
   }
 
+  // A ticked folder restores everything under it, so its rows show ticked
+  // too, and unticking one of them keeps the rest (restoreSelection.js).
   const togglePathSelection = (path) => {
-    setSelectedPaths(prev => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
+    setSelectedPaths(prev => toggleRow(path, prev, snapshotChildren))
   }
 
   const handleSelectAllEntries = () => {
@@ -4327,7 +4325,7 @@ function App() {
   // visual indent.
   const renderTreeNode = (entry, childrenByDir, depth) => {
     const isExpanded = expandedDirs.has(entry.path)
-    const isSelected = selectedPaths.has(entry.path)
+    const tick = rowState(entry.path, selectedPaths)
     const indent = { paddingLeft: `${8 + depth * 20}px` }
     const origin = absOriginPath(entry.path)
     const rowTitle = origin ? t('originTooltip').replace('{path}', origin) : entry.path
@@ -4336,7 +4334,9 @@ function App() {
         <div title={rowTitle} style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', ...indent, cursor: 'pointer', borderBottom: '1px solid var(--bd-f1f5f9, #f1f5f9)' }}>
           <input
             type="checkbox"
-            checked={isSelected}
+            checked={tick === true}
+            ref={(el) => { if (el) el.indeterminate = tick === 'mixed' }}
+            aria-checked={tick === 'mixed' ? 'mixed' : tick}
             onChange={() => togglePathSelection(entry.path)}
             style={{ marginRight: '8px' }}
           />
