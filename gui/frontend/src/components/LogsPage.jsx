@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
+import { browserDownload } from '../download'
+import { logDownloadName, LOG_DOWNLOAD_LINES } from '../logDownload'
+
+// In the service's web page the log folder cannot be opened on the computer,
+// so the log picked is offered as the browser's own download instead.
+const IN_WEB_PAGE = !!window.__SALVANZA_WEB__
 
 // View Full Logs: the log files the app and the background service write,
 // newest first, and the one picked, a page at a time (the end of it, or the
@@ -97,6 +103,26 @@ export default function LogsPage({ t, language, active, request, onOpenFolder, o
     }
   }, [view])
 
+  const tl = (k, en, p) => (t(k) === k ? en : t(k, p))
+
+  // The whole log picked (its last LOG_DOWNLOAD_LINES lines at most), every
+  // line, whatever the filter shows.
+  const download = async () => {
+    if (!sel) return
+    setErr('')
+    try {
+      const v = await call('ReadLog', { folder: sel.folder, name: sel.name, filter: '', hideChunks: false, lines: LOG_DOWNLOAD_LINES, around: '' })
+      const got = (v && v.lines) || []
+      const name = browserDownload(logDownloadName(sel.name), got.join('\n') + '\n', 'text/plain;charset=utf-8')
+      const cut = v && v.matching > got.length
+      setNotice(cut
+        ? tl('logsDownloadedPart', `Downloaded by the browser as ${name}: the last ${got.length.toLocaleString(language)} of ${v.matching.toLocaleString(language)} lines.`, { name, shown: got.length, total: v.matching })
+        : tl('logsDownloaded', `Downloaded by the browser as ${name}.`, { name }))
+    } catch (e) {
+      setErr(String(e))
+    }
+  }
+
   const pick = (f) => { setSel({ folder: f.folder, name: f.name }); setAround(''); setNotice(''); setLines(2000) }
 
   const label = (f) => {
@@ -151,7 +177,9 @@ export default function LogsPage({ t, language, active, request, onOpenFolder, o
               </label>
               <button className="btn btn-secondary" onClick={() => { loadFiles(); setReload(n => n + 1) }}>{t('logsRefresh')}</button>
               {onSaveLogs && <button className="btn btn-secondary" title={saveLogsTip} onClick={onSaveLogs}>{saveLogsLabel}</button>}
-              {onOpenFolder && <button className="btn btn-secondary" onClick={onOpenFolder}>{t('logsOpenFolder')}</button>}
+              {IN_WEB_PAGE && sel && <button className="btn btn-secondary" onClick={download}
+                title={tl('logsDownloadTip', 'Download this log, every line, to the computer the browser runs on')}>{tl('logsDownload', 'Download')}</button>}
+              {onOpenFolder && !IN_WEB_PAGE && <button className="btn btn-secondary" onClick={onOpenFolder}>{t('logsOpenFolder')}</button>}
               {onOpenServiceFolder && serviceLogs && serviceLogs.state !== 'none' && !(serviceLogs.state === 'locked' && !serviceLogs.listed) &&
                 <button className="btn btn-secondary" title={serviceFolderTip || undefined} onClick={onOpenServiceFolder}>{serviceFolderLabel}</button>}
             </div>

@@ -5501,11 +5501,17 @@ function App() {
                     <div className="form-group" style={{marginTop: '24px'}}>
                       <h3 style={{marginBottom: '8px'}}>{t('logsTitle')}</h3>
                       <p style={{color: 'var(--fg-718096, #718096)', fontSize: '13px', marginBottom: '12px'}}>{t('logsIntro')}</p>
-                      <WebOff tip={webNotYet}>
+                      {/* On the web page the log folder cannot be opened on the
+                          computer: View Logs opens the Logs page, which reads
+                          the logs and downloads one. */}
+                      {IN_WEB_PAGE ? (
+                        <button className="btn btn-secondary" onClick={() => setActiveTab('logs')}
+                          title={tl('viewLogsWebTip', 'Opens the Logs page, where each log can be read and downloaded')}>
+                          {t('viewLogsBtn')}
+                        </button>
+                      ) : (
                       <button
                         className="btn btn-secondary"
-                        disabled={IN_WEB_PAGE}
-                        title={webNotYet}
                         onClick={async () => {
                           if (!OpenLogsFolder) return
                           try {
@@ -5517,7 +5523,7 @@ function App() {
                       >
                         {t('viewLogsBtn')}
                       </button>
-                      </WebOff>
+                      )}
                       {SaveLogs && (
                         <>
                           {' '}
