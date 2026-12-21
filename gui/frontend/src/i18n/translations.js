@@ -1943,6 +1943,9 @@ const translations = {
     webLimitDesktop: "La zone de notification, Redémarrer en tant qu'administrateur et Exécuter en tant que service (démarrer, arrêter, installer et supprimer le service) : ils relèvent du bureau de l'ordinateur, ou arrêteraient le service qui sert cette page. Utilisez l'application sur l'ordinateur ; le service aussi avec salvanza-cli ou les outils de services du système.",
     webLimitDialogs: "Les boîtes de dialogue de dossier et de fichier du système : personne devant le navigateur ne les verrait. Le navigateur de dossiers de la page les remplace, sur l'ordinateur où s'exécute le service.",
     webLimitAdmin: "Les modifications depuis un compte qui n'est pas administrateur : le service les effectue avec ses propres droits, leurs boutons sont donc grisés. Connectez-vous avec un compte administrateur.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Les exclusions ne s'appliquent pas aux jeux de sauvegarde Machine (disque complet), seulement aux jeux Répertoire (dossier). Pour exclure un disque ou une partition, décochez-le à l'étape Source.",
   },
   en: {
     // Header
@@ -3878,6 +3881,9 @@ const translations = {
     mpRun: "The passphrase is a simple run of characters (such as 123456... or abcdef...).",
     mpCommon: "The passphrase is one of the most common passwords.",
     masterKeyPassHint: "Use 12 or more characters (several random words work well), or at least 10 mixing capitals, small letters, numbers and symbols. Write it down and keep it with the master key.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Exclusions do not apply to Machine (full disk) backup sets, only to Directory (folder) ones. To leave out a disk or a partition, untick it on the Source step.",
   },
   it: {
     // Header
@@ -5835,6 +5841,9 @@ const translations = {
     webLimitDesktop: "L'area di notifica, Riavvia come amministratore ed Esegui come servizio (avvio, arresto, installazione e rimozione del servizio): appartengono al desktop del computer, oppure fermerebbero il servizio che serve questa pagina. Usa l'app sul computer; il servizio anche con salvanza-cli o con gli strumenti di servizio del sistema.",
     webLimitDialogs: "Le finestre di dialogo di cartelle e file del sistema: nessuno davanti al browser le vedrebbe. Le sostituisce il selettore di cartelle della pagina, sul computer su cui gira il servizio.",
     webLimitAdmin: "Le modifiche da un account che non è amministratore: il servizio le esegue con i propri diritti, quindi i relativi pulsanti sono disattivati. Accedi con un account amministratore.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Le esclusioni non si applicano ai set di backup Macchina (disco completo), solo a quelli Directory (cartella). Per escludere un disco o una partizione, deselezionalo nel passaggio Origine.",
   },
   de: {
     // Header
@@ -7780,6 +7789,9 @@ const translations = {
     webLimitDesktop: "Das Infobereich-Symbol, Als Administrator neu starten und Als Dienst ausführen (Starten, Stoppen, Installieren und Entfernen des Dienstes): sie gehören zum Desktop des Computers oder würden den Dienst beenden, der diese Seite ausliefert. Verwenden Sie die App auf dem Computer; den Dienst auch mit salvanza-cli oder den Dienstwerkzeugen des Systems.",
     webLimitDialogs: "Die eigenen Ordner- und Dateidialoge des Systems: niemand am Browser würde sie sehen. Der Ordnerbrowser der Seite ersetzt sie, auf dem Computer, auf dem der Dienst läuft.",
     webLimitAdmin: "Änderungen von einem Konto, das kein Administrator ist: der Dienst führt sie mit seinen eigenen Rechten aus, daher sind ihre Schaltflächen ausgegraut. Melden Sie sich mit einem Administratorkonto an.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Ausschlüsse gelten nicht für Sicherungssätze vom Typ Maschine (ganzer Datenträger), nur für Sätze vom Typ Verzeichnis (Ordner). Um einen Datenträger oder eine Partition auszulassen, entfernen Sie das Häkchen im Schritt Quelle.",
   },
   pl: {
     // Header
@@ -9761,6 +9773,9 @@ const translations = {
     webLimitDesktop: "Ikona w zasobniku, Uruchom ponownie jako administrator i Uruchom jako usługę (uruchamianie, zatrzymywanie, instalowanie i usuwanie usługi): należą do pulpitu komputera albo zatrzymałyby usługę, która udostępnia tę stronę. Użyj aplikacji na komputerze; usługę także przez salvanza-cli lub systemowe narzędzia usług.",
     webLimitDialogs: "Systemowe okna wyboru folderów i plików: nikt przy przeglądarce by ich nie zobaczył. Zastępuje je własna przeglądarka folderów strony, na komputerze, na którym działa usługa.",
     webLimitAdmin: "Zmiany z konta, które nie jest administratorem: usługa wprowadza je z własnymi uprawnieniami, więc ich przyciski są wyszarzone. Zaloguj się na konto administratora.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Wykluczenia nie dotyczą zestawów kopii typu Maszyna (cały dysk), tylko zestawów typu Katalog (folder). Aby pominąć dysk lub partycję, odznacz go w kroku Źródło.",
   },
   es: {
     // Header
@@ -11708,6 +11723,9 @@ const translations = {
     webLimitDesktop: "La bandeja del sistema, Reiniciar como administrador y Ejecutar como servicio (iniciar, detener, instalar y quitar el servicio): pertenecen al escritorio del equipo, o detendrían el servicio que sirve esta página. Use la aplicación en el equipo; el servicio también con salvanza-cli o las herramientas de servicios del sistema.",
     webLimitDialogs: "Los cuadros de diálogo de carpetas y archivos del propio sistema: nadie ante el navegador los vería. Los sustituye el explorador de carpetas de la página, en el equipo donde se ejecuta el servicio.",
     webLimitAdmin: "Los cambios desde una cuenta que no es administradora: el servicio los hace con sus propios derechos, por eso sus botones aparecen en gris. Inicie sesión con una cuenta de administrador.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Las exclusiones no se aplican a los conjuntos de copia de tipo Máquina (disco completo), solo a los de tipo Directorio (carpeta). Para excluir un disco o una partición, desmárquelo en el paso Origen.",
   },
   bg: {
     // Header
@@ -13651,6 +13669,9 @@ const translations = {
     webLimitDesktop: "Системната област, Рестартиране като администратор и Изпълнение като услуга (стартиране, спиране, инсталиране и премахване на услугата): те принадлежат към работния плот на компютъра или биха спрели услугата, която обслужва тази страница. Използвайте приложението на компютъра; услугата и със salvanza-cli или със системните инструменти за услуги.",
     webLimitDialogs: "Собствените диалози на системата за папки и файлове: никой пред браузъра не би ги видял. Заменя ги собственият браузър за папки на страницата, на компютъра, на който работи услугата.",
     webLimitAdmin: "Промените от акаунт, който не е администратор: услугата ги извършва със собствените си права, затова бутоните им са сиви. Влезте с администраторски акаунт.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Изключенията не се прилагат за архивни набори Машина (цял диск), а само за набори Директория (папка). За да изключите диск или дял, махнете отметката му в стъпка Източник.",
   },
   cs: {
     // Header
@@ -15605,6 +15626,9 @@ const translations = {
     webLimitDesktop: "Oznamovací oblast, Restartovat jako správce a Spustit jako službu (spuštění, zastavení, instalace a odebrání služby): patří k ploše počítače, nebo by zastavily službu, která tuto stránku poskytuje. Použijte aplikaci na počítači; službu také pomocí salvanza-cli nebo systémových nástrojů pro služby.",
     webLimitDialogs: "Vlastní systémová dialogová okna pro složky a soubory: nikdo u prohlížeče by je neviděl. Nahrazuje je vlastní prohlížeč složek stránky, na počítači, kde služba běží.",
     webLimitAdmin: "Změny z účtu, který není správcem: služba je provádí s vlastními právy, proto jsou jejich tlačítka zašedlá. Přihlaste se účtem správce.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Vyloučení se nevztahují na sady záloh typu Počítač (celý disk), pouze na sady typu Adresář (složka). Chcete-li vynechat disk nebo oddíl, zrušte jeho zaškrtnutí v kroku Zdroj.",
   },
   el: {
     // Header
@@ -17565,6 +17589,9 @@ const translations = {
     webLimitDesktop: "Η περιοχή ειδοποιήσεων, η Επανεκκίνηση ως διαχειριστής και η Εκτέλεση ως υπηρεσία (έναρξη, διακοπή, εγκατάσταση και αφαίρεση της υπηρεσίας): ανήκουν στην επιφάνεια εργασίας του υπολογιστή ή θα σταματούσαν την υπηρεσία που εξυπηρετεί αυτή τη σελίδα. Χρησιμοποιήστε την εφαρμογή στον υπολογιστή· την υπηρεσία και με salvanza-cli ή με τα εργαλεία υπηρεσιών του συστήματος.",
     webLimitDialogs: "Τα διαλογικά παράθυρα φακέλων και αρχείων του ίδιου του συστήματος: κανείς στον περιηγητή δεν θα τα έβλεπε. Τα αντικαθιστά ο δικός της περιηγητής φακέλων της σελίδας, στον υπολογιστή όπου εκτελείται η υπηρεσία.",
     webLimitAdmin: "Αλλαγές από λογαριασμό που δεν είναι διαχειριστής: η υπηρεσία τις κάνει με τα δικά της δικαιώματα, γι' αυτό τα κουμπιά τους είναι γκριζαρισμένα. Συνδεθείτε με λογαριασμό διαχειριστή.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Οι εξαιρέσεις δεν ισχύουν για σύνολα αντιγράφων ασφαλείας τύπου Μηχάνημα (ολόκληρος δίσκος), μόνο για σύνολα τύπου Κατάλογος (φάκελος). Για να παραλείψετε έναν δίσκο ή ένα διαμέρισμα, καταργήστε την επιλογή του στο βήμα Προέλευση.",
   },
   hu: {
     // Header
@@ -19508,6 +19535,9 @@ const translations = {
     webLimitDesktop: "Az értesítési terület, az Újraindítás rendszergazdaként és a Futtatás szolgáltatásként (a szolgáltatás indítása, leállítása, telepítése és eltávolítása): a számítógép asztalához tartoznak, vagy leállítanák az oldalt kiszolgáló szolgáltatást. Használja a számítógépen az alkalmazást; a szolgáltatást a salvanza-cli-vel vagy a rendszer saját szolgáltatáskezelő eszközeivel is.",
     webLimitDialogs: "A rendszer saját mappa- és fájlpárbeszédablakai: a böngésző előtt ülő senki sem látná őket. Az oldal saját mappaböngészője váltja fel őket, azon a számítógépen, amelyen a szolgáltatás fut.",
     webLimitAdmin: "A nem rendszergazda fiókból végzett módosítások: a szolgáltatás a saját jogaival végzi őket, ezért a gombjaik szürkék. Jelentkezzen be rendszergazdai fiókkal.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "A kizárások nem vonatkoznak a Gép (teljes lemez) típusú mentési készletekre, csak a Könyvtár (mappa) típusúakra. Egy lemez vagy partíció kihagyásához vegye ki a jelölést a Forrás lépésben.",
   },
   lv: {
     // Header
@@ -21462,6 +21492,9 @@ const translations = {
     webLimitDesktop: "Paziņojumu apgabals, Restartēt kā administratoram un Palaist kā pakalpojumu (pakalpojuma palaišana, apturēšana, instalēšana un noņemšana): tie pieder datora darbvirsmai vai apturētu pakalpojumu, kas apkalpo šo lapu. Izmantojiet lietotni datorā; pakalpojumu arī ar salvanza-cli vai sistēmas pakalpojumu rīkiem.",
     webLimitDialogs: "Sistēmas paša mapju un failu dialoglodziņi: neviens pie pārlūka tos neredzētu. Tos aizstāj lapas paša mapju pārlūks datorā, kurā darbojas pakalpojums.",
     webLimitAdmin: "Izmaiņas no konta, kas nav administrators: pakalpojums tās veic ar savām tiesībām, tāpēc to pogas ir pelēkas. Pierakstieties ar administratora kontu.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Izslēgumi neattiecas uz dublējumu kopām Dators (viss disks), tikai uz kopām Direktorijs (mape). Lai izlaistu disku vai nodalījumu, noņemiet tā atzīmi solī Avots.",
   },
   lt: {
     // Header
@@ -23419,6 +23452,9 @@ const translations = {
     webLimitDesktop: "Pranešimų sritis, Paleisti iš naujo kaip administratorių ir Vykdyti kaip paslaugą (paslaugos paleidimas, sustabdymas, įdiegimas ir pašalinimas): jie priklauso kompiuterio darbalaukiui arba sustabdytų šį puslapį aptarnaujančią paslaugą. Naudokite programą kompiuteryje; paslaugą taip pat su salvanza-cli arba sistemos paslaugų įrankiais.",
     webLimitDialogs: "Pačios sistemos aplankų ir failų dialogai: niekas prie naršyklės jų nematytų. Juos pakeičia paties puslapio aplankų naršyklė kompiuteryje, kuriame veikia paslauga.",
     webLimitAdmin: "Pakeitimai iš paskyros, kuri nėra administratoriaus: paslauga juos atlieka su savo teisėmis, todėl jų mygtukai pilki. Prisijunkite su administratoriaus paskyra.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Išimtys netaikomos atsarginių kopijų rinkiniams Kompiuteris (visas diskas), tik rinkiniams Katalogas (aplankas). Norėdami praleisti diską ar skaidinį, atžymėkite jį žingsnyje Šaltinis.",
   },
   nl: {
     // Header
@@ -25362,6 +25398,9 @@ const translations = {
     webLimitDesktop: "Het systeemvak, Opnieuw starten als beheerder en Uitvoeren als service (de service starten, stoppen, installeren en verwijderen): ze horen bij het bureaublad van de computer, of zouden de service stoppen die deze pagina aanbiedt. Gebruik de app op de computer; de service ook met salvanza-cli of de eigen servicehulpmiddelen van het systeem.",
     webLimitDialogs: "De eigen map- en bestandsdialogen van het systeem: niemand bij de browser zou ze zien. De eigen mapbrowser van de pagina vervangt ze, op de computer waarop de service draait.",
     webLimitAdmin: "Wijzigingen vanuit een account dat geen beheerder is: de service voert ze uit met zijn eigen rechten, dus hun knoppen zijn grijs. Meld je aan met een beheerdersaccount.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Uitsluitingen gelden niet voor back-upsets van het type Machine (volledige schijf), alleen voor sets van het type Map. Om een schijf of partitie over te slaan, vinkt u deze uit bij de stap Bron.",
   },
   pt: {
     // Header
@@ -27317,6 +27356,9 @@ const translations = {
     webLimitDesktop: "A área de notificação, Reiniciar como administrador e Executar como serviço (iniciar, parar, instalar e remover o serviço): pertencem ao ambiente de trabalho do computador, ou parariam o serviço que serve esta página. Use a aplicação no computador; o serviço também com salvanza-cli ou as ferramentas de serviços do sistema.",
     webLimitDialogs: "As caixas de diálogo de pastas e ficheiros do próprio sistema: ninguém junto ao navegador as veria. O explorador de pastas da própria página substitui-as, no computador onde o serviço corre.",
     webLimitAdmin: "As alterações a partir de uma conta que não é administradora: o serviço executa-as com os seus próprios direitos, por isso os respetivos botões estão a cinzento. Inicie sessão com uma conta de administrador.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "As exclusões não se aplicam a conjuntos de cópia do tipo Máquina (disco completo), apenas aos do tipo Diretório (pasta). Para excluir um disco ou uma partição, desmarque-o no passo Origem.",
   },
   ro: {
     // Header
@@ -29274,6 +29316,9 @@ const translations = {
     webLimitDesktop: "Zona de notificare, Repornește ca administrator și Rulare ca serviciu (pornirea, oprirea, instalarea și eliminarea serviciului): aparțin desktopului computerului sau ar opri serviciul care servește această pagină. Folosiți aplicația pe computer; serviciul și cu salvanza-cli sau cu instrumentele de servicii ale sistemului.",
     webLimitDialogs: "Casetele de dialog proprii ale sistemului pentru foldere și fișiere: nimeni de la browser nu le-ar vedea. Le înlocuiește exploratorul de foldere al paginii, pe computerul pe care rulează serviciul.",
     webLimitAdmin: "Modificările dintr-un cont care nu este administrator: serviciul le face cu drepturile sale, de aceea butoanele lor sunt estompate. Conectați-vă cu un cont de administrator.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Excluderile nu se aplică seturilor de copii de rezervă de tip Mașină (disc complet), ci doar celor de tip Director (folder). Pentru a omite un disc sau o partiție, debifați-l la pasul Sursă.",
   },
   sk: {
     // Header
@@ -31240,6 +31285,9 @@ const translations = {
     webLimitDesktop: "Oznamovacia oblasť, Reštartovať ako správca a Spustiť ako službu (spustenie, zastavenie, inštalácia a odstránenie služby): patria k ploche počítača, alebo by zastavili službu, ktorá túto stránku poskytuje. Použite aplikáciu na počítači; službu aj pomocou salvanza-cli alebo systémových nástrojov pre služby.",
     webLimitDialogs: "Vlastné systémové dialógové okná pre priečinky a súbory: nikto pri prehliadači by ich nevidel. Nahrádza ich vlastný prehliadač priečinkov stránky, na počítači, kde služba beží.",
     webLimitAdmin: "Zmeny z účtu, ktorý nie je správca: služba ich vykonáva s vlastnými právami, preto sú ich tlačidlá sivé. Prihláste sa účtom správcu.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Vylúčenia sa nevzťahujú na sady záloh typu Počítač (celý disk), iba na sady typu Adresár (priečinok). Ak chcete vynechať disk alebo oddiel, zrušte jeho začiarknutie v kroku Zdroj.",
   },
   tr: {
     // Header
@@ -33183,6 +33231,9 @@ const translations = {
     webLimitDesktop: "Bildirim alanı, Yönetici olarak yeniden başlat ve Hizmet Olarak Çalıştır (hizmeti başlatma, durdurma, kurma ve kaldırma): bunlar bilgisayarın masaüstüne aittir veya bu sayfayı sunan hizmeti durdurur. Uygulamayı bilgisayarda kullanın; hizmeti salvanza-cli ile veya sistemin kendi hizmet araçlarıyla da yönetebilirsiniz.",
     webLimitDialogs: "Sistemin kendi klasör ve dosya pencereleri: tarayıcıdaki hiç kimse onları görmezdi. Onların yerini, hizmetin çalıştığı bilgisayarda sayfanın kendi klasör tarayıcısı alır.",
     webLimitAdmin: "Yönetici olmayan bir hesaptan yapılan değişiklikler: hizmet bunları kendi haklarıyla yapar, bu yüzden düğmeleri gri görünür. Yönetici hesabıyla oturum açın.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Dışlamalar Makine (tam disk) yedekleme kümelerine uygulanmaz, yalnızca Dizin (klasör) kümelerine uygulanır. Bir diski veya bölümü dışarıda bırakmak için Kaynak adımında işaretini kaldırın.",
   },
   uk: {
     // Header
@@ -35163,6 +35214,9 @@ const translations = {
     webLimitDesktop: "Область сповіщень, Перезапустити від імені адміністратора та Запуск як служба (запуск, зупинка, встановлення й видалення служби): вони належать до робочого столу комп'ютера або зупинили б службу, що обслуговує цю сторінку. Користуйтеся застосунком на комп'ютері; службою також через salvanza-cli або системні засоби керування службами.",
     webLimitDialogs: "Власні системні діалоги вибору тек і файлів: ніхто за браузером їх не побачив би. Їх замінює власний оглядач тек сторінки, на комп'ютері, де працює служба.",
     webLimitAdmin: "Зміни з облікового запису, який не є адміністратором: служба вносить їх зі своїми правами, тому їхні кнопки неактивні. Увійдіть з обліковим записом адміністратора.",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "Виключення не застосовуються до наборів резервних копій типу Машина (увесь диск), лише до наборів типу Каталог (папка). Щоб пропустити диск або розділ, зніміть з нього позначку на кроці Джерело.",
   },
   zh: {
     // Header
@@ -37101,6 +37155,9 @@ const translations = {
     webLimitDesktop: "托盘、以管理员身份重启和作为服务运行（启动、停止、安装和删除服务）：它们属于计算机的桌面，否则会停掉提供此页面的服务。请在计算机上使用应用；服务也可通过 salvanza-cli 或系统自带的服务工具管理。",
     webLimitDialogs: "系统自带的文件夹和文件对话框：浏览器前的人看不到它们。页面自带的文件夹浏览器会取代它们，在运行服务的计算机上进行。",
     webLimitAdmin: "来自非管理员账户的更改：服务以自身的权限执行这些更改，因此其按钮呈灰色。请使用管理员账户登录。",
+
+    // Screens whose text was English only until 21/12/2026
+    exclusionsMachineNote: "排除项不适用于“机器（整盘）”备份集，只适用于“目录（指定文件夹）”备份集。要排除某个磁盘或分区，请在“源”步骤中取消勾选。",
   }
 
 }

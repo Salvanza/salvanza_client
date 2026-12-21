@@ -6695,6 +6695,12 @@ function App() {
                 </div>
               )}
 
+          {backupMode === 'scheduled' && backupFormTab === 'exclusions' && backupType !== 'directory' && (
+            <p id="exclusionsMachineNote" style={{ margin: 0, color: 'var(--fg-64748b, #64748b)' }}>
+              {tl('exclusionsMachineNote', 'Exclusions do not apply to Machine (full disk) backup sets, only to Directory (folder) ones. To leave out a disk or a partition, untick it on the Source step.')}
+            </p>
+          )}
+
           {backupMode === 'scheduled' && backupFormTab === 'exclusions' && backupType === 'directory' && (
             <div className="form-group">
               <label style={{display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer'}}>
