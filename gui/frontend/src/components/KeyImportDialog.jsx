@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from '../i18n/i18nContext'
 import Icon from './Icon'
+import { pickFile } from './FolderPicker'
+
+// The service's web page (shim.js) picks files in its own folder browser.
+const inWeb = !!window.__SALVANZA_WEB__
+// The pictures the service reads (key_import.go, ChooseImportKeyPicture).
+const pictureExts = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.heic', '.heif']
 
 // KeyImportDialog brings back an encryption key kept away from this computer:
 // a copy of the key file, or a paper key read from its QR code (with the
@@ -135,14 +141,23 @@ export default function KeyImportDialog({ onClose, onImported }) {
     }
   }
 
-  const fromFile = () => run(null, async () => { found(await api('ReadImportKeyFile')(), 'file') })
+  // On the web page the file is picked in the page's folder browser, on the
+  // computer the service runs on, and the service reads it (the password
+  // typed again: the key is then on this page).
+  const fromFile = () => run(null, async () => {
+    if (!inWeb) { found(await api('ReadImportKeyFile')(), 'file'); return }
+    const path = await pickFile({ title: t('keyImportFile'), types: [{ label: 'PBS key files', exts: ['.json'] }] })
+    if (path) found(await api('ReadImportKeyFileAt')(path), 'file')
+  })
   // The picture is chosen first, so "Reading the picture" is only shown
   // once there is one: a large photo takes a second or two.
   const fromPicture = () => run(null, async () => {
-    const path = await api('ChooseImportKeyPicture')()
+    const path = inWeb
+      ? await pickFile({ title: t('keyImportPicture'), types: [{ label: 'Pictures', exts: pictureExts }] })
+      : await api('ChooseImportKeyPicture')()
     if (!path) return
     setBusy(t('keyImportReading'))
-    found(await api('ReadImportKeyPicture')(path), 'picture')
+    found(await api(inWeb ? 'ReadImportKeyPictureAt' : 'ReadImportKeyPicture')(path), 'picture')
   })
   const fromText = () => run(null, async () => { found(await api('ReadImportKeyText')(text), 'text') })
 

@@ -82,17 +82,6 @@ a.nav-link {
     box-sizing: border-box;
 }
 
-/* WebOff in App.jsx: the hover tip around a control the web page greys out.
-   A disabled button gets no mouse events, so the wrapper carries the tip. */
-.web-off {
-    display: inline-block;
-    cursor: not-allowed;
-}
-
-.web-off-block {
-    display: block;
-}
-
 .nav-btn-secondary {
     font-weight: 500;
     color: var(--fg-a8a8a8, #a8a8a8);
@@ -1043,10 +1032,6 @@ a.nav-link {
 
     .nav-spacer {
         display: none;
-    }
-
-    .web-off-block {
-        flex-shrink: 0;
     }
 
     .nav-sep {

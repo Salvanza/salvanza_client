@@ -1,0 +1,220 @@
+//go:build service
+
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/salvanza/salvanza_client/gui/webui"
+)
+
+// importDispatcher is a dispatcher with the page's import calls.
+func importDispatcher(t *testing.T, r *webRig) *webui.Dispatcher {
+	t.Helper()
+	special := map[string]webui.CallFunc{}
+	for _, name := range webOnlyCalls {
+		special[name] = func([]json.RawMessage) (any, error) { return nil, errWebOnlyCaller }
+	}
+	names := append([]string{"SaveImportedKey", "ImportMasterPublicKey"}, webOnlyCalls...)
+	d, err := webui.NewDispatcher(r.a, names, special)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := webImportCalls(r.a, d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// A key file or a paper key's picture picked on the page is read only with
+// the password typed again, and the read goes to the access log with the
+// file and the fingerprint, never the key.
+func TestWebImportKeyRead(t *testing.T) {
+	r := newWebRig(t)
+	saved := []func(*App, string) (KeyImport, error){webReadKeyFile, webReadKeyPicture}
+	t.Cleanup(func() { webReadKeyFile, webReadKeyPicture = saved[0], saved[1] })
+	var read []string
+	fake := func(kind string) func(*App, string) (KeyImport, error) {
+		return func(_ *App, path string) (KeyImport, error) {
+			read = append(read, kind+" "+path)
+			return KeyImport{KeyText: "secret-key-text", Fingerprint: "aa:bb"}, nil
+		}
+	}
+	webReadKeyFile, webReadKeyPicture = fake("file"), fake("picture")
+	d := importDispatcher(t, r)
+	path := filepath.Join(r.dir, "key.json")
+	ev := webui.EventKeyChanged
+
+	for _, name := range []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt"} {
+		if _, err := d.CallAs(r.none, name, args(t, path)); !isConfirm(err, webWhyKeyRead) {
+			t.Fatalf("%s without the password: %v", name, err)
+		}
+		if _, err := d.CallAs(r.wrong, name, args(t, path)); err == nil {
+			t.Fatalf("%s with the password refused went ahead", name)
+		}
+		if _, err := d.CallAs(r.right, name, args(t, "  ")); err == nil {
+			t.Fatalf("%s with no file went ahead", name)
+		}
+	}
+	if len(read) != 0 || len(r.logged(ev)) != 0 {
+		t.Fatalf("read %q, logged %q before the password", read, r.logged(ev))
+	}
+	out, err := d.CallAs(r.right, "ReadImportKeyFileAt", args(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ki, ok := out.(KeyImport); !ok || ki.KeyText != "secret-key-text" {
+		t.Fatalf("read gave %#v", out)
+	}
+	if _, err := d.CallAs(r.right, "ReadImportKeyPictureAt", args(t, path)); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"file " + path, "picture " + path}; strings.Join(read, "|") != strings.Join(want, "|") {
+		t.Fatalf("read %q", read)
+	}
+	l := r.logged(ev)
+	if len(l) != 2 || !strings.Contains(l[0], "Encryption key file read for import") || !strings.Contains(l[1], "Paper key picture") || !strings.Contains(l[0], "aa:bb") {
+		t.Fatalf("log %q", l)
+	}
+	for _, line := range r.lines {
+		if strings.Contains(line, "secret-key-text") {
+			t.Fatalf("the key is in the access log: %q", line)
+		}
+	}
+}
+
+// The page reads files on this computer only: a share, or a path in a
+// device form, is refused before the password is asked.
+func TestWebImportFileOnShare(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("network share paths are Windows paths")
+	}
+	r := newWebRig(t)
+	d := importDispatcher(t, r)
+	for _, p := range []string{`\\server\share\key.json`, `//server/share/key.json`, `\\?\C:\key.json`, `\\.\C:\key.json`} {
+		for _, name := range []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "ImportMasterPublicKey", "ImportSettingsFile"} {
+			if _, err := d.CallAs(r.right, name, args(t, p)); err == nil {
+				t.Errorf("%s %s went ahead", name, p)
+			}
+		}
+	}
+	if r.checks != 0 {
+		t.Fatalf("the password was asked %d times for a share", r.checks)
+	}
+}
+
+// A settings file picked on the page is merged only with the password
+// typed again; its Backup Sets are held to the page's rules for a set
+// first, and their new commands go to the access log as a set saved from
+// the page would.
+func TestWebImportSettings(t *testing.T) {
+	r := newWebRig(t)
+	savedDisks := webPresentDisks
+	t.Cleanup(func() { webPresentDisks = savedDisks })
+	webPresentDisks = func() ([]PhysicalDiskInfo, error) {
+		return []PhysicalDiskInfo{{DevicePath: "/dev/sda"}}, nil
+	}
+	d := importDispatcher(t, r)
+	write := func(name string, b SettingsBundle) string {
+		t.Helper()
+		raw, err := json.Marshal(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(r.dir, name)
+		if err := os.WriteFile(p, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	data := filepath.Join(r.dir, "data")
+	good := write("good.json", SettingsBundle{
+		BundleVersion: 1,
+		Config: &Config{PBSServers: map[string]*PBSServer{
+			"imp": {ID: "imp", Name: "Imported", BaseURL: "https://pbs.example:8007", AuthID: "backup@pbs!t", Secret: "imported-token-secret", Datastore: "store"},
+		}},
+		ScheduledJobs: []ScheduledJob{
+			{ID: "new1", Name: "New one", BackupID: "new1", BackupType: "directory", BackupDirs: []string{data}, ScheduleMode: "manual", RunAppBefore: "echo before"},
+			{ID: "docs", Name: "Docs", BackupID: "webrestore-docs", BackupType: "directory", BackupDirs: []string{data}, ScheduleMode: "manual"},
+		},
+	})
+	badDisk := write("disk.json", SettingsBundle{
+		BundleVersion: 1,
+		Config:        &Config{},
+		ScheduledJobs: []ScheduledJob{{ID: "m1", Name: "Machine", BackupID: "m1", BackupType: "machine", DriveLetters: []string{"/srv/not-a-disk.img"}, ScheduleMode: "manual"}},
+	})
+	notSettings := filepath.Join(r.dir, "notes.json")
+	if err := os.WriteFile(notSettings, []byte(`{"hello":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, p := range []string{badDisk, notSettings, filepath.Join(r.dir, "missing.json")} {
+		if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, p)); err == nil {
+			t.Fatalf("%s imported", p)
+		}
+	}
+	if r.checks != 0 {
+		t.Fatalf("the password was asked for a file refused (%d)", r.checks)
+	}
+	if _, err := d.CallAs(r.none, "ImportSettingsFile", args(t, good)); !isConfirm(err, webWhySettingsImport) {
+		t.Fatalf("import without the password: %v", err)
+	}
+	if _, err := d.CallAs(r.wrong, "ImportSettingsFile", args(t, good)); err == nil {
+		t.Fatal("import with the password refused went ahead")
+	}
+	if r.a.config.PBSServers["imp"] != nil || len(r.logged(webui.EventSettingsImported)) != 0 {
+		t.Fatal("merged or logged before the password")
+	}
+	out, err := d.CallAs(r.right, "ImportSettingsFile", args(t, good))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := out.(string); !strings.Contains(s, "1 PBS server") || !strings.Contains(s, "2 job") {
+		t.Fatalf("import said %#v", out)
+	}
+	if r.a.config.PBSServers["imp"] == nil {
+		t.Fatal("the server was not merged")
+	}
+	jobs, err := r.a.GetScheduledJobs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, j := range jobs {
+		found = found || (j.ID == "new1" && j.RunAppBefore == "echo before")
+	}
+	if !found {
+		t.Fatalf("the new set was not merged: %#v", jobs)
+	}
+	if l := r.logged(webui.EventSettingsImported); len(l) != 1 || !strings.Contains(l[0], "good.json") {
+		t.Fatalf("log %q", l)
+	}
+	// The new set's commands are logged; Docs, whose commands did not
+	// change, is not.
+	if l := r.logged(webui.EventCommands); len(l) != 1 || !strings.Contains(l[0], "New one") || !strings.Contains(l[0], "echo before") {
+		t.Fatalf("commands log %q", l)
+	}
+	for _, line := range r.lines {
+		if strings.Contains(line, "imported-token-secret") {
+			t.Fatalf("a secret is in the access log: %q", line)
+		}
+	}
+}
+
+// The page's import calls are on its list.
+func TestWebImportCallsOnTheList(t *testing.T) {
+	on := map[string]bool{}
+	for _, n := range webCallNames {
+		on[n] = true
+	}
+	for _, name := range append([]string{"SaveImportedKey", "ImportMasterPublicKey"}, webOnlyCalls...) {
+		if !on[name] {
+			t.Errorf("%s is not on the web page's list", name)
+		}
+	}
+}

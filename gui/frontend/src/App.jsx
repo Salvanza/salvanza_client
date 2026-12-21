@@ -14,7 +14,7 @@ import RadioGroup from './components/RadioGroup'
 import PassphraseModal from './components/PassphraseModal'
 import ShareLoginDialog from './components/ShareLoginDialog'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog'
-import FolderPickerHost, { pickFolder } from './components/FolderPicker'
+import FolderPickerHost, { pickFolder, pickFile } from './components/FolderPicker'
 import TabStrip from './components/TabStrip'
 import ThemePicker, { hasStoredTheme, applyStoredTheme, heroFromAccent, setDark } from './components/ThemePicker'
 import EncryptionKeyField from './components/EncryptionKeyField'
@@ -227,20 +227,9 @@ if (window.runtime) {
 }
 
 // The service's web page (gui/webui/static/shim.js sets this before the app
-// starts). What only the app on the computer itself can do yet (the file
-// dialogs) is greyed out there, with WEB_NOT_YET as
-// its note; the desktop app is unchanged.
+// starts). Its file dialogs are the page's own folder browser
+// (FolderPicker), and its saved files browser downloads.
 const IN_WEB_PAGE = !!window.__SALVANZA_WEB__
-const WEB_NOT_YET = 'Not available in the web page yet; use the app on this machine.'
-
-// WebOff carries the note as a hover tip around a control the web page
-// greys out: a disabled button gets no mouse events, so in Chrome its own
-// title never shows. block is for the side menu and the set menu, whose
-// buttons fill the row. In the app it is just the control.
-function WebOff({ tip, block, children }) {
-  if (!IN_WEB_PAGE) return children
-  return <span className={block ? 'web-off web-off-block' : 'web-off'} title={tip} role="none">{children}</span>
-}
 
 // A new Backup Set's change detection (see the changeDetectionMode state).
 const NEW_SET_CHANGE_DETECTION = 'metadata'
@@ -2088,8 +2077,6 @@ function App() {
   const serviceNotRunning = !!systemInfo.service_available && systemInfo.service_running === false
   const serviceBlocked = serviceNotRunning || systemInfo.service_connected === false
   const serviceBlockedTip = serviceNotRunning ? t('serviceNotRunningBanner') : (systemInfo.service_connected === false ? t('serviceConnectBanner') : undefined)
-  // The note on what the web page greys out (IN_WEB_PAGE); undefined in the app.
-  const webNotYet = IN_WEB_PAGE ? tl('webNotYet', WEB_NOT_YET) : undefined
 
   useEffect(() => {
     if (!EventsOn) return
@@ -5477,15 +5464,25 @@ function App() {
                         >
                           {t('exportSettingsBtn')}
                         </button>
-                        <WebOff tip={webNotYet}>
                         <button
                           className="btn btn-secondary"
-                          disabled={IN_WEB_PAGE}
-                          title={webNotYet}
+                          title={IN_WEB_PAGE ? tl('importSettingsWebTip', 'Imports a settings file on the computer the service runs on') : undefined}
                           onClick={async () => {
-                            if (!ImportSettings) return
                             try {
-                              const path = await ImportSettings()
+                              let path
+                              if (IN_WEB_PAGE) {
+                                // The file is picked in the page's folder
+                                // browser; the service reads and checks it,
+                                // then asks the password again.
+                                const importForWeb = window.go?.main?.App?.ImportSettingsFile
+                                if (!importForWeb) return
+                                path = await pickFile({ title: t('importSettingsBtn'), types: [{ label: 'JSON files', exts: ['.json'] }] })
+                                if (!path) return
+                                await importForWeb(path)
+                              } else {
+                                if (!ImportSettings) return
+                                path = await ImportSettings()
+                              }
                               if (path) {
                                 showStatus(`✅ ${t('statusSettingsImported')}`, 'success')
                                 // Reflect imported servers/jobs/theme immediately without
@@ -5500,7 +5497,6 @@ function App() {
                         >
                           {t('importSettingsBtn')}
                         </button>
-                        </WebOff>
                       </div>
                     </div>
 

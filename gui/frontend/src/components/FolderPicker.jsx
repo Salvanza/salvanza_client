@@ -365,7 +365,7 @@ export default function FolderPickerHost() {
       style={{
         position: 'fixed', inset: 0, background: 'var(--bg-000000-a50, rgba(0,0,0,0.5))',
         // Held near the top, so the box does not jump as a message comes and goes.
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 1250, padding: '8vh 16px 16px',
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 1275, padding: '8vh 16px 16px',
       }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) close(null) }}
       onKeyDown={onBoxKey}

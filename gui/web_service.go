@@ -74,6 +74,11 @@ var webCallNames = []string{
 	"ExportSettingsForAPI",
 	// One-off Backup, started in the background (CallerFuncs, web_backup.go)
 	"StartBackup", "StartMachineBackup",
+	// Imports from files picked in the folder browser (CallerFuncs,
+	// web_import.go), and the key import dialog's reading of a key typed,
+	// pasted or held to the browser's camera
+	"ReadImportKeyFileAt", "ReadImportKeyPictureAt", "SaveImportedKey", "ImportMasterPublicKey", "ImportSettingsFile",
+	"ReadImportKeyText", "VerifyImportedKey", "ReadImportKeyCameraFrame",
 	// Backup Sets, runs, history and logs
 	"GetScheduledJobs", "SaveScheduledJob", "UpdateScheduledJob", "DeleteScheduledJob", "SetScheduledJobEnabled",
 	"RunScheduledJobNow", "RunScheduledJobNowRead", "GetJobHistory", "GetLastBackupDirs", "DryRunBackupSet",
@@ -546,6 +551,9 @@ func (w *webService) dispatcher() (*webui.Dispatcher, error) {
 		}
 		special[name] = func(args []json.RawMessage) (any, error) { return call(a, args) }
 	}
+	for _, name := range webOnlyCalls {
+		special[name] = func([]json.RawMessage) (any, error) { return nil, errWebOnlyCaller }
+	}
 	d, err := webui.NewDispatcher(a, webCallNames, special)
 	if err != nil {
 		return nil, err
@@ -580,6 +588,11 @@ func (w *webService) dispatcher() (*webui.Dispatcher, error) {
 		return nil, err
 	}
 	if err := webBackupCalls(a, d); err != nil {
+		return nil, err
+	}
+	// Key and settings imports from files picked in the folder browser
+	// (web_import.go).
+	if err := webImportCalls(a, d); err != nil {
 		return nil, err
 	}
 	d.Log = writeDebugLog

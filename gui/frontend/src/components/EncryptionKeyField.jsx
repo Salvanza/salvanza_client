@@ -9,6 +9,7 @@ import RadioGroup from './RadioGroup'
 import Icon from './Icon'
 import { browserDownload } from '../download'
 import { keyCopyName, bytesFromBase64 } from '../keyCopy'
+import { pickFile, pickSaveFile, parentOf } from './FolderPicker'
 
 // Wails bindings are resolved by App.jsx on window.go; this component receives
 // them as props so it stays testable/usable when the runtime is absent (the dev
@@ -19,9 +20,15 @@ function resolve(name, prop) {
   return undefined
 }
 
-// The service's web page (shim.js): the buttons that open a file dialog on
-// the computer are greyed out there with this note.
-const webNotYet = window.__SALVANZA_WEB__ ? 'Not available in the web page yet; use the app on this machine.' : undefined
+// The service's web page (shim.js): files are picked in its own folder
+// browser (FolderPicker), on the computer the service runs on.
+const inWeb = !!window.__SALVANZA_WEB__
+const keyTypes = [{ label: 'PBS key files', exts: ['.json'] }]
+const masterTypes = { public: [{ label: 'Master public keys', exts: ['.pem'] }] }
+// Making a master key pair, recovering a key with one (both handle the
+// master private key) and changing a key's passphrase: not from the web
+// page in this version.
+const masterWebNote = inWeb ? 'Not available in the web page; use the app on this machine.' : undefined
 
 /**
  * EncryptionKeyField edits the path to a PBS encryption key file.
@@ -61,7 +68,13 @@ export default function EncryptionKeyField({
   const generate = useCallback(resolve('GenerateEncryptionKeyFile'), [])
   const importKey = resolve('SaveImportedKey')
   const [importing, setImporting] = useState(false)
-  const openNew = useCallback(resolve('OpenEncryptionKeySaveDialog'), [])
+  // The example path of the empty field (see below).
+  const [example, setExample] = useState('')
+  // A new key on the web page goes into the service's keys folder (the
+  // service makes keys there only): Save as opens there.
+  const openNew = useCallback(inWeb
+    ? () => pickSaveFile({ title: tl('dlgKeySaveTitle', 'Save the new encryption key'), start: parentOf(example), types: keyTypes, name: 'encryption-key.json' })
+    : resolve('OpenEncryptionKeySaveDialog'), [example])
   const verify = useCallback(resolve('VerifyEncryptionKeyPassphrase'), [])
   const restrict = useCallback(resolve('RestrictEncryptionKeyFileAccess'), [])
   // On the web page the copy is the browser's own download: the service
@@ -82,7 +95,9 @@ export default function EncryptionKeyField({
   const [masterInfo, setMasterInfo] = useState(null)
   const inspectMaster = useCallback(resolve('InspectMasterPublicKey'), [])
   const importMaster = useCallback(resolve('ImportMasterPublicKey'), [])
-  const openMasterFile = useCallback(resolve('OpenMasterKeyFileDialog'), [])
+  const openMasterFile = useCallback(inWeb
+    ? (kind) => pickFile({ title: tl('masterKeyImportTitle', 'Master public key'), types: masterTypes[kind] || [] })
+    : resolve('OpenMasterKeyFileDialog'), [])
 
   useEffect(() => {
     if (!inspectMaster || !masterPubkeyFile) { setMasterInfo(null); return undefined }
@@ -119,7 +134,6 @@ export default function EncryptionKeyField({
   }
   // The example in the empty field: this computer's own keys folder (the
   // translated example is a Windows path).
-  const [example, setExample] = useState('')
   useEffect(() => {
     if (!pathExample) return undefined
     let live = true
@@ -281,10 +295,10 @@ export default function EncryptionKeyField({
           spellCheck={false}
           style={{ flex: '1 1 auto', minWidth: 0, width: 'auto' }}
         />
-        <button type="button" className="btn btn-secondary" style={{ whiteSpace: 'nowrap', padding: '8px 12px' }} onClick={() => setImporting(true)} disabled={!importKey || busy} title={webNotYet}>
+        <button type="button" className="btn btn-secondary" style={{ whiteSpace: 'nowrap', padding: '8px 12px' }} onClick={() => setImporting(true)} disabled={!importKey || busy}>
           {t('encryptionKeyImport')}
         </button>
-        <button type="button" className="btn btn-secondary" style={{ whiteSpace: 'nowrap', padding: '8px 12px' }} onClick={handleGenerate} disabled={!generate || !openNew || busy} title={webNotYet}>
+        <button type="button" className="btn btn-secondary" style={{ whiteSpace: 'nowrap', padding: '8px 12px' }} onClick={handleGenerate} disabled={!generate || !openNew || busy}>
           {t('encryptionKeyGenerate')}
         </button>
         <button
@@ -315,10 +329,12 @@ export default function EncryptionKeyField({
           <div style={{ color: 'var(--fg-c62828, #c62828)', wordBreak: 'break-word' }}>{reason}</div>
         )}
         <div style={{ marginTop: '4px' }}>
-          <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '4px 10px', fontSize: '12px' }}
-            onClick={() => setMasterDialog('recover')} disabled={busy}>
-            <Icon name="key" /> {tl('masterKeyRecoverOpen', 'Recover a lost key with the master key...')}
-          </button>
+          <span title={masterWebNote} style={{ display: 'inline-block' }}>
+            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '4px 10px', fontSize: '12px' }}
+              onClick={() => setMasterDialog('recover')} disabled={busy || inWeb}>
+              <Icon name="key" /> {tl('masterKeyRecoverOpen', 'Recover a lost key with the master key...')}
+            </button>
+          </span>
         </div>
         {info && info.open_to_others && (
           <div style={{ color: 'var(--fg-c62828, #c62828)', marginTop: '4px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -379,10 +395,12 @@ export default function EncryptionKeyField({
             </div>
           )}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={() => setMasterDialog('create')} disabled={busy}>
-              <Icon name="key" /> {tl('masterKeyCreateOpen', 'Create master key...')}
-            </button>
-            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handleMasterImport} disabled={!importMaster || !openMasterFile || busy} title={webNotYet}>
+            <span title={masterWebNote} style={{ display: 'inline-block' }}>
+              <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={() => setMasterDialog('create')} disabled={busy || inWeb}>
+                <Icon name="key" /> {tl('masterKeyCreateOpen', 'Create master key...')}
+              </button>
+            </span>
+            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handleMasterImport} disabled={!importMaster || !openMasterFile || busy}>
               <Icon name="file" /> {tl('masterKeyImportOpen', 'Use a master public key file...')}
             </button>
             {masterPubkeyFile && (
@@ -410,10 +428,12 @@ export default function EncryptionKeyField({
         <div style={{ marginTop: '10px', fontSize: '13px' }}>
           <div style={{ fontWeight: 600, marginBottom: '4px' }}>{t('encryptionPassphraseTitle')}</div>
           <div style={{ color: 'var(--fg-666666, #666)', fontSize: '12px', marginBottom: '6px' }}>{t('encryptionPassphraseIntro')}</div>
-          <button type="button" className="btn btn-secondary" style={{ margin: '0 0 8px', padding: '4px 10px', fontSize: '12px' }}
-            onClick={() => setChangingPass(true)} disabled={busy || !info.exists}>
-            <Icon name="lock" /> {tl('passChangeOpen', 'Change the passphrase...')}
-          </button>
+          <span title={masterWebNote} style={{ display: 'inline-block' }}>
+            <button type="button" className="btn btn-secondary" style={{ margin: '0 0 8px', padding: '4px 10px', fontSize: '12px' }}
+              onClick={() => setChangingPass(true)} disabled={busy || !info.exists || inWeb}>
+              <Icon name="lock" /> {tl('passChangeOpen', 'Change the passphrase...')}
+            </button>
+          </span>
           <label style={{ display: 'flex', gap: '6px', alignItems: 'flex-start', marginBottom: '4px', fontWeight: 'normal' }}>
             <input
               type="radio"

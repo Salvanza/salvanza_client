@@ -87,6 +87,9 @@ const (
 	// A one-off backup started from the page: the backup ID, the folders or
 	// disks, and the backup server.
 	EventBackupStarted = "backup-started"
+	// A settings file imported from the page: the file and what was merged
+	// (each Backup Set's new or changed commands as commands-changed).
+	EventSettingsImported = "settings-imported"
 )
 
 // Log writes one event. detail is free text (no secrets); fields are more
