@@ -43,6 +43,21 @@ export function KeyDialogShell({ title, busy, onClose, children, width = '600px'
     }
     return () => { if (was && document.contains(was)) was.focus() }
   }, [])
+  // Escape closes the dialog even when focus has left it (the web page's
+  // password prompt, once closed, leaves focus on the page behind).
+  const closeRef = useRef(null)
+  closeRef.current = busy ? null : onClose
+  useEffect(() => {
+    const onDocKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (boxRef.current && boxRef.current.contains(document.activeElement)) return
+      if (document.querySelector('.salvanza-web-cover')) return // the prompt's own Escape
+      e.preventDefault()
+      if (closeRef.current) closeRef.current()
+    }
+    document.addEventListener('keydown', onDocKey)
+    return () => document.removeEventListener('keydown', onDocKey)
+  }, [])
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
       e.preventDefault()
