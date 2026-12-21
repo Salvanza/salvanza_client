@@ -40,6 +40,7 @@
       $('account-row').hidden = true
       $('intro').textContent = 'Sign in with the web password.'
     }
+    if (st.unavailable) $('intro').textContent = st.unavailable
     if (st.closed) {
       const t = endedText(st.closed)
       if (t) {

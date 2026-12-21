@@ -1946,6 +1946,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Les exclusions ne s'appliquent pas aux jeux de sauvegarde Machine (disque complet), seulement aux jeux Répertoire (dossier). Pour exclure un disque ou une partition, décochez-le à l'étape Source.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Lire les fichiers via un instantané (nécessite elastio-snap ou dattobd)",
+    snapshotNoModule: "Ni elastio-snap ni dattobd n'est chargé sur cet ordinateur : une sauvegarde avec cette option cochée s'arrête. Décochez-la pour lire les fichiers directement.",
   },
   en: {
     // Header
@@ -3884,6 +3888,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Exclusions do not apply to Machine (full disk) backup sets, only to Directory (folder) ones. To leave out a disk or a partition, untick it on the Source step.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Read the files through a snapshot (needs elastio-snap or dattobd)",
+    snapshotNoModule: "Neither elastio-snap nor dattobd is loaded on this computer, so a backup with this ticked stops. Untick it to read the files live.",
   },
   it: {
     // Header
@@ -5844,6 +5852,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Le esclusioni non si applicano ai set di backup Macchina (disco completo), solo a quelli Directory (cartella). Per escludere un disco o una partizione, deselezionalo nel passaggio Origine.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Leggi i file tramite uno snapshot (richiede elastio-snap o dattobd)",
+    snapshotNoModule: "Su questo computer non è caricato né elastio-snap né dattobd, quindi un backup con questa opzione selezionata si interrompe. Deselezionala per leggere i file direttamente.",
   },
   de: {
     // Header
@@ -7792,6 +7804,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Ausschlüsse gelten nicht für Sicherungssätze vom Typ Maschine (ganzer Datenträger), nur für Sätze vom Typ Verzeichnis (Ordner). Um einen Datenträger oder eine Partition auszulassen, entfernen Sie das Häkchen im Schritt Quelle.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Dateien über einen Snapshot lesen (erfordert elastio-snap oder dattobd)",
+    snapshotNoModule: "Auf diesem Computer ist weder elastio-snap noch dattobd geladen, daher bricht eine Sicherung mit dieser Option ab. Entfernen Sie das Häkchen, um die Dateien direkt zu lesen.",
   },
   pl: {
     // Header
@@ -9776,6 +9792,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Wykluczenia nie dotyczą zestawów kopii typu Maszyna (cały dysk), tylko zestawów typu Katalog (folder). Aby pominąć dysk lub partycję, odznacz go w kroku Źródło.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Odczytuj pliki przez migawkę (wymaga elastio-snap lub dattobd)",
+    snapshotNoModule: "Na tym komputerze nie jest załadowany ani elastio-snap, ani dattobd, więc kopia z zaznaczoną tą opcją zostanie zatrzymana. Odznacz ją, aby odczytywać pliki bezpośrednio.",
   },
   es: {
     // Header
@@ -11726,6 +11746,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Las exclusiones no se aplican a los conjuntos de copia de tipo Máquina (disco completo), solo a los de tipo Directorio (carpeta). Para excluir un disco o una partición, desmárquelo en el paso Origen.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Leer los archivos mediante una instantánea (requiere elastio-snap o dattobd)",
+    snapshotNoModule: "En este equipo no está cargado ni elastio-snap ni dattobd, así que una copia con esta opción marcada se detiene. Desmárquela para leer los archivos directamente.",
   },
   bg: {
     // Header
@@ -13672,6 +13696,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Изключенията не се прилагат за архивни набори Машина (цял диск), а само за набори Директория (папка). За да изключите диск или дял, махнете отметката му в стъпка Източник.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Четене на файловете през моментна снимка (изисква elastio-snap или dattobd)",
+    snapshotNoModule: "На този компютър не е зареден нито elastio-snap, нито dattobd, затова архивиране с тази отметка спира. Махнете отметката, за да се четат файловете директно.",
   },
   cs: {
     // Header
@@ -15629,6 +15657,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Vyloučení se nevztahují na sady záloh typu Počítač (celý disk), pouze na sady typu Adresář (složka). Chcete-li vynechat disk nebo oddíl, zrušte jeho zaškrtnutí v kroku Zdroj.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Číst soubory přes snímek (vyžaduje elastio-snap nebo dattobd)",
+    snapshotNoModule: "Na tomto počítači není načten elastio-snap ani dattobd, takže záloha s touto volbou se zastaví. Zrušte zaškrtnutí a soubory se budou číst přímo.",
   },
   el: {
     // Header
@@ -17592,6 +17624,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Οι εξαιρέσεις δεν ισχύουν για σύνολα αντιγράφων ασφαλείας τύπου Μηχάνημα (ολόκληρος δίσκος), μόνο για σύνολα τύπου Κατάλογος (φάκελος). Για να παραλείψετε έναν δίσκο ή ένα διαμέρισμα, καταργήστε την επιλογή του στο βήμα Προέλευση.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Ανάγνωση των αρχείων μέσω στιγμιότυπου (απαιτεί elastio-snap ή dattobd)",
+    snapshotNoModule: "Σε αυτόν τον υπολογιστή δεν έχει φορτωθεί ούτε το elastio-snap ούτε το dattobd, οπότε ένα αντίγραφο ασφαλείας με αυτή την επιλογή σταματά. Καταργήστε την επιλογή για να διαβάζονται τα αρχεία απευθείας.",
   },
   hu: {
     // Header
@@ -19538,6 +19574,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "A kizárások nem vonatkoznak a Gép (teljes lemez) típusú mentési készletekre, csak a Könyvtár (mappa) típusúakra. Egy lemez vagy partíció kihagyásához vegye ki a jelölést a Forrás lépésben.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Fájlok olvasása pillanatképen keresztül (elastio-snap vagy dattobd szükséges)",
+    snapshotNoModule: "Ezen a számítógépen sem az elastio-snap, sem a dattobd nincs betöltve, ezért a bejelölt beállítással a mentés leáll. Vegye ki a jelölést a fájlok közvetlen olvasásához.",
   },
   lv: {
     // Header
@@ -21495,6 +21535,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Izslēgumi neattiecas uz dublējumu kopām Dators (viss disks), tikai uz kopām Direktorijs (mape). Lai izlaistu disku vai nodalījumu, noņemiet tā atzīmi solī Avots.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Lasīt failus caur momentuzņēmumu (nepieciešams elastio-snap vai dattobd)",
+    snapshotNoModule: "Šajā datorā nav ielādēts ne elastio-snap, ne dattobd, tāpēc dublēšana ar šo atzīmi apstājas. Noņemiet atzīmi, lai failus lasītu tieši.",
   },
   lt: {
     // Header
@@ -23455,6 +23499,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Išimtys netaikomos atsarginių kopijų rinkiniams Kompiuteris (visas diskas), tik rinkiniams Katalogas (aplankas). Norėdami praleisti diską ar skaidinį, atžymėkite jį žingsnyje Šaltinis.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Skaityti failus per momentinę kopiją (reikia elastio-snap arba dattobd)",
+    snapshotNoModule: "Šiame kompiuteryje neįkeltas nei elastio-snap, nei dattobd, todėl atsarginė kopija su šia žyma sustoja. Atžymėkite, kad failai būtų skaitomi tiesiogiai.",
   },
   nl: {
     // Header
@@ -25401,6 +25449,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Uitsluitingen gelden niet voor back-upsets van het type Machine (volledige schijf), alleen voor sets van het type Map. Om een schijf of partitie over te slaan, vinkt u deze uit bij de stap Bron.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Bestanden lezen via een snapshot (vereist elastio-snap of dattobd)",
+    snapshotNoModule: "Op deze computer is elastio-snap noch dattobd geladen, dus een back-up met deze optie aangevinkt stopt. Vink de optie uit om de bestanden direct te lezen.",
   },
   pt: {
     // Header
@@ -27359,6 +27411,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "As exclusões não se aplicam a conjuntos de cópia do tipo Máquina (disco completo), apenas aos do tipo Diretório (pasta). Para excluir um disco ou uma partição, desmarque-o no passo Origem.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Ler os ficheiros através de um instantâneo (requer elastio-snap ou dattobd)",
+    snapshotNoModule: "Neste computador não está carregado nem o elastio-snap nem o dattobd, por isso uma cópia com esta opção marcada para. Desmarque-a para ler os ficheiros diretamente.",
   },
   ro: {
     // Header
@@ -29319,6 +29375,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Excluderile nu se aplică seturilor de copii de rezervă de tip Mașină (disc complet), ci doar celor de tip Director (folder). Pentru a omite un disc sau o partiție, debifați-l la pasul Sursă.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Citește fișierele printr-un instantaneu (necesită elastio-snap sau dattobd)",
+    snapshotNoModule: "Pe acest computer nu este încărcat nici elastio-snap, nici dattobd, așa că o copie de rezervă cu această opțiune bifată se oprește. Debifați-o pentru a citi fișierele direct.",
   },
   sk: {
     // Header
@@ -31288,6 +31348,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Vylúčenia sa nevzťahujú na sady záloh typu Počítač (celý disk), iba na sady typu Adresár (priečinok). Ak chcete vynechať disk alebo oddiel, zrušte jeho začiarknutie v kroku Zdroj.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Čítať súbory cez snímku (vyžaduje elastio-snap alebo dattobd)",
+    snapshotNoModule: "Na tomto počítači nie je načítaný elastio-snap ani dattobd, takže záloha s touto voľbou sa zastaví. Zrušte začiarknutie a súbory sa budú čítať priamo.",
   },
   tr: {
     // Header
@@ -33234,6 +33298,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Dışlamalar Makine (tam disk) yedekleme kümelerine uygulanmaz, yalnızca Dizin (klasör) kümelerine uygulanır. Bir diski veya bölümü dışarıda bırakmak için Kaynak adımında işaretini kaldırın.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Dosyaları bir anlık görüntü üzerinden oku (elastio-snap veya dattobd gerekir)",
+    snapshotNoModule: "Bu bilgisayarda ne elastio-snap ne de dattobd yüklü, bu yüzden bu seçenek işaretliyken yedekleme durur. Dosyaları doğrudan okumak için işareti kaldırın.",
   },
   uk: {
     // Header
@@ -35217,6 +35285,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "Виключення не застосовуються до наборів резервних копій типу Машина (увесь диск), лише до наборів типу Каталог (папка). Щоб пропустити диск або розділ, зніміть з нього позначку на кроці Джерело.",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "Читати файли через знімок (потрібен elastio-snap або dattobd)",
+    snapshotNoModule: "На цьому комп'ютері не завантажено ні elastio-snap, ні dattobd, тому резервне копіювання з цією позначкою зупиняється. Зніміть позначку, щоб читати файли напряму.",
   },
   zh: {
     // Header
@@ -37158,6 +37230,10 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     exclusionsMachineNote: "排除项不适用于“机器（整盘）”备份集，只适用于“目录（指定文件夹）”备份集。要排除某个磁盘或分区，请在“源”步骤中取消勾选。",
+
+    // Screens whose text was English only until 21/12/2026
+    useSnapshotLinux: "通过快照读取文件（需要 elastio-snap 或 dattobd）",
+    snapshotNoModule: "此计算机上未加载 elastio-snap 或 dattobd，因此勾选此项的备份会停止。取消勾选即可直接读取文件。",
   }
 
 }

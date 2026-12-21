@@ -263,10 +263,11 @@ func webImportSettings(a *App, c *webui.Caller, path string) (any, error) {
 				continue
 			}
 			inFile := func(server string) bool { return webFileHasShareLogin(bundle.Config, server) }
-			if looksRemote(d) {
-				if err := checkWebPathAlso(d, inFile); err != nil {
-					return nil, fmt.Errorf("Backup Set %q, folder to back up: %w", job.Name, err)
-				}
+			// Every new folder's form, as for a path typed in the page: on
+			// Linux a \\server\share path is not a full path, so it is
+			// refused there too, not only shares without a login on Windows.
+			if err := checkWebPathAlso(d, inFile); err != nil {
+				return nil, fmt.Errorf("Backup Set %q, folder to back up: %w", job.Name, err)
 			}
 			// A share's own path whose server's login comes in the same file:
 			// the import saves the login before the sets, so the set never

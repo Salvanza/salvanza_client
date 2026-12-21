@@ -914,6 +914,12 @@ func (w *webService) watchRuns(srv *webui.Server, stop chan struct{}) {
 	t := time.NewTicker(500 * time.Millisecond)
 	defer t.Stop()
 	following := map[string]*followedRun{}
+	// The runs the last look listed, and whether there was one: a run that
+	// ended between two looks (a small backup, or one that stops at once)
+	// was never seen running, but its end still goes to the page, or the
+	// page's card waits on it for ever. Runs already over at the first look
+	// are not news.
+	var seen map[string]bool
 	for {
 		select {
 		case <-stop:
@@ -922,6 +928,7 @@ func (w *webService) watchRuns(srv *webui.Server, stop chan struct{}) {
 		}
 		if !srv.Listening() {
 			following = map[string]*followedRun{}
+			seen = nil
 			continue
 		}
 		resp := w.runs()
@@ -931,7 +938,8 @@ func (w *webService) watchRuns(srv *webui.Server, stop chan struct{}) {
 			listed[run.JobID] = true
 			f := following[run.JobID]
 			if f == nil {
-				if !run.Running {
+				endedUnseen := run.Complete && seen != nil && !seen[run.JobID]
+				if !run.Running && !endedUnseen {
 					continue
 				}
 				f = &followedRun{}
@@ -973,6 +981,7 @@ func (w *webService) watchRuns(srv *webui.Server, stop chan struct{}) {
 				delete(following, jobID)
 			}
 		}
+		seen = listed
 	}
 }
 

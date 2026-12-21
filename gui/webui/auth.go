@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/openwall/yescrypt-go"
 	"golang.org/x/crypto/argon2"
@@ -97,6 +99,22 @@ func (e *UnavailableError) Error() string {
 		return e.Reason
 	}
 	return e.Reason + " (" + e.Detail + ")"
+}
+
+// PageReason is Reason as a sentence for the sign-in page: a capital first
+// letter and a full stop. Reason itself also goes into the log and status
+// lines after a colon, where it starts in lower case.
+func (e *UnavailableError) PageReason() string {
+	s := strings.TrimSpace(e.Reason)
+	if s == "" {
+		return s
+	}
+	r, n := utf8.DecodeRuneInString(s)
+	s = string(unicode.ToUpper(r)) + s[n:]
+	if !strings.HasSuffix(s, ".") {
+		s += "."
+	}
+	return s
 }
 
 // Is makes errors.Is(err, ErrUnavailable) true.

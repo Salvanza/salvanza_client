@@ -459,6 +459,13 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	} else if note != nil {
 		st["closed"] = note
 	}
+	// Where this build cannot check the computer's accounts, the sign-in page
+	// says so before anyone tries, not only after.
+	if cur == nil && s.o.Auth.Mode() == "system" {
+		if n := SystemSignInNote(); n != "" {
+			st["unavailable"] = (&UnavailableError{Reason: n}).PageReason()
+		}
+	}
 	writeJSON(w, http.StatusOK, st)
 }
 
@@ -553,7 +560,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &un) {
 			tk.end(checkCancelled)
 			s.o.Log.Log(EventSignInFailed, req.Account, ip, ua, "sign-in unavailable: "+un.Error())
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": un.Reason})
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": un.PageReason()})
 			return
 		}
 		// One message for every refusal, so the page never confirms that an
@@ -966,7 +973,7 @@ func (s *Server) confirmPassword(sent, account, ip, ua, method string) (string, 
 		if errors.As(err, &un) {
 			tk.end(checkCancelled)
 			s.o.Log.Log(EventConfirmFailed, account, ip, ua, method+": unavailable: "+un.Error())
-			return "", &ConfirmError{Message: un.Reason}
+			return "", &ConfirmError{Message: un.PageReason()}
 		}
 		detail := "incorrect password"
 		var rf *Refusal

@@ -36,7 +36,10 @@
 .salvanza-web-btn:disabled { opacity: 0.6; cursor: default; }
 .salvanza-web-link { background: none; border: 0; color: #2563eb; cursor: pointer; font-size: 0.9rem; padding: 0 4px; }
 .salvanza-web-bar {
-  position: fixed; right: 8px; bottom: 6px; z-index: 2147483000;
+  /* Middle of the status bar: its left end has the build, its right end
+     the Known Limitations link, which this bar used to cover. */
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 6px; z-index: 2147483000;
+  white-space: nowrap;
   background: rgba(27, 38, 54, 0.88); color: #fff; font: 12px/1.6 sans-serif;
   padding: 2px 8px; border-radius: 6px;
 }

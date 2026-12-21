@@ -2221,10 +2221,14 @@ function App() {
         }
 
         // Load system info (mode, admin status, service availability)
+        let sysInfo = null
         if (GetSystemInfo) {
-          const sysInfo = await GetSystemInfo()
+          sysInfo = await GetSystemInfo()
           setSystemInfo(sysInfo || { mode: 'Standalone', is_admin: false, service_available: false })
         }
+        // On Linux a snapshot needs elastio-snap or dattobd: with neither
+        // loaded, a backup set to use one stops, so it starts unticked.
+        const snapshotDefault = !(sysInfo && sysInfo.os === 'linux' && !sysInfo.snapshot_module)
 
         // Load last backup directories to pre-fill the form
         if (GetLastBackupDirs) {
@@ -2255,7 +2259,7 @@ function App() {
               clear_encryption_key_passphrase: false,
               backupdir: data.backupdir || '',
               'backup-id': data['backup-id'] || hn,
-              usevss: data.usevss !== undefined ? data.usevss : true,
+              usevss: data.usevss !== undefined ? data.usevss : snapshotDefault,
               // Backup Options, so Preferences shows what is stored: without
               // them it showed the defaults, and saving one speed limit sent
               // the other two as 0.
@@ -5515,7 +5519,7 @@ function App() {
                           computer: View Logs opens the Logs page, which reads
                           the logs and downloads one. */}
                       {IN_WEB_PAGE ? (
-                        <button className="btn btn-secondary" onClick={() => setActiveTab('logs')}
+                        <button className="btn btn-secondary" onClick={() => { setShowPreferences(false); setActiveTab('logs') }}
                           title={tl('viewLogsWebTip', 'Opens the Logs page, where each log can be read and downloaded')}>
                           {t('viewLogsBtn')}
                         </button>
@@ -6690,7 +6694,7 @@ function App() {
                     value={excludeList}
                     onChange={(e) => setExcludeList(e.target.value)}
                     rows="4"
-                    placeholder="*.tmp&#10;*.log&#10;C:\Windows\Temp"
+                    placeholder={systemInfo.os === 'windows' || !systemInfo.os ? '*.tmp\n*.log\nC:\\Windows\\Temp' : '*.tmp\n*.log\n/var/tmp'}
                   />
                 </div>
               )}
@@ -6847,8 +6851,15 @@ function App() {
                 checked={config.usevss}
                 onChange={(e) => setConfig({...config, usevss: e.target.checked})}
               />
-              {t('useVSS')}
+              {systemInfo.os === 'linux'
+                ? tl('useSnapshotLinux', 'Read the files through a snapshot (needs elastio-snap or dattobd)')
+                : t('useVSS')}
             </label>
+            {config.usevss && systemInfo.os === 'linux' && !systemInfo.snapshot_module && (
+              <div className="info-box" style={{marginTop: '10px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)'}}>
+                <Icon name="warning" /> {tl('snapshotNoModule', 'Neither elastio-snap nor dattobd is loaded on this computer, so a backup with this ticked stops. Untick it to read the files live.')}
+              </div>
+            )}
             {config.usevss && systemInfo.mode === 'Standalone' && !systemInfo.is_admin && (
               <div className="info-box" style={{marginTop: '10px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)'}}>
                 <Icon name="warning" /> <strong>{t('vssAdminRequired')}</strong><br/>
