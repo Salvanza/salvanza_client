@@ -106,10 +106,11 @@ func TestWalkOfficialPatterns(t *testing.T) {
 			t.Errorf("%s should be kept (got %v)", kept, got)
 		}
 	}
-	// This program's own rules for the same list: not case sensitive, and a
-	// pattern with a / is taken from the top only.
+	// This program's own rules for the same list: case sensitive only where
+	// the system's names are (not on Windows and macOS), and a pattern with
+	// a / is taken from the top only.
 	ours, _ := archiveListing(t, &PXARArchive{ExcludeList: []string{"*.tmp", "logs/*.log"}}, root)
-	if contains(ours, "a.TMP") || !contains(ours, "x/logs/old.log") {
+	if contains(ours, "a.TMP") != !excludeFoldsCaseOS || !contains(ours, "x/logs/old.log") {
 		t.Errorf("own rules changed: %v", ours)
 	}
 }
