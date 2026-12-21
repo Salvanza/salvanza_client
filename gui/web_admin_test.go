@@ -179,7 +179,7 @@ func TestEveryWebWriteCallNeedsAdmin(t *testing.T) {
 // wording.
 func TestWebServerChangesNeedAdmin(t *testing.T) {
 	a := &App{config: &Config{}}
-	d, err := webui.NewDispatcher(a, webServerKeyCalls, nil)
+	d, err := webui.NewDispatcher(a, webServerKeyCalls, webKeyCopyStandIn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestWebServerChangesNeedAdmin(t *testing.T) {
 	checks := 0
 	user := webui.NewCaller("alice", "10.0.0.8", func() (string, error) { checks++; return "fake-typed", nil }, webui.NewAccessLog(func(string) {}))
 	user.Admin = false
-	for _, name := range []string{"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey"} {
+	for _, name := range []string{"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey", "EncryptionKeyFileData"} {
 		var in []json.RawMessage
 		switch name {
 		case "AddPBSServer", "UpdatePBSServer":

@@ -68,6 +68,8 @@ var webCallNames = []string{
 	// Encryption keys in the service's own folder (apiCalls' checked versions)
 	"InspectEncryptionKeyFile", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess",
 	"EncryptionPaperKey", "InspectMasterPublicKey",
+	// A copy of a key in that folder, as the browser's download (Save a copy)
+	"EncryptionKeyFileData",
 	// Backup Sets, runs, history and logs
 	"GetScheduledJobs", "SaveScheduledJob", "UpdateScheduledJob", "DeleteScheduledJob", "SetScheduledJobEnabled",
 	"RunScheduledJobNow", "RunScheduledJobNowRead", "GetJobHistory", "GetLastBackupDirs", "DryRunBackupSet",
@@ -146,7 +148,7 @@ func webCallGate(c *webui.Caller, name string) error {
 // a file of the system.
 var webKeyCalls = []string{
 	"InspectEncryptionKeyFile", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess",
-	"EncryptionPaperKey", "InspectMasterPublicKey",
+	"EncryptionPaperKey", "InspectMasterPublicKey", "EncryptionKeyFileData",
 }
 
 // webService runs the web interface in the service.

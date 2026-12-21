@@ -73,7 +73,7 @@ func TestWebKeyFilesFromThePage(t *testing.T) {
 	t.Cleanup(func() { webAddServer, webUpdateServer = savedAdd, savedUpdate })
 	webAddServer = func(_ *App, p *PBSServer) error { done = append(done, "add"); return nil }
 	webUpdateServer = func(_ *App, p *PBSServer) error { done = append(done, "update"); return nil }
-	d, err := webui.NewDispatcher(r.a, webServerKeyCalls, nil)
+	d, err := webui.NewDispatcher(r.a, webServerKeyCalls, webKeyCopyStandIn)
 	if err != nil {
 		t.Fatal(err)
 	}

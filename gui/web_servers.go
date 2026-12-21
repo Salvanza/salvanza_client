@@ -38,12 +38,13 @@ const (
 	webWhyKeyGenerate   = "A new encryption key decides who can read the backups made with it."
 	webWhyKeyRestrict   = "This changes who may read the encryption key file on this computer."
 	webWhyKeyPaper      = "A paper key shows the encryption key itself, which reads every backup made with it."
+	webWhyKeyCopy       = "A copy of the encryption key file reads every backup made with it, wherever the copy is kept."
 )
 
 // webServerKeyCalls are the page's server and key changes, as CallerFuncs.
 var webServerKeyCalls = []string{
 	"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint",
-	"GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey",
+	"GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey", "EncryptionKeyFileData",
 }
 
 // webServerCalls makes the page's server and key changes CallerFuncs of d.
@@ -126,6 +127,7 @@ func webServerCalls(a *App, d *webui.Dispatcher) error {
 		"GenerateEncryptionKeyFile":       webWhyKeyGenerate,
 		"RestrictEncryptionKeyFileAccess": webWhyKeyRestrict,
 		"EncryptionPaperKey":              webWhyKeyPaper,
+		"EncryptionKeyFileData":           webWhyKeyCopy,
 	} {
 		name, why := name, why
 		calls[name] = func(c *webui.Caller, args []json.RawMessage) (any, error) {
@@ -169,6 +171,7 @@ var webKeyVerb = map[string]string{
 	"GenerateEncryptionKeyFile":       "Encryption key made",
 	"RestrictEncryptionKeyFileAccess": "Encryption key file locked down to administrators",
 	"EncryptionPaperKey":              "Encryption key shown as a paper key",
+	"EncryptionKeyFileData":           "Encryption key copy downloaded",
 }
 
 // webNewServerArg reads a new server from the page.

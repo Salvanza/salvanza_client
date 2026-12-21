@@ -41,7 +41,7 @@ func TestWebServerAndKeyCalls(t *testing.T) {
 		done = append(done, name)
 		return map[string]string{"paper": "PAPER-KEY-TEXT"}, nil
 	}
-	d, err := webui.NewDispatcher(r.a, webServerKeyCalls, nil)
+	d, err := webui.NewDispatcher(r.a, webServerKeyCalls, webKeyCopyStandIn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,6 +64,7 @@ func TestWebServerAndKeyCalls(t *testing.T) {
 		{"GenerateEncryptionKeyFile", webWhyKeyGenerate, "encryption-key", `file="/keys/new.json"`, args(t, "/keys/new.json")},
 		{"RestrictEncryptionKeyFileAccess", webWhyKeyRestrict, "encryption-key", `file="/keys/k.json"`, args(t, "/keys/k.json")},
 		{"EncryptionPaperKey", webWhyKeyPaper, "encryption-key", `file="/keys/k.json"`, args(t, "/keys/k.json")},
+		{"EncryptionKeyFileData", webWhyKeyCopy, "encryption-key", `file="/keys/k.json"`, args(t, "/keys/k.json")},
 	}
 	for _, c := range calls {
 		before := len(r.logged(c.event))
@@ -98,6 +99,13 @@ func TestWebServerAndKeyCalls(t *testing.T) {
 			}
 		}
 	}
+}
+
+// webKeyCopyStandIn stands in for the service's own version of
+// EncryptionKeyFileData (an apiCalls entry, not an App method), which the
+// page's dispatcher gets from webKeyCalls; the CallerFunc wins over it.
+var webKeyCopyStandIn = map[string]webui.CallFunc{
+	"EncryptionKeyFileData": func([]json.RawMessage) (any, error) { return nil, nil },
 }
 
 // The service's web page has these as CallerFuncs: none of them can be

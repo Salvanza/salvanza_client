@@ -7,6 +7,8 @@ import MasterKeyDialog, { warnBox } from './MasterKeyDialog'
 import ChangePassphraseDialog from './ChangePassphraseDialog'
 import RadioGroup from './RadioGroup'
 import Icon from './Icon'
+import { browserDownload } from '../download'
+import { keyCopyName, bytesFromBase64 } from '../keyCopy'
 
 // Wails bindings are resolved by App.jsx on window.go; this component receives
 // them as props so it stays testable/usable when the runtime is absent (the dev
@@ -62,7 +64,16 @@ export default function EncryptionKeyField({
   const openNew = useCallback(resolve('OpenEncryptionKeySaveDialog'), [])
   const verify = useCallback(resolve('VerifyEncryptionKeyPassphrase'), [])
   const restrict = useCallback(resolve('RestrictEncryptionKeyFileAccess'), [])
-  const saveCopy = useCallback(resolve('SaveEncryptionKeyCopy'), [])
+  // On the web page the copy is the browser's own download: the service
+  // hands over the key file (EncryptionKeyFileData, with the password typed
+  // again), as the app's save dialog would open on the computer.
+  const keyFileData = window.__SALVANZA_WEB__ ? resolve('EncryptionKeyFileData') : undefined
+  const saveCopy = useCallback(keyFileData
+    ? async (path) => {
+      const data = await keyFileData(path)
+      return browserDownload(keyCopyName(info && info.fingerprint), bytesFromBase64(data), 'application/json')
+    }
+    : resolve('SaveEncryptionKeyCopy'), [keyFileData, info])
   const paper = useCallback(resolve('EncryptionPaperKey'), [])
   const pathExample = useCallback(resolve('EncryptionKeyPathExample'), [])
   const [paperKey, setPaperKey] = useState(null)
@@ -232,7 +243,10 @@ export default function EncryptionKeyField({
     setBusy(true)
     try {
       const dest = await saveCopy(value || '')
-      if (dest) await showNotice({ title: t('encryptionKeySaveCopy'), icon: 'key', message: t('encryptionKeyCopySaved').replace('{path}', dest) })
+      if (dest && keyFileData) {
+        await showNotice({ title: t('encryptionKeySaveCopy'), icon: 'key',
+          message: tl('encryptionKeyCopyDownloaded', 'Downloaded by the browser as {name}. Keep it somewhere safe, away from this computer: it reads every backup made with this key.').replace('{name}', () => dest) })
+      } else if (dest) await showNotice({ title: t('encryptionKeySaveCopy'), icon: 'key', message: t('encryptionKeyCopySaved').replace('{path}', dest) })
     } catch (err) {
       await showNotice({ title: t('encryptionKeySaveCopy'), icon: 'cross', message: t('encryptionKeyCopyFailed').replace('{err}', () => String(err)) })
     } finally {
@@ -321,7 +335,7 @@ export default function EncryptionKeyField({
           <div style={{ fontWeight: 600, marginBottom: '4px' }}>{t('encryptionKeyBackupTitle')}</div>
           <div style={{ color: 'var(--fg-666666, #666)', fontSize: '12px', marginBottom: '6px' }}>{t('encryptionKeyBackupIntro')}</div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handleSaveCopy} disabled={!saveCopy || busy} title={webNotYet}>
+            <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handleSaveCopy} disabled={!saveCopy || busy}>
               <Icon name="save" /> {t('encryptionKeySaveCopy')}
             </button>
             <button type="button" className="btn btn-secondary" style={{ margin: 0, padding: '6px 12px' }} onClick={handlePaper} disabled={!paper || busy}>
