@@ -1034,6 +1034,15 @@ More NTFS details come back as well, from a backup made by this version or later
 
 A folder backup made on Windows can be restored on Linux too (to another folder). Where the app gives an example path, it gives a Linux one on Linux (`/home/name/Restore`).
 
+**Names Windows does not accept.** A backup made on Linux or macOS can hold names that Windows refuses: a name with a backslash (`\`), colon (`:`), asterisk (`*`), question mark (`?`), double quote (`"`), less than or greater than sign (`<`, `>`), vertical bar (`|`) or control character in it, a name that ends in a dot or a space, or a device name (`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`, alone or with an extension, such as `con.txt` or `nul.log`). Restored on Windows, such a file or folder is given a name Windows accepts, so nothing is lost:
+
+* each of those characters becomes `_` (`a:b.txt` becomes `a_b.txt`);
+* a dot or a space at the end of the name becomes `_` (`notes.` becomes `notes_`);
+* a device name gets `_` after its base name (`con.txt` becomes `con_.txt`, `aux` becomes `aux_`);
+* when the new name is already the name of another entry of the same folder in the backup (compared without regard to case, as Windows compares names), ` (2)`, ` (3)` and so on is added before the extension (`a_b (2).txt`).
+
+A renamed folder keeps its contents: everything below it is restored into it under its own names. Times, attributes and permissions are put back on the renamed entry as on any other. Every change is written to the log, as the path in the backup and the path it was restored to, and the message shown when the restore finishes says how many names were changed and lists the first 20, with the number of the others, which are in the log. Undelete and Roll back do the same. The new name depends on the backup only, never on what is at the destination: restoring the same backup again to the same place finds each entry under the same name, and keeps or replaces it as the **If a file already exists** choice says; a file that is already there under that name is treated as the entry's own, as a file with the entry's original name would be. The names are not changed back: copied or restored to Linux again, the restored files keep their new names. Backups made on Windows keep their names exactly as they were, including a name that ends in a dot or a space or a device name that a program such as WSL made there. Restores on Linux and macOS do not change any name.
+
 ### 9.1 Find the snapshot
 
 **Step 1, Source** ("Where is the backup?"):
