@@ -85,12 +85,12 @@ func TestMasterKeyMakeImportRecover(t *testing.T) {
 	if _, err := recoverKeyWith(d, kt, "", priv, "wrong-pass", cp, nil); err == nil {
 		t.Fatal("a wrong master passphrase worked")
 	}
-	k, err := recoverKeyWith(d, kt, "", priv, "master-pass", cp, nil)
+	k, err := recoverKeyWith(d, kt, "", priv, "master-pass-2026", cp, nil)
 	if err != nil || !strings.HasPrefix(k.Path, "keys/encryption-key-") || k.Fingerprint == "" {
 		t.Fatalf("recovered %+v %v", k, err)
 	}
 	// Twice: a second name, never over the first.
-	k2, err := recoverKeyWith(d, kt, "", priv, "master-pass", cp, nil)
+	k2, err := recoverKeyWith(d, kt, "", priv, "master-pass-2026", cp, nil)
 	if err != nil || k2.Path == k.Path {
 		t.Fatalf("again %+v %v", k2, err)
 	}
