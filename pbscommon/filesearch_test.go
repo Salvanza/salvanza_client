@@ -149,6 +149,30 @@ func TestBuildSearchMatcherModes(t *testing.T) {
 	}
 }
 
+// A set with several folders and a drive root: each hit is built on its own
+// folder, not the first one (the restore tree's BUG-7, in search).
+func TestEntryOriginPath(t *testing.T) {
+	first := &BackupMeta{OriginalPath: `C:\wr\data\q\f2`, OS: "windows"}
+	origins := map[string]string{"f2": `C:\wr\data\q\f2`, "f1": `C:\wr\data\q\f1`, "c.mpxar.didx": `C:\`, "root.pxar.didx": "/"}
+	cases := map[string]string{
+		"f1/y.txt":                     `C:\wr\data\q\f1\y.txt`,
+		"f1":                           `C:\wr\data\q\f1`,
+		"f2/sub/k.txt":                 `C:\wr\data\q\f2\sub\k.txt`,
+		"c.mpxar.didx/wr/data/one.txt": `C:\wr\data\one.txt`,
+		"c.mpxar.didx":                 `C:\`,
+		"root.pxar.didx/srv/a.txt":     "/srv/a.txt",
+	}
+	for in, want := range cases {
+		if got := EntryOriginPath(first, origins, in); got != want {
+			t.Errorf("%s: got %q, want %q", in, got, want)
+		}
+	}
+	// An old listing without origins keeps the metadata join.
+	if got := EntryOriginPath(first, nil, "f2/m.txt"); got != `C:\wr\data\q\f2\m.txt` {
+		t.Errorf("no origins: %q", got)
+	}
+}
+
 func TestJoinOriginPath(t *testing.T) {
 	win := &BackupMeta{OriginalPath: `C:\Data\Docs`, OS: "windows"}
 	if got := JoinOriginPath(win, "Docs/a/b.txt"); got != `C:\Data\Docs\a\b.txt` {

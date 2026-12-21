@@ -79,6 +79,10 @@ type SearchSnapshot struct {
 type SearchTree struct {
 	Entries []SearchEntry
 	Meta    *BackupMeta
+	// Origins maps each archive's top row (the first part of an entry's
+	// path) to the folder that archive was made from. Empty for listings
+	// cached before it was recorded: Meta is used then.
+	Origins map[string]string
 }
 
 // SearchSource is where a search gets its snapshots and their file lists.
@@ -224,6 +228,29 @@ func JoinOriginPath(meta *BackupMeta, archivePath string) string {
 	return base + sep + strings.ReplaceAll(archivePath, "/", sep)
 }
 
+// EntryOriginPath is where an entry of a multi-archive listing came from: the
+// folder of its own archive (origins, keyed by the path's first part) joined
+// with the rest of its path. A drive or "/" archive has no name of its own, so
+// its top row is replaced by the root. Falls back to JoinOriginPath(meta).
+func EntryOriginPath(meta *BackupMeta, origins map[string]string, archivePath string) string {
+	top, rest := archivePath, ""
+	if i := strings.Index(archivePath, "/"); i >= 0 {
+		top, rest = archivePath[:i], archivePath[i+1:]
+	}
+	origin := origins[top]
+	if origin == "" {
+		return JoinOriginPath(meta, archivePath)
+	}
+	if rest == "" {
+		return origin
+	}
+	sep := "/"
+	if strings.Contains(origin, `\`) {
+		sep = `\`
+	}
+	return strings.TrimRight(origin, sep) + sep + strings.ReplaceAll(rest, "/", sep)
+}
+
 // FormatSearchBound renders a date bound for a log line; "∞" marks an open end.
 func FormatSearchBound(t time.Time) string {
 	if t.IsZero() {
@@ -326,7 +353,7 @@ func RunFileSearch(p SearchParams, src SearchSource) (*SearchResult, error) {
 				BackupID:     tg.BackupID,
 				SnapshotTime: tg.Time.Unix(),
 				Path:         e.Path,
-				OriginPath:   JoinOriginPath(tree.Meta, e.Path),
+				OriginPath:   EntryOriginPath(tree.Meta, tree.Origins, e.Path),
 				IsDir:        e.IsDir,
 				Size:         e.Size,
 				ModTime:      e.ModTime,

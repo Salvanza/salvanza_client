@@ -142,12 +142,25 @@ func toSearchEntries(es []SnapshotEntry) []pbscommon.SearchEntry {
 	return out
 }
 
+// searchOrigins maps each archive's top row to the folder it was made from
+// (SnapshotEntry.Origin), so a hit's original location is built on its own
+// folder, not on the first folder of the set.
+func searchOrigins(es []SnapshotEntry) map[string]string {
+	m := map[string]string{}
+	for _, e := range es {
+		if e.Origin != "" && !strings.Contains(e.Path, "/") {
+			m[e.Path] = e.Origin
+		}
+	}
+	return m
+}
+
 func (s appSearchSource) Cached(sn pbscommon.SearchSnapshot) (*pbscommon.SearchTree, bool) {
 	cached, ok := loadSnapshotTreeCache(buildSnapshotCacheKey(s.restoreOptions(sn)))
 	if !ok {
 		return nil, false
 	}
-	return &pbscommon.SearchTree{Entries: toSearchEntries(cached.Entries), Meta: cached.Meta}, true
+	return &pbscommon.SearchTree{Entries: toSearchEntries(cached.Entries), Meta: cached.Meta, Origins: searchOrigins(cached.Entries)}, true
 }
 
 func (s appSearchSource) Assemble(sn pbscommon.SearchSnapshot) (*pbscommon.SearchTree, error) {
@@ -163,7 +176,7 @@ func (s appSearchSource) Assemble(sn pbscommon.SearchSnapshot) (*pbscommon.Searc
 			writeBackupLog(fmt.Sprintf("Search: cache write failed for %s: %v", sn.BackupID, serr))
 		}
 	}
-	return &pbscommon.SearchTree{Entries: toSearchEntries(es), Meta: meta}, nil
+	return &pbscommon.SearchTree{Entries: toSearchEntries(es), Meta: meta, Origins: searchOrigins(es)}, nil
 }
 
 // SearchFilesInline scans the snapshots of every backup-id matching HostPrefix
