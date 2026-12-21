@@ -33,7 +33,9 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
   const loadChildren = useCallback(async (path) => {
     if (!ListDirectoryFn) return
     const key = normPath(path)
-    setChildrenByPath((prev) => ({ ...prev, [key]: 'loading' }))
+    // Read again on every open, so folders made or removed since show up;
+    // a list already shown stays until the new one comes.
+    setChildrenByPath((prev) => (Array.isArray(prev[key]) ? prev : { ...prev, [key]: 'loading' }))
     try {
       const entries = await ListDirectoryFn(path)
       // A row without a path is a note (a long folder shown in part to the
@@ -54,7 +56,7 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
     setOpenItems(data.openItems)
     const path = data.value
     const key = normPath(path)
-    if (data.open && childrenByPath[key] === undefined) {
+    if (data.open && childrenByPath[key] !== 'loading') {
       loadChildren(path)
     }
   }
