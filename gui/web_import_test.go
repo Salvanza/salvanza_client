@@ -294,6 +294,82 @@ func TestWebImportSettings(t *testing.T) {
 	}
 }
 
+// A share login in the settings file counts for the file's own sets only
+// with its user name and password, for the same server (capitals aside).
+func TestWebFileHasShareLogin(t *testing.T) {
+	cfg := &Config{ShareLogins: map[string]*ShareLogin{
+		"nas":   {Server: "NAS", Username: "backup", Password: "pw"},
+		"nopw":  {Server: "nopw", Username: "backup"},
+		"nouse": {Server: "nouse", Password: "pw"},
+		"bad":   {Server: "bad name", Username: "u", Password: "pw"},
+	}}
+	for server, want := range map[string]bool{"nas": true, "Nas": true, "nopw": false, "nouse": false, "bad name": false, "other": false, "nas.example.lan": false} {
+		if got := webFileHasShareLogin(cfg, server); got != want {
+			t.Errorf("%s: %v, want %v", server, got, want)
+		}
+	}
+	if webFileHasShareLogin(nil, "nas") {
+		t.Error("no config gave a login")
+	}
+}
+
+// Windows: a set on a share imported from the page needs its server's login
+// saved here or in the same file; with it in the file both are imported,
+// the login first.
+func TestWebImportSetWithShareLoginInFile(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("network share paths are Windows paths")
+	}
+	r := newWebRig(t)
+	d := importDispatcher(t, r)
+	oldW := webShareLoginNow()
+	t.Cleanup(func() { setWebShareLogin(oldW) })
+	setWebShareLogin(r.a.shareLoginUser)
+	set := ScheduledJob{ID: "nas1", Name: "NAS docs", BackupID: "nas1", BackupType: "directory", BackupDirs: []string{`\\nas\docs\work`}, ScheduleMode: "manual"}
+	write := func(name string, b SettingsBundle) string {
+		raw, _ := json.Marshal(b)
+		p := filepath.Join(r.dir, name)
+		if err := os.WriteFile(p, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	without := write("no-login.json", SettingsBundle{BundleVersion: 1, Config: &Config{}, ScheduledJobs: []ScheduledJob{set}})
+	noPass := write("no-pass.json", SettingsBundle{BundleVersion: 1, Config: &Config{ShareLogins: map[string]*ShareLogin{
+		"nas": {Server: "nas", Username: "backup"},
+	}}, ScheduledJobs: []ScheduledJob{set}})
+	with := write("with-login.json", SettingsBundle{BundleVersion: 1, Config: &Config{ShareLogins: map[string]*ShareLogin{
+		"nas": {Server: "nas", Username: "backup", Password: "share-secret"},
+	}}, ScheduledJobs: []ScheduledJob{set}})
+	for _, p := range []string{without, noPass} {
+		if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, p)); err == nil || !strings.Contains(err.Error(), "no network share login") {
+			t.Fatalf("%s: %v", p, err)
+		}
+	}
+	if r.checks != 0 {
+		t.Fatalf("the password was asked for a file refused (%d)", r.checks)
+	}
+	if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, with)); err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := r.a.shareLoginUser("NAS"); !ok || u != "backup" {
+		t.Fatalf("the login was not saved: %q %v", u, ok)
+	}
+	jobs, _ := r.a.GetScheduledJobs()
+	found := false
+	for _, j := range jobs {
+		found = found || j.ID == "nas1"
+	}
+	if !found {
+		t.Fatal("the set was not imported")
+	}
+	for _, line := range r.lines {
+		if strings.Contains(line, "share-secret") {
+			t.Fatalf("the share password is in the access log: %q", line)
+		}
+	}
+}
+
 // The page's import calls are on its list.
 func TestWebImportCallsOnTheList(t *testing.T) {
 	on := map[string]bool{}

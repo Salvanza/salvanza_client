@@ -204,6 +204,21 @@ func webCheckImportedConfig(a *App, in *Config) error {
 	return nil
 }
 
+// webFileHasShareLogin reports whether the settings file's config has a
+// network share login for server that the import saves: a valid server
+// name, a user name and its password.
+func webFileHasShareLogin(cfg *Config, server string) bool {
+	if cfg == nil || !validShareServer(server) {
+		return false
+	}
+	for _, l := range cfg.ShareLogins {
+		if l != nil && l.Username != "" && l.Password != "" && validShareServer(strings.TrimSpace(l.Server)) && shareKey(l.Server) == shareKey(server) {
+			return true
+		}
+	}
+	return false
+}
+
 // webImportSettings imports the settings file at path, as Import Settings in
 // the app. Its Backup Sets are held to the rules of a set saved from the
 // page first (folders on a share only with a saved login, no links to one,
@@ -251,6 +266,14 @@ func webImportSettings(a *App, c *webui.Caller, path string) (any, error) {
 				if err := checkWebPath(d); err != nil {
 					return nil, fmt.Errorf("Backup Set %q, folder to back up: %w", job.Name, err)
 				}
+			}
+			// A share's own path whose server's login comes in the same file:
+			// the import saves the login before the sets, so the set never
+			// reaches the share without it. (For a share's own path the
+			// reach check is only that a login is saved; checkWebPath above
+			// has taken the path's form.)
+			if server, _, ok := splitShare(d); ok && strings.HasPrefix(d, `\\`) && webFileHasShareLogin(bundle.Config, server) {
+				continue
 			}
 			if err := checkWebReach(d); err != nil {
 				return nil, fmt.Errorf("Backup Set %q, folder to back up: %w", job.Name, err)
