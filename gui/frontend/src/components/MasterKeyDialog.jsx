@@ -131,7 +131,7 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
   const create = async () => {
     setMsg(null)
     const problem = masterPassphraseProblem(pass1)
-    if (problem) { setMsg({ ok: false, text: problem }); return }
+    if (problem) { setMsg({ ok: false, text: tl(problem.key, problem.text) }); return }
     if (pass1 !== pass2) { setMsg({ ok: false, text: tl('masterKeyPassMismatch', 'The two passphrases are not the same.') }); return }
     const fn = api(inWeb ? 'CreateMasterKeyForWeb' : 'CreateMasterKeyPair')
     if (!fn) return

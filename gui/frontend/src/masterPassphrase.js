@@ -1,7 +1,8 @@
 // The master key passphrase rule, as pbscommon.CheckMasterPassphrase
 // (pbscommon/master_passphrase.go) has it: the page says what is wrong before
 // the service is asked, and the service checks again. Keep the two the same;
-// masterPassphrase.test.mjs checks the cases of the Go test.
+// gui/master_passphrase_page_test.go checks the hint and the list against
+// pbscommon's, masterPassphrase.test.mjs the cases of the Go test.
 
 export const MASTER_PASSPHRASE_HINT = 'Use 12 or more characters (several random words work well), or at least 10 mixing capitals, small letters, numbers and symbols. Write it down and keep it with the master key.'
 
@@ -18,12 +19,13 @@ const COMMON = new Set([
   'dragon123456', 'abc123456789', 'a1b2c3d4e5f6', 'aa12345678',
 ])
 
-// masterPassphraseProblem is what is wrong with pass, or '' when it meets
-// the rule.
+// masterPassphraseProblem is what is wrong with pass, as { key, text } (the
+// translation key and the English), or null when it meets the rule. The
+// dialog shows the hint under the field.
 export function masterPassphraseProblem(pass) {
   const r = Array.from(pass || '')
   const n = r.length
-  if (n < 10) return 'The passphrase is too short. ' + MASTER_PASSPHRASE_HINT
+  if (n < 10) return { key: 'mpTooShort', text: 'The passphrase is too short.' }
   if (n < 12) {
     let upper = false, lower = false, digit = false, symbol = false
     for (const c of r) {
@@ -32,16 +34,16 @@ export function masterPassphraseProblem(pass) {
       else if (/\p{Nd}/u.test(c)) digit = true
       else symbol = true
     }
-    if (!upper || !lower || !digit || !symbol) return 'A passphrase of 10 or 11 characters needs a capital, a small letter, a number and a symbol. ' + MASTER_PASSPHRASE_HINT
+    if (!upper || !lower || !digit || !symbol) return { key: 'mpMixNeeded', text: 'A passphrase of 10 or 11 characters needs a capital, a small letter, a number and a symbol.' }
   }
-  if (r.every((c) => c === r[0])) return 'The passphrase is one character repeated.'
+  if (r.every((c) => c === r[0])) return { key: 'mpRepeated', text: 'The passphrase is one character repeated.' }
   const codes = r.map((c) => c.toLowerCase().codePointAt(0))
   let up = true, down = true
   for (let i = 1; i < codes.length; i++) {
     up = up && codes[i] - codes[i - 1] === 1
     down = down && codes[i] - codes[i - 1] === -1
   }
-  if (up || down) return 'The passphrase is a simple run of characters (such as 123456... or abcdef...).'
-  if (COMMON.has(pass.toLowerCase())) return 'The passphrase is one of the most common passwords.'
-  return ''
+  if (up || down) return { key: 'mpRun', text: 'The passphrase is a simple run of characters (such as 123456... or abcdef...).' }
+  if (COMMON.has(pass.toLowerCase())) return { key: 'mpCommon', text: 'The passphrase is one of the most common passwords.' }
+  return null
 }

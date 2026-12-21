@@ -103,7 +103,12 @@ export default function LogsPage({ t, language, active, request, onOpenFolder, o
     }
   }, [view])
 
-  const tl = (k, en, p) => (t(k) === k ? en : t(k, p))
+  const tl = (k, en, p) => {
+    if (t(k) !== k) return t(k, p)
+    let v = en
+    for (const [n, x] of Object.entries(p || {})) v = v.split(`{${n}}`).join(String(x))
+    return v
+  }
 
   // The whole log picked (its last LOG_DOWNLOAD_LINES lines at most), every
   // line, whatever the filter shows.
@@ -116,8 +121,8 @@ export default function LogsPage({ t, language, active, request, onOpenFolder, o
       const name = browserDownload(logDownloadName(sel.name), got.join('\n') + '\n', 'text/plain;charset=utf-8')
       const cut = v && v.matching > got.length
       setNotice(cut
-        ? tl('logsDownloadedPart', `Downloaded by the browser as ${name}: the last ${got.length.toLocaleString(language)} of ${v.matching.toLocaleString(language)} lines.`, { name, shown: got.length, total: v.matching })
-        : tl('logsDownloaded', `Downloaded by the browser as ${name}.`, { name }))
+        ? tl('logsDownloadedPart', 'Downloaded by the browser as {name}: the last {shown} of {total} lines.', { name, shown: got.length.toLocaleString(language), total: v.matching.toLocaleString(language) })
+        : tl('logsDownloaded', 'Downloaded by the browser as {name}.', { name }))
     } catch (e) {
       setErr(String(e))
     }
