@@ -45,8 +45,9 @@ import Icon, { IconText } from './components/Icon'
 import SizeToggle from './components/SizeToggle'
 import RestoreOptionsPanel, { defaultRestoreOptions, restoreChoices } from './components/RestoreOptionsPanel'
 import RestorePatternPick from './components/RestorePatternPick'
-import { rowState, toggleRow } from './components/restoreSelection'
-import { originOf, rowLabel, visibleEntries } from './components/restoreTree.js'
+import { toggleRow } from './components/restoreSelection'
+import { originOf, visibleEntries } from './components/restoreTree.js'
+import RestoreTree from './components/RestoreTree'
 
 // Translation key for each About page link (aboutLinks in aboutBrand.js).
 const ABOUT_LINK_LABEL = {
@@ -4216,15 +4217,15 @@ function App() {
     }
   }
 
-  const toggleDir = (path) => {
-    const opening = !expandedDirs.has(path)
+  // A folder of the restore tree opened or closed (by click or keyboard).
+  const setDirOpen = (path, open) => {
     setExpandedDirs(prev => {
       const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
+      if (open) next.add(path)
+      else next.delete(path)
       return next
     })
-    if (opening && !snapshotChildren.has(path)) loadChildren(path)
+    if (open && !snapshotChildren.has(path)) loadChildren(path)
   }
 
   // A ticked folder restores everything under it, so its rows show ticked
@@ -4317,82 +4318,16 @@ function App() {
     return () => { cancelled = true; clearTimeout(id) }
   }, [selectedPaths, snapshotCount])
 
-  const TREE_PAGE = 1000
-
   useEffect(() => {
     if (snapshotLoad.phase !== 'reading') return
     const id = setInterval(() => setSnapshotLoadTick(n => n + 1), 1000)
     return () => clearInterval(id)
   }, [snapshotLoad.phase])
 
-  // Recursive renderer driven by the children map. Depth is only used for the
-  // visual indent.
-  const renderTreeNode = (entry, childrenByDir, depth) => {
-    const isExpanded = expandedDirs.has(entry.path)
-    const tick = rowState(entry.path, selectedPaths)
-    const indent = { paddingLeft: `${8 + depth * 20}px` }
+  // A row's tooltip: where it was on the computer backed up.
+  const restoreRowTitle = (entry) => {
     const origin = absOriginPath(entry.path)
-    const rowTitle = origin ? t('originTooltip').replace('{path}', origin) : entry.path
-    return (
-      <div key={entry.path}>
-        <div title={rowTitle} style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', ...indent, cursor: 'pointer', borderBottom: '1px solid var(--bd-f1f5f9, #f1f5f9)' }}>
-          <input
-            type="checkbox"
-            checked={tick === true}
-            ref={(el) => { if (el) el.indeterminate = tick === 'mixed' }}
-            aria-checked={tick === 'mixed' ? 'mixed' : tick}
-            onChange={() => togglePathSelection(entry.path)}
-            style={{ marginRight: '8px' }}
-          />
-          {entry.is_dir && (
-            <span onClick={() => toggleDir(entry.path)} style={{ cursor: 'pointer', userSelect: 'none', marginRight: '4px', display: 'inline-flex' }}>
-              <Icon name={isExpanded ? 'chevronDown' : 'chevronRight'} size="14px" />
-            </span>
-          )}
-          {!entry.is_dir && <span style={{ display: 'inline-block', width: '14px', marginRight: '4px' }} />}
-          <span
-            onClick={() => entry.is_dir && toggleDir(entry.path)}
-            style={{ flex: 1, cursor: entry.is_dir ? 'pointer' : 'default', fontSize: '14px' }}
-          >
-            {rowLabel(entry)}
-          </span>
-          {!entry.is_dir && (
-            <span style={{ color: 'var(--fg-64748b, #64748b)', fontSize: '12px', marginLeft: '8px' }}>
-              {formatBytes(entry.size)}
-            </span>
-          )}
-        </div>
-        {entry.is_dir && isExpanded && renderTreeChildren(entry.path, childrenByDir, depth + 1)}
-      </div>
-    )
-  }
-
-  // Children of one folder, rendered TREE_PAGE at a time so a folder holding
-  // tens of thousands of files cannot freeze the UI.
-  const renderTreeChildren = (path, childrenByDir, depth) => {
-    const list = childrenByDir.get(path)
-    const rowStyle = { padding: '4px 8px', paddingLeft: `${8 + depth * 20}px`, color: 'var(--fg-64748b, #64748b)', fontSize: '13px' }
-    if (!list) return <div style={rowStyle}>{tl('snapshotFolderLoading', 'Loading...')}</div>
-    if (list.length === 0) return <div style={rowStyle}>{t('dirTreeEmpty')}</div>
-    const limit = moreShown.get(path) || TREE_PAGE
-    return (
-      <>
-        {list.slice(0, limit).map(child => renderTreeNode(child, childrenByDir, depth))}
-        {list.length > limit && (
-          <div style={rowStyle}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ padding: '2px 10px', fontSize: '12px' }}
-              onClick={() => setMoreShown(prev => new Map(prev).set(path, limit + TREE_PAGE))}
-            >
-              {tl('snapshotShowMore', 'Show {n} more').replace('{n}', Math.min(TREE_PAGE, list.length - limit).toLocaleString())}
-            </button>
-            {' '}{tl('snapshotOfTotal', '{shown} of {total} shown').replace('{shown}', limit.toLocaleString()).replace('{total}', list.length.toLocaleString())}
-          </div>
-        )}
-      </>
-    )
+    return origin ? t('originTooltip').replace('{path}', origin) : entry.path
   }
 
   // Shared between the Backup and Restore tabs — one queue for backups and
@@ -7725,7 +7660,18 @@ function App() {
                     <p style={{padding: '12px', color: 'var(--fg-718096, #718096)'}}>{tl('snapshotEmpty', 'This snapshot has no entries.')}</p>
                   )
                 ) : (
-                  renderTreeChildren('', snapshotChildren, 0)
+                  <RestoreTree
+                    childrenByDir={snapshotChildren}
+                    expanded={expandedDirs}
+                    selected={selectedPaths}
+                    moreShown={moreShown}
+                    onOpen={setDirOpen}
+                    onToggle={togglePathSelection}
+                    onShowMore={(path, n) => setMoreShown(prev => new Map(prev).set(path, n))}
+                    rowTitle={restoreRowTitle}
+                    formatSize={formatBytes}
+                  />
+
                 )}
               </div>
               {serverWait && serverWait.kind === 'folder' && (
