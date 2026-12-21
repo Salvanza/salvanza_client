@@ -48,6 +48,7 @@ import RestorePatternPick from './components/RestorePatternPick'
 import { toggleRow } from './components/restoreSelection'
 import { originOf, visibleEntries } from './components/restoreTree.js'
 import RestoreTree from './components/RestoreTree'
+import { comboKey } from './components/comboList.js'
 
 // Translation key for each About page link (aboutLinks in aboutBrand.js).
 const ABOUT_LINK_LABEL = {
@@ -1206,6 +1207,29 @@ function App() {
   const [snapshots, setSnapshots] = useState([])
   const [restoreBackupId, setRestoreBackupId] = useState('')
   const [showRestoreIdList, setShowRestoreIdList] = useState(false)
+  // The Backup ID list's marked choice (-1: none), moved by the arrow keys
+  // while the typing point stays in the box (comboList.js).
+  const [restoreIdActive, setRestoreIdActive] = useState(-1)
+  const restoreIdBoxRef = useRef(null)
+  // A click anywhere outside the box and its list closes the list, as the
+  // system's own combo boxes do.
+  useEffect(() => {
+    if (!showRestoreIdList) return
+    const onDown = (e) => {
+      if (restoreIdBoxRef.current && !restoreIdBoxRef.current.contains(e.target)) {
+        setShowRestoreIdList(false)
+        setRestoreIdActive(-1)
+      }
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [showRestoreIdList])
+  // The marked choice is kept in view.
+  useEffect(() => {
+    if (!showRestoreIdList || restoreIdActive < 0) return
+    const el = document.getElementById(`restoreBackupIdOpt-${restoreIdActive}`)
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' })
+  }, [showRestoreIdList, restoreIdActive])
   const [showSnapshots, setShowSnapshots] = useState(false)
   // Persisted per-machine (not per-artifact-viewer — this is a real desktop app,
   // one user, so localStorage is a plain, safe preference store here) so the
@@ -3865,6 +3889,15 @@ function App() {
     if (host && !byId.has(host)) byId.set(host, [tl('backupIdHostOneOff', 'This computer (one-off backups)')])
     return [...byId.entries()].map(([id, names]) => ({ id, names })).sort((a, b) => a.id.localeCompare(b.id))
   })()
+  // A Backup ID chosen from the list (click or Enter): the list closes.
+  const pickRestoreId = (id) => {
+    setShowRestoreIdList(false)
+    setRestoreIdActive(-1)
+    if (id !== restoreBackupId) {
+      setRestoreBackupId(id)
+      clearRestoreListing()
+    }
+  }
   const slowServerHint = tl('pbsSlowHint', 'PBS is slow to respond (a verify, garbage collection or backup may be running).')
 
   // Without the client's own record at a folder's top (restoreTree.js).
@@ -7187,7 +7220,7 @@ function App() {
                 ))}
               </select>
             </div>
-            <div className="form-group" style={{flex: '2 1 320px', position: 'relative'}}>
+            <div ref={restoreIdBoxRef} className="form-group" style={{flex: '2 1 320px', position: 'relative'}}>
               <label htmlFor="restoreBackupId">{t('backupIDToRestore')}</label>
               {/* Typed freely (another machine's ID, or empty for every
                   backup in the datastore), or picked from the IDs this
@@ -7199,10 +7232,21 @@ function App() {
                     id="restoreBackupId"
                     type="text"
                     value={restoreBackupId}
+                    role="combobox"
+                    aria-autocomplete="none"
+                    aria-expanded={showRestoreIdList && restoreIdChoices.length > 0}
+                    aria-controls="restoreBackupIdList"
+                    aria-activedescendant={showRestoreIdList && restoreIdActive >= 0 ? `restoreBackupIdOpt-${restoreIdActive}` : undefined}
                     onChange={(e) => { setRestoreBackupId(e.target.value); clearRestoreListing() }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape') setShowRestoreIdList(false)
-                      if (e.key === 'ArrowDown' && e.altKey && restoreIdChoices.length > 0) { e.preventDefault(); setShowRestoreIdList(true) }
+                      // Up, Down, Enter and Escape work the list, the
+                      // typing point staying in the box (comboList.js).
+                      const r = comboKey(e, { open: showRestoreIdList, active: restoreIdActive, count: restoreIdChoices.length })
+                      if (!r) return
+                      if (!r.keepDefault) e.preventDefault()
+                      setShowRestoreIdList(r.open)
+                      setRestoreIdActive(r.active)
+                      if (r.pick !== undefined) pickRestoreId(restoreIdChoices[r.pick].id)
                     }}
                     placeholder={t('phBackupId')}
                     style={{flex: '1 1 auto', minWidth: 0, paddingRight: '40px', margin: 0}}
@@ -7212,7 +7256,7 @@ function App() {
                     aria-label={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
                     title={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
                     aria-expanded={showRestoreIdList}
-                    onClick={() => setShowRestoreIdList(v => !v)}
+                    onClick={() => { setShowRestoreIdList(v => !v); setRestoreIdActive(-1); document.getElementById('restoreBackupId')?.focus() }}
                     disabled={restoreIdChoices.length === 0}
                     style={{position: 'absolute', right: '2px', top: '2px', bottom: '2px', width: '36px', margin: 0, padding: 0,
                       border: 'none', background: 'transparent', color: 'var(--fg-475569, #475569)', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -7226,7 +7270,7 @@ function App() {
                   className="btn btn-secondary"
                   aria-label={tl('backupIdClear', 'Clear (list every backup in the datastore)')}
                   title={tl('backupIdClear', 'Clear (list every backup in the datastore)')}
-                  onClick={() => { setRestoreBackupId(''); setShowRestoreIdList(false); clearRestoreListing() }}
+                  onClick={() => { setRestoreBackupId(''); setShowRestoreIdList(false); setRestoreIdActive(-1); clearRestoreListing() }}
                   disabled={!restoreBackupId}
                   style={{padding: '0 14px', minWidth: '44px'}}
                 >
@@ -7235,18 +7279,25 @@ function App() {
               </div>
               {showRestoreIdList && restoreIdChoices.length > 0 && (
                 <div
+                  id="restoreBackupIdList"
                   role="listbox"
                   aria-label={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
                   style={{position: 'absolute', zIndex: 20, left: 0, right: 0, marginTop: '4px', background: 'var(--bg-ffffff, #fff)', border: '1px solid var(--bd-cbd5e1, #cbd5e1)', borderRadius: '6px', boxShadow: '0 4px 12px var(--sh-000000-a12, rgba(0,0,0,0.12))', maxHeight: '260px', overflowY: 'auto'}}
                 >
-                  {restoreIdChoices.map(c => (
+                  {restoreIdChoices.map((c, i) => (
                     <button
                       key={c.id}
+                      id={`restoreBackupIdOpt-${i}`}
                       type="button"
                       role="option"
-                      aria-selected={c.id === restoreBackupId}
-                      onClick={() => { setRestoreBackupId(c.id); setShowRestoreIdList(false); if (c.id !== restoreBackupId) clearRestoreListing() }}
-                      style={{display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', minHeight: '44px', border: 'none', borderBottom: '1px solid var(--bd-f1f5f9, #f1f5f9)', background: c.id === restoreBackupId ? 'var(--bg-eef6ee, #eef6ee)' : 'var(--bg-ffffff, #fff)', cursor: 'pointer'}}
+                      tabIndex={-1}
+                      aria-selected={i === restoreIdActive}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseEnter={() => setRestoreIdActive(i)}
+                      onClick={() => pickRestoreId(c.id)}
+                      style={{display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', minHeight: '44px', border: 'none', borderBottom: '1px solid var(--bd-f1f5f9, #f1f5f9)',
+                        outline: i === restoreIdActive ? '2px solid var(--bd-2563eb, #2563eb)' : 'none', outlineOffset: '-2px',
+                        background: i === restoreIdActive ? 'var(--bg-e2e8f0, #e2e8f0)' : c.id === restoreBackupId ? 'var(--bg-eef6ee, #eef6ee)' : 'var(--bg-ffffff, #fff)', cursor: 'pointer'}}
                     >
                       <div style={{fontSize: '14px', fontWeight: 600, color: 'var(--fg-1f2937, #1f2937)'}}>{c.id}</div>
                       <div style={{fontSize: '12px', color: 'var(--fg-64748b, #64748b)'}}>{c.names.join(', ')}</div>
