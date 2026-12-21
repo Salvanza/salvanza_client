@@ -564,6 +564,8 @@ Click **Start backup**. Progress appears in the card at the top of the page ([se
 
 All folders ticked in one backup go into one snapshot, each as its own archive. In Restore they show as separate top-level folders.
 
+A file can also be ticked on its own, however deep, with no folder above it ticked: the drive (or `/` on Linux and macOS) is then backed up with only the folders on the path to the file and the file itself, each folder with its own permissions, owner and dates, and the folders above it show part-ticked. This is done with exclusion lines added to **Files to exclude** (for `C:\wr\data\f.txt`: `C:\*`, `!C:\wr`, `C:\wr\*`, `!C:\wr\data`, `C:\wr\data\*`, `!C:\wr\data\f.txt`), which are saved with the Backup Set and go when the file is unticked or a folder above it is ticked as a whole.
+
 ### Machine backups: host or vm
 
 **Backup as** has two choices:

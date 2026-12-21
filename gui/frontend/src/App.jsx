@@ -5,6 +5,7 @@ import { WEB_NEEDS_ADMIN, WEB_ADMIN_SIGN_IN } from './webAccess'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import MachineBackupConfig from './components/MachineBackupConfig'
 import DirectoryTree from './components/DirectoryTree'
+import { parseFilePicks, replaceFilePickRules, samePicks } from './components/treeSelection'
 import KnownLimitationsModal from './components/KnownLimitationsModal'
 import ManualViewer from './components/ManualViewer'
 import { isoReleaseURL } from './manuals'
@@ -6513,7 +6514,16 @@ function App() {
               <DirectoryTree
                 roots={backupDirs.split('\n').map(d => d.trim()).filter(Boolean)}
                 excludes={treeExcludes}
-                onChange={({ roots, excludes }) => {
+                picks={parseFilePicks(excludeList.split('\n'), backupDirs.split('\n').map(d => d.trim()).filter(Boolean)).picks}
+                onChange={({ roots, excludes, picks }) => {
+                  // Lone ticked files are kept as rule lines of the exclusion
+                  // list (see "Lone files" in treeSelection.js), so they are
+                  // saved with the set and ticked again when it is edited.
+                  const oldRoots = backupDirs.split('\n').map(d => d.trim()).filter(Boolean)
+                  const lines = excludeList.split('\n')
+                  if (!samePicks(parseFilePicks(lines, oldRoots).picks, picks)) {
+                    setExcludeList(replaceFilePickRules(lines, oldRoots, picks).join('\n'))
+                  }
                   setBackupDirs(roots.join('\n'))
                   setTreeExcludes(excludes)
                   setConfig({...config, backupdir: roots[0] || ''})

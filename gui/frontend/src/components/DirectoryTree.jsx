@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Tree, TreeItem, TreeItemLayout, Spinner } from '@fluentui/react-components'
 import { Folder20Regular, Document20Regular } from '@fluentui/react-icons'
-import { normPath, isUnder, checkState, computeReincludeExcludes } from './treeSelection'
+import {
+  normPath, isUnder, checkState, computeReincludeExcludes,
+  realRoots, withPickRoots, addFilePick, removeFilePick, foldPicksInto, pickCovers,
+} from './treeSelection'
 import { useTranslation } from '../i18n/i18nContext'
 
 // How often the open folders are read again (see refreshQuietly).
@@ -22,13 +25,17 @@ if (window.go) {
 }
 
 // DirectoryTree — an Explorer-style, lazily-loaded folder/file picker
-// replacing the old plain-textarea directory list. Two things it deliberately
-// does NOT try to do, both backend limits, not oversights:
-//   - Select a lone FILE as its own backup root: PBS's PXAR archive format
-//     (via this fork's WriteDir) only ever roots an archive at a directory —
-//     see pbscommon/pxar.go's own comment "backing up single file is not
-//     possible". A file only gets a meaningful checkbox once it's already
-//     inside a checked folder, where unchecking it EXCLUDES that one file.
+// replacing the old plain-textarea directory list. Notes:
+//   - A lone FILE (no ticked folder above it) can be ticked. An archive is
+//     always rooted at a folder, so the top of the file's path (drive, share
+//     or /) becomes a backup folder and exclusion rules keep only the folders
+//     on the path and the file (see "Lone files" in treeSelection.js). Those
+//     files are `picks`; the tops they add to `roots` are not shown as ticked
+//     folders (realRoots). Every folder above a lone file reads 'mixed'.
+//   - Clicking a 'mixed' box ticks that folder as a whole (Fluent reports
+//     mixed to checked), the same as for a ticked folder with a carve-out:
+//     lone files under it are folded into it. So clicking a part-ticked
+//     folder never unticks the lone files below it; untick the file itself.
 //   - Arbitrary re-inclusion depth: unchecking a folder excludes everything
 //     under it; re-checking one specific item back removes JUST as much of
 //     that exclusion as needed (the ancestor exclude is replaced by excluding
@@ -36,8 +43,13 @@ if (window.go) {
 //     between the exclude and the item to already be loaded — true by
 //     construction, since the tree has to be expanded that far for the
 //     checkbox to be clickable at all.
-export default function DirectoryTree({ roots, excludes, onChange }) {
+export default function DirectoryTree({ roots: allRoots, excludes, picks = [], onChange: emit }) {
   const { t } = useTranslation()
+  // The folders ticked as a whole; the tops kept only for lone files are
+  // added back on every change.
+  const roots = realRoots(allRoots, picks)
+  const onChange = ({ roots: real, excludes: ex, picks: pk = picks }) =>
+    emit({ roots: withPickRoots(real, pk), excludes: ex, picks: pk })
   // path -> DirEntry[] | 'loading' | 'error'
   const [childrenByPath, setChildrenByPath] = useState({})
   const [openItems, setOpenItems] = useState(() => new Set())
@@ -135,17 +147,22 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
 
     if (wantChecked) {
       if (!coveringRoot) {
-        // Only a directory can become a new backup root (see doc comment) —
-        // a bare file click with nothing covering it is a no-op.
         const node = findNode(path)
-        if (!node || !node.is_dir) return
+        if (!node) return
+        if (!node.is_dir) {
+          // A lone file: ticked on its own (see doc comment).
+          onChange({ roots, excludes, picks: addFilePick(allRoots, picks, path).picks })
+          return
+        }
         // Fold any already-checked roots living UNDER this one into it —
         // otherwise checking a parent whose child was independently checked
         // (the 'mixed' case) would leave both as separate roots, backing the
         // child up twice (once standalone, once again as part of the parent).
+        // Lone files under it are folded in the same way.
         onChange({
           roots: [...roots.filter((r) => !isUnder(path, r)), path],
           excludes: excludes.filter((e) => !isUnder(path, e)),
+          picks: foldPicksInto(picks, path),
         })
         return
       }
@@ -167,6 +184,11 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
     }
 
     // Unchecking.
+    if (!coveringRoot && picks.some((pk) => pickCovers(pk, path))) {
+      // A lone file: its rules go, and its top when nothing else needs it.
+      onChange({ roots, excludes, picks: removeFilePick(allRoots, picks, path).picks })
+      return
+    }
     if (coveringRoot && normPath(coveringRoot) === p) {
       // This IS one of the top-level included roots — drop it entirely.
       onChange({
@@ -184,7 +206,7 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
     const key = normPath(path)
     if (seen.has(key)) return
     seen.add(key)
-    checkedItems.set(path, checkState(path, roots, excludes))
+    checkedItems.set(path, checkState(path, roots, excludes, picks))
   }
   // Fluent only needs entries for rendered items; walk everything currently
   // loaded so every visible row gets an explicit (non-default) state.
@@ -235,7 +257,7 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
   // this file's doc comment), so "all" means every top-level directory, not
   // every rendered row. Tri-state (indeterminate) when some but not all are.
   const topLevelDirs = treeRoots.filter((n) => n.is_dir)
-  const topLevelStates = topLevelDirs.map((n) => checkState(n.path, roots, excludes))
+  const topLevelStates = topLevelDirs.map((n) => checkState(n.path, roots, excludes, picks))
   const allChecked = topLevelDirs.length > 0 && topLevelStates.every((s) => s === true)
   const noneChecked = topLevelStates.every((s) => s === false)
   const selectAllRef = useRef(null)
@@ -245,9 +267,9 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      onChange({ roots: topLevelDirs.map((n) => n.path), excludes: [] })
+      onChange({ roots: topLevelDirs.map((n) => n.path), excludes: [], picks: [] })
     } else {
-      onChange({ roots: [], excludes: [] })
+      onChange({ roots: [], excludes: [], picks: [] })
     }
   }
 
