@@ -1962,6 +1962,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Créez un jeu de sauvegarde pour utiliser cette fonction : elle compare le disque avec les sauvegardes de ce jeu. Les sauvegardes ponctuelles ne peuvent pas être utilisées ici.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "La liste des fichiers de cet instantané n'a pas pu être lue : {reason}",
   },
   en: {
     // Header
@@ -3916,6 +3919,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Create a Backup Set in order to use this feature: it works by comparing the disk with that set's backups. One-off backups cannot be used here.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "The file list of this snapshot could not be read: {reason}",
   },
   it: {
     // Header
@@ -5892,6 +5898,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Crea un set di backup per usare questa funzione: confronta il disco con i backup di quel set. I backup singoli non si possono usare qui.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Impossibile leggere l'elenco dei file di questo snapshot: {reason}",
   },
   de: {
     // Header
@@ -7856,6 +7865,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Legen Sie einen Sicherungssatz an, um diese Funktion zu nutzen: Sie vergleicht den Datenträger mit den Sicherungen dieses Satzes. Einmalige Sicherungen können hier nicht verwendet werden.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Die Dateiliste dieses Snapshots konnte nicht gelesen werden: {reason}",
   },
   pl: {
     // Header
@@ -9856,6 +9868,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Utwórz zestaw kopii, aby korzystać z tej funkcji: porównuje ona dysk z kopiami tego zestawu. Jednorazowych kopii nie można tu użyć.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Nie można odczytać listy plików tej migawki: {reason}",
   },
   es: {
     // Header
@@ -11822,6 +11837,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Cree un conjunto de copia para usar esta función: compara el disco con las copias de ese conjunto. Las copias puntuales no se pueden usar aquí.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "No se pudo leer la lista de archivos de esta instantánea: {reason}",
   },
   bg: {
     // Header
@@ -13784,6 +13802,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Създайте архивен набор, за да използвате тази функция: тя сравнява диска с архивите на този набор. Еднократните архиви не могат да се използват тук.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Списъкът с файлове на тази моментна снимка не можа да бъде прочетен: {reason}",
   },
   cs: {
     // Header
@@ -15757,6 +15778,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Pro použití této funkce vytvořte sadu záloh: funkce porovnává disk se zálohami této sady. Jednorázové zálohy zde nelze použít.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Seznam souborů tohoto snímku nelze přečíst: {reason}",
   },
   el: {
     // Header
@@ -17736,6 +17760,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Δημιουργήστε ένα σύνολο αντιγράφων ασφαλείας για να χρησιμοποιήσετε αυτή τη λειτουργία: συγκρίνει τον δίσκο με τα αντίγραφα αυτού του συνόλου. Τα εφάπαξ αντίγραφα δεν μπορούν να χρησιμοποιηθούν εδώ.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Δεν ήταν δυνατή η ανάγνωση της λίστας αρχείων αυτού του στιγμιότυπου: {reason}",
   },
   hu: {
     // Header
@@ -19698,6 +19725,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "A funkció használatához hozzon létre egy mentési készletet: a funkció a lemezt a készlet mentéseivel veti össze. Az egyszeri mentések itt nem használhatók.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "A pillanatkép fájllistája nem olvasható be: {reason}",
   },
   lv: {
     // Header
@@ -21671,6 +21701,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Lai izmantotu šo funkciju, izveidojiet dublējumu kopu: tā salīdzina disku ar šīs kopas dublējumiem. Vienreizējos dublējumus šeit nevar izmantot.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Šī momentuzņēmuma failu sarakstu nevarēja nolasīt: {reason}",
   },
   lt: {
     // Header
@@ -23647,6 +23680,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Norėdami naudoti šią funkciją, sukurkite atsarginių kopijų rinkinį: ji palygina diską su to rinkinio kopijomis. Vienkartinių kopijų čia naudoti negalima.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Nepavyko perskaityti šios momentinės kopijos failų sąrašo: {reason}",
   },
   nl: {
     // Header
@@ -25609,6 +25645,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Maak een back-upset aan om deze functie te gebruiken: die vergelijkt de schijf met de back-ups van die set. Eenmalige back-ups kunnen hier niet worden gebruikt.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "De bestandslijst van deze momentopname kon niet worden gelezen: {reason}",
   },
   pt: {
     // Header
@@ -27583,6 +27622,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Crie um conjunto de cópia para usar esta função: ela compara o disco com as cópias desse conjunto. As cópias pontuais não podem ser usadas aqui.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Não foi possível ler a lista de ficheiros deste instantâneo: {reason}",
   },
   ro: {
     // Header
@@ -29559,6 +29601,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Creați un set de copii de rezervă pentru a folosi această funcție: ea compară discul cu copiile acelui set. Copiile unice nu pot fi folosite aici.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Lista de fișiere a acestui instantaneu nu a putut fi citită: {reason}",
   },
   sk: {
     // Header
@@ -31544,6 +31589,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Na použitie tejto funkcie vytvorte sadu záloh: funkcia porovnáva disk so zálohami tejto sady. Jednorazové zálohy tu nemožno použiť.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Zoznam súborov tohto snímku sa nepodarilo prečítať: {reason}",
   },
   tr: {
     // Header
@@ -33506,6 +33554,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Bu özelliği kullanmak için bir yedekleme kümesi oluşturun: özellik diski o kümenin yedekleriyle karşılaştırır. Tek seferlik yedekler burada kullanılamaz.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Bu anlık görüntünün dosya listesi okunamadı: {reason}",
   },
   uk: {
     // Header
@@ -35505,6 +35556,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "Створіть набір резервних копій, щоб користуватися цією функцією: вона порівнює диск із резервними копіями цього набору. Одноразові резервні копії тут не можна використати.",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "Не вдалося прочитати список файлів цього знімка: {reason}",
   },
   zh: {
     // Header
@@ -37462,6 +37516,9 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoneHow: "请先创建一个备份集再使用此功能：它会将磁盘与该备份集的备份进行比较。一次性备份不能在此使用。",
+
+    // Screens whose text was English only until 21/12/2026
+    snapshotListFailed: "无法读取此快照的文件列表：{reason}",
   }
 
 }

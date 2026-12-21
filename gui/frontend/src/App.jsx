@@ -1257,6 +1257,7 @@ function App() {
   const [aclCheck, setAclCheck] = useState(null)                 // CheckRestoreACLs: set when the snapshot's ACLs name accounts this computer lacks
   const [snapshotChildren, setSnapshotChildren] = useState(() => new Map()) // dir path ('' = root) -> sorted children, loaded lazily
   const [snapshotCount, setSnapshotCount] = useState(0)             // total entries in the open snapshot
+  const [snapshotListError, setSnapshotListError] = useState('')    // why the open snapshot could not be listed
   const [selectionBytes, setSelectionBytes] = useState(0)
   const [selectionSizing, setSelectionSizing] = useState(false)
   const [testEmailSending, setTestEmailSending] = useState(null)
@@ -3923,6 +3924,7 @@ function App() {
     setExpandedDirs(new Set())
     showStatus(`${t('loadingSnapshotContents')}`, 'info')
     setSnapshotLoad({ phase: 'reading', count: 0, startedAt: Date.now() })
+    setSnapshotListError('')
     const effectiveBackupId = snap.backup_id || restoreBackupId
     const gen = (snapshotCtxRef.current?.gen || 0) + 1
     snapshotCtxRef.current = { pbsID: restorePBSID || '', backupID: effectiveBackupId, unix: snap.unix, gen }
@@ -3944,6 +3946,8 @@ function App() {
       showStatus(`✅ ${t('entriesLoadedCount', { n: (opened?.count || 0).toLocaleString(language) })}`, 'success')
     } catch (err) {
       showStatus(`❌ ${err}`, 'error')
+      // Kept in the file list too: "no entries" there would say the snapshot is empty.
+      if (snapshotCtxRef.current?.gen === gen) setSnapshotListError(String(err?.message || err))
     } finally {
       if (snapshotCtxRef.current?.gen === gen) setSnapshotLoad({ phase: '', count: 0, startedAt: 0 })
     }
@@ -7707,6 +7711,8 @@ function App() {
                     <div style={{padding: '0 12px'}}>
                       <WaitBar label={tl('snapshotReading', 'Snapshot found, reading file list...')} startedAt={snapshotLoad.startedAt} slowHint={slowServerHint} />
                     </div>
+                  ) : snapshotListError ? (
+                    <p role="alert" style={{padding: '12px', color: 'var(--fg-b91c1c, #b91c1c)'}}>{tl('snapshotListFailed', 'The file list of this snapshot could not be read: {reason}').replace('{reason}', snapshotListError)}</p>
                   ) : (
                     <p style={{padding: '12px', color: 'var(--fg-718096, #718096)'}}>{tl('snapshotEmpty', 'This snapshot has no entries.')}</p>
                   )
