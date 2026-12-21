@@ -341,6 +341,14 @@ func TestWebImportSetWithShareLoginInFile(t *testing.T) {
 	with := write("with-login.json", SettingsBundle{BundleVersion: 1, Config: &Config{ShareLogins: map[string]*ShareLogin{
 		"nas": {Server: "nas", Username: "backup", Password: "share-secret"},
 	}}, ScheduledJobs: []ScheduledJob{set}})
+	badForm := set
+	badForm.BackupDirs = []string{`\\nas\IPC$\x`}
+	ipc := write("ipc.json", SettingsBundle{BundleVersion: 1, Config: &Config{ShareLogins: map[string]*ShareLogin{
+		"nas": {Server: "nas", Username: "backup", Password: "share-secret"},
+	}}, ScheduledJobs: []ScheduledJob{badForm}})
+	if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, ipc)); err == nil {
+		t.Fatal("a share path of the wrong form was taken with the login in the file")
+	}
 	for _, p := range []string{without, noPass} {
 		if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, p)); err == nil || !strings.Contains(err.Error(), "no network share login") {
 			t.Fatalf("%s: %v", p, err)

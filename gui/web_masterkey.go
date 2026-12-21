@@ -4,7 +4,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/salvanza/salvanza_client/gui/webui"
@@ -80,10 +82,12 @@ func webMasterKeyCalls(a *App, d *webui.Dispatcher) error {
 				return nil, fmt.Errorf("the master private key: %w", err)
 			}
 			req.PrivateKeyFile = p
-			if req.KeyCopyFile != "" {
+			if strings.TrimSpace(req.KeyCopyFile) != "" {
 				if req.KeyCopyFile, err = webLocalFile(req.KeyCopyFile); err != nil {
 					return nil, fmt.Errorf("the key copy: %w", err)
 				}
+			} else if req.BackupID == "" || req.Unix == 0 {
+				return nil, errors.New("choose the snapshot to recover the key from, or a saved key copy")
 			}
 			if err := c.ConfirmFor(webWhyMasterRecover); err != nil {
 				return nil, err
@@ -105,6 +109,15 @@ func webMasterKeyCalls(a *App, d *webui.Dispatcher) error {
 			if err := webArgs(args, &path, &oldPass, &newPass); err != nil {
 				return nil, err
 			}
+			// What fails anyway fails before the password is asked: a key
+			// outside the service's folder, no new passphrase. (The current
+			// passphrase is only tried after it.)
+			if _, err := serviceKeyArg(args); err != nil {
+				return nil, err
+			}
+			if newPass == "" {
+				return nil, errors.New("give the new passphrase")
+			}
 			if err := c.ConfirmFor(webWhyKeyPassphrase); err != nil {
 				return nil, err
 			}
@@ -112,7 +125,11 @@ func webMasterKeyCalls(a *App, d *webui.Dispatcher) error {
 			if err != nil {
 				return nil, err
 			}
-			c.Log(webui.EventKeyChanged, "Encryption key passphrase changed", "file", path)
+			fp := ""
+			if info, ok := out.(EncryptionKeyInfo); ok {
+				fp = info.Fingerprint
+			}
+			c.Log(webui.EventKeyChanged, "Encryption key passphrase changed", "file", path, "fingerprint", fp)
 			return out, nil
 		},
 	}

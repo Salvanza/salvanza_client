@@ -177,9 +177,33 @@ func TestWebChangeKeyPassphraseAsks(t *testing.T) {
 	called := 0
 	webKeyCall = func(_ *App, name string, a []json.RawMessage) (any, error) {
 		called++
-		return EncryptionKeyInfo{Path: "k.json"}, nil
+		return EncryptionKeyInfo{Path: "k.json", Fingerprint: "cc:dd"}, nil
 	}
-	a := args(t, "k.json", "old-pass", "new-pass-long")
+	dir, err := getConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := filepath.Join(dir, "keys", "k.json")
+	if err := os.MkdirAll(filepath.Dir(key), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(key, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// A key outside the service's folder, or no new passphrase: refused
+	// before the password is asked.
+	for _, bad := range [][]json.RawMessage{
+		args(t, filepath.Join(r.dir, "k.json"), "old-pass", "new-pass-long"),
+		args(t, key, "old-pass", ""),
+	} {
+		if _, err := d.CallAs(r.right, "ChangeEncryptionKeyPassphrase", bad); err == nil || isConfirm(err, webWhyKeyPassphrase) {
+			t.Fatalf("went ahead: %v", err)
+		}
+	}
+	if r.checks != 0 || called != 0 {
+		t.Fatalf("asked %d, called %d for calls refused", r.checks, called)
+	}
+	a := args(t, key, "old-pass", "new-pass-long")
 	if _, err := d.CallAs(r.none, "ChangeEncryptionKeyPassphrase", a); !isConfirm(err, webWhyKeyPassphrase) || called != 0 {
 		t.Fatalf("without the password: %v, called %d", err, called)
 	}
@@ -187,7 +211,7 @@ func TestWebChangeKeyPassphraseAsks(t *testing.T) {
 		t.Fatalf("with it: %v, called %d", err, called)
 	}
 	l := r.logged(webui.EventKeyChanged)
-	if len(l) != 1 || !strings.Contains(l[0], "k.json") || strings.Contains(l[0], "new-pass-long") {
+	if len(l) != 1 || !strings.Contains(l[0], "k.json") || !strings.Contains(l[0], "cc:dd") || strings.Contains(l[0], "new-pass-long") {
 		t.Fatalf("log %q", l)
 	}
 }

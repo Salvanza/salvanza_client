@@ -94,6 +94,7 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
   const [folder, setFolder] = useState('')
   const [pass1, setPass1] = useState('')
   const [pass2, setPass2] = useState('')
+  const [savedOk, setSavedOk] = useState(false)
 
   // recover
   const [privFile, setPrivFile] = useState('')
@@ -148,7 +149,9 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
       }
       setPass1(''); setPass2('')
       setDone(r)
-      if (onCreated && r && r.imported) onCreated(r.imported)
+      // From the page the browser may not have saved the download: the key
+      // is set for the server only once the user says it was saved.
+      if (onCreated && r && r.imported && !inWeb) onCreated(r.imported)
     } catch (e) {
       setMsg({ ok: false, text: String(e) })
     } finally {
@@ -244,8 +247,20 @@ export default function MasterKeyDialog({ mode, serverId, onClose, onCreated, on
               <div>{tl('masterKeyFingerprint', 'Fingerprint:')} {done.imported && done.imported.fingerprint}</div>
             </div>
             <div style={warnBox}>{done.downloaded
-              ? tl('masterKeyCreatedNextWeb', 'Its public half is now set for this server. Save the server, and from the next backup on each snapshot holds a copy of the key. If the browser did not save the file, close this window and make the master key again: the private half is not kept anywhere else.')
+              ? tl('masterKeyCreatedNextWeb2', 'Check that the browser saved the file. If it did not, close this window and make the master key again: the private half is not kept anywhere else. Once it is saved, use the master key for this server, then save the server: from the next backup on each snapshot holds a copy of the key.')
               : tl('masterKeyCreatedNext', 'Its public half is now set for this server. Save the server, and from the next backup on each snapshot holds a copy of the key. Move master-private.pem off this computer now.')}</div>
+            {done.downloaded && onCreated && (
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontWeight: 'normal', margin: 0 }}>
+                  <input type="checkbox" checked={savedOk} onChange={(e) => setSavedOk(e.target.checked)} />
+                  {tl('masterKeySavedTick', 'I have saved the private half somewhere safe')}
+                </label>
+                <button type="button" className="btn" style={{ margin: 0 }} disabled={!savedOk}
+                  onClick={() => { onCreated(done.imported); onClose() }}>
+                  {tl('masterKeyUseForServer', 'Use this master key for the server')}
+                </button>
+              </div>
+            )}
           </>
         )}
         {status}

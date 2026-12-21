@@ -235,7 +235,12 @@ func webShareLoginNow() func(server string) (string, bool) {
 // device forms (\\?\UNC\ included) or a ':' past the drive (an alternate
 // data stream). It looks at the text only: nothing is opened, and no server
 // is reached, so a refused share is never connected to.
-func checkWebPath(path string) error {
+func checkWebPath(path string) error { return checkWebPathAlso(path, nil) }
+
+// checkWebPathAlso is checkWebPath where a share's server may also have its
+// login in also (a settings file being imported, which saves its logins
+// before its Backup Sets): the path's form is checked as ever.
+func checkWebPathAlso(path string, also func(server string) bool) error {
 	if path == "" {
 		return errors.New("the path is empty")
 	}
@@ -258,7 +263,7 @@ func checkWebPath(path string) error {
 		case strings.HasPrefix(back, `\\?`) || strings.HasPrefix(back, `\\.\`) || back == `\\.` || strings.HasPrefix(back, `\?`):
 			return fmt.Errorf("%s is a device path: %w", quotePath(path), errWebPath)
 		case strings.HasPrefix(back, `\\`):
-			if err := checkWebShare(path, back); err != nil {
+			if err := checkWebShare(path, back, also); err != nil {
 				return err
 			}
 		default:
@@ -288,7 +293,7 @@ func checkWebPath(path string) error {
 // or an address for the same computer is another server. The service would
 // otherwise sign in to that server as Local System, so any other share is
 // refused here, before anything reaches the network.
-func checkWebShare(path, back string) error {
+func checkWebShare(path, back string, also func(server string) bool) error {
 	server, root, ok := splitShare(back)
 	if !ok {
 		return fmt.Errorf("%s is not a full network share path such as \\\\server\\share\\folder: %w", quotePath(path), errWebPath)
@@ -299,6 +304,9 @@ func checkWebShare(path, back string) error {
 	}
 	if strings.EqualFold(share, "IPC$") {
 		return fmt.Errorf("%s is not a folder: %w", quotePath(path), errWebPath)
+	}
+	if also != nil && also(server) {
+		return nil
 	}
 	login := webShareLoginNow()
 	if login == nil {

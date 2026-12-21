@@ -262,8 +262,9 @@ func webImportSettings(a *App, c *webui.Caller, path string) (any, error) {
 			if ch.oldDirs[strings.ToLower(d)] {
 				continue
 			}
+			inFile := func(server string) bool { return webFileHasShareLogin(bundle.Config, server) }
 			if looksRemote(d) {
-				if err := checkWebPath(d); err != nil {
+				if err := checkWebPathAlso(d, inFile); err != nil {
 					return nil, fmt.Errorf("Backup Set %q, folder to back up: %w", job.Name, err)
 				}
 			}
