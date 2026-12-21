@@ -46,6 +46,7 @@ import SizeToggle from './components/SizeToggle'
 import RestoreOptionsPanel, { defaultRestoreOptions, restoreChoices } from './components/RestoreOptionsPanel'
 import RestorePatternPick from './components/RestorePatternPick'
 import { rowState, toggleRow } from './components/restoreSelection'
+import { visibleEntries } from './components/restoreTree.js'
 
 // Translation key for each About page link (aboutLinks in aboutBrand.js).
 const ABOUT_LINK_LABEL = {
@@ -3865,7 +3866,8 @@ function App() {
   })()
   const slowServerHint = tl('pbsSlowHint', 'PBS is slow to respond (a verify, garbage collection or backup may be running).')
 
-  const sortChildren = (list) => (list || []).slice().sort((a, b) => {
+  // Without the client's own record at a folder's top (restoreTree.js).
+  const sortChildren = (list) => visibleEntries(list).sort((a, b) => {
     if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1
     return pathCollator.compare(a.path, b.path)
   })

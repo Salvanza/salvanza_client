@@ -6,6 +6,8 @@
 // ticked shows part-ticked, and unticking one row under a ticked folder keeps
 // the rest of that folder ticked.
 
+import { isClientMeta } from './restoreTree.js'
+
 const under = (root, p) => root === '' || p === root || p.startsWith(root + '/')
 
 // The ticked path that covers path (it or a folder above it), or null.
@@ -44,7 +46,9 @@ export function toggleRow(path, selected, childrenByDir) {
     if (!Array.isArray(kids)) break
     const step = kids.find((k) => under(k.path, path))
     if (!step) break
-    for (const k of kids) if (k.path !== step.path) next.add(k.path)
+    // Never this program's own record (restoreTree.js): it is not restored,
+    // and alone it was a selection that restored nothing.
+    for (const k of kids) if (k.path !== step.path && !isClientMeta(k.path)) next.add(k.path)
     current = step.path
   }
   return next

@@ -66,4 +66,24 @@ assert.deepEqual(sorted(sel), [])
 // A name that only starts like a ticked folder is not under it.
 assert.equal(rowState('docs2/x.txt', set('docs')), false)
 
+// The lone-file set's snapshot (parity test BUG-5): the folder's top holds
+// the client's own record beside the path. Unticking the one file must not
+// leave the record ticked alone (it is never restored: the restore failed
+// with "matched no files").
+const lone = new Map([
+  ['', [{ path: 'c.mpxar.didx' }]],
+  ['c.mpxar.didx', [{ path: 'c.mpxar.didx/.proxmox_backup_client_meta.json' }, { path: 'c.mpxar.didx/wr' }]],
+  ['c.mpxar.didx/wr', [{ path: 'c.mpxar.didx/wr/one.txt' }]],
+])
+sel = toggleRow('c.mpxar.didx/wr/one.txt', set('c.mpxar.didx'), lone)
+assert.deepEqual(sorted(sel), [])
+// A file of that name deeper down is the user's own and is kept.
+const deeper = new Map([
+  ['', [{ path: 'q' }]],
+  ['q', [{ path: 'q/d' }]],
+  ['q/d', [{ path: 'q/d/.proxmox_backup_client_meta.json' }, { path: 'q/d/x.txt' }]],
+])
+sel = toggleRow('q/d/x.txt', set('q'), deeper)
+assert.deepEqual(sorted(sel), ['q/d/.proxmox_backup_client_meta.json'])
+
 console.log('restoreSelection: all tests passed')

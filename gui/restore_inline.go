@@ -256,6 +256,32 @@ type SnapshotEntry struct {
 	ModTime int64  `json:"mtime"`
 }
 
+// isClientMetaEntry reports whether a listed path is this program's own
+// record at the top of an archive (BackupMetaFilename): wrapped, the path
+// starts with the archive's name in the tree. It is not one of the user's
+// files and is never restored (pbscommon.SkipBackupMeta), so it is not
+// listed: ticked alone, it made a restore that matched nothing.
+func isClientMetaEntry(p string, wrapped bool) bool {
+	if !wrapped {
+		return p == BackupMetaFilename
+	}
+	_, rest, ok := strings.Cut(p, "/")
+	return ok && rest == BackupMetaFilename
+}
+
+// withoutClientMeta is entries without the archives' own records
+// (isClientMetaEntry).
+func withoutClientMeta(entries []SnapshotEntry, wrapped bool) []SnapshotEntry {
+	out := entries[:0]
+	for _, e := range entries {
+		if !e.IsDir && isClientMetaEntry(e.Path, wrapped) {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
 // ListSnapshotsInline lists available snapshots from PBS.
 // SECURITY: Only lists snapshots from the specified PBS server/datastore/namespace
 // to prevent cross-server snapshot access.
@@ -405,7 +431,14 @@ func archiveSelection(opts RestoreOptions, wrapper, archiveName string, includes
 		case norm == wrapper:
 			return []string{""}, true
 		case strings.HasPrefix(norm, wrapper+"/"):
-			own = append(own, strings.TrimPrefix(norm, wrapper+"/"))
+			rel := strings.TrimPrefix(norm, wrapper+"/")
+			if rel == BackupMetaFilename {
+				// The archive's own record is never restored (SkipBackupMeta):
+				// asked for alone, it must not make the archive's list empty,
+				// which would restore all of it.
+				continue
+			}
+			own = append(own, rel)
 			referenced = true
 		}
 	}
@@ -940,7 +973,7 @@ func assembleSnapshotTree(opts RestoreOptions, archiveName, logTag string, cance
 	}
 	if archiveName == "backup.pxar.didx" {
 		if entries, meta, ok := listSnapshotViaCatalog(opts, cancel); ok {
-			return entries, meta, nil
+			return withoutClientMeta(entries, true), meta, nil
 		}
 		// A cancelled catalog read surfaces as ok=false (treated as "no catalog").
 		// Bail before the expensive data-archive walk instead of falling back.
@@ -954,7 +987,8 @@ func assembleSnapshotTree(opts RestoreOptions, archiveName, logTag string, cance
 		// CLI snapshots, and split snapshots made by the official client
 		// carry no catalog at all, so walk every data archive the manifest
 		// lists, each under the same display name the catalog path uses.
-		return listSnapshotByWalking(opts, logTag, cancel)
+		entries, meta, err := listSnapshotByWalking(opts, logTag, cancel)
+		return withoutClientMeta(entries, true), meta, err
 	}
 
 	var entries []SnapshotEntry
@@ -974,7 +1008,7 @@ func assembleSnapshotTree(opts RestoreOptions, archiveName, logTag string, cance
 	if err != nil {
 		return nil, nil, err
 	}
-	return entries, meta, nil
+	return withoutClientMeta(entries, false), meta, nil
 }
 
 // listSnapshotByWalking lists every data archive of a snapshot by walking it,

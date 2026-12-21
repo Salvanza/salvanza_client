@@ -19,7 +19,9 @@ import (
 // element on every system (originalFolderName); a v2 tree of a Windows backup
 // saved on Linux still had the whole Windows path there, and its restore
 // matched nothing.
-const cachedTreeSchema = 3
+// v4: the archives' own records (.proxmox_backup_client_meta.json) are left
+// out.
+const cachedTreeSchema = 4
 
 // snapshotCacheKey identifies a single snapshot's content listing. The whole
 // tuple is hashed into the filename so unrelated cache lines stay isolated
