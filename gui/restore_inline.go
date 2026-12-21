@@ -1328,12 +1328,79 @@ func flatUsesFolderNames(selection []string, wrapper string, severalFolders bool
 }
 
 // archiveRewriterFor is the rewriter of one archive of an alternate restore of
-// folders archives, from the one of the whole restore (base).
-func archiveRewriterFor(base pbscommon.PathRewriter, mode RestoreMode, selection []string, wrapper string, folders int) pbscommon.PathRewriter {
-	if mode == RestoreModeAlternateAbs || mode == RestoreModeAlternateFlat && flatUsesFolderNames(selection, wrapper, folders > 1) {
+// folders archives, from the one of the whole restore (base). wrapper is the
+// archive's name in the tree (and in the selection), onDisk the folder its
+// files go into below the destination (diskFolderNames).
+func archiveRewriterFor(base pbscommon.PathRewriter, mode RestoreMode, selection []string, wrapper, onDisk string, folders int) pbscommon.PathRewriter {
+	switch {
+	case mode == RestoreModeAlternateAbs:
+		return wrapRewriterForArchive(base, onDisk)
+	case mode == RestoreModeAlternateFlat && flatUsesFolderNames(selection, wrapper, folders > 1):
+		if onDisk != wrapper && commonAncestorDir(pbscommon.NormalizeIncludes(selection)) == "" {
+			// No folder in common: each archive keeps its tree from its top,
+			// as with the folder tree kept, so a drive root's goes in onDisk.
+			return wrapRewriterForArchive(base, onDisk)
+		}
 		return wrapRewriterForArchive(base, wrapper)
 	}
 	return base
+}
+
+// diskFolderNames is the folder each archive of an alternate restore puts its
+// files in below the destination, by archive name: the archive's name in the
+// tree (displayNames), as a folder backed up as a whole goes into a folder of
+// its own name. An archive made from a drive or file system root ("C:\", "/")
+// has no folder name: its files go straight into the destination, as they
+// were below the root, the way the "keep the folder tree" hint shows
+// (dest/Users/alice/doc.txt for C:\Users\alice\doc.txt). It used to go into
+// a folder named after the archive's index (dest\c.mpxar.didx\Users\...).
+// When a restore takes more than one root, each goes into a folder named
+// after its drive ("C", "D"), so two drives are not merged into one.
+func diskFolderNames(archives []string, displayNames map[string]string, metaByArchive map[string]*BackupMeta) map[string]string {
+	out := make(map[string]string, len(archives))
+	used := make(map[string]bool, len(archives))
+	var roots []string
+	for _, name := range archives {
+		if isRootArchive(metaByArchive[name]) {
+			roots = append(roots, name)
+			continue
+		}
+		out[name] = displayNames[name]
+		used[strings.ToLower(out[name])] = true
+	}
+	for _, name := range roots {
+		if len(roots) == 1 {
+			out[name] = ""
+			continue
+		}
+		base := driveFolderName(metaByArchive[name].OriginalPath)
+		if base == "" {
+			base = displayNames[name]
+		}
+		final := base
+		for n := 2; used[strings.ToLower(final)]; n++ {
+			final = fmt.Sprintf("%s (%d)", base, n)
+		}
+		used[strings.ToLower(final)] = true
+		out[name] = final
+	}
+	return out
+}
+
+// isRootArchive reports whether an archive was made from a drive or file
+// system root, which has no folder name (originalFolderName).
+func isRootArchive(m *BackupMeta) bool {
+	return m != nil && m.OriginalPath != "" && originalFolderName(m.OriginalPath) == ""
+}
+
+// driveFolderName is "C" for a drive root "C:\" (or "C:"), "" for any other
+// path.
+func driveFolderName(p string) string {
+	p = strings.TrimRight(p, `/\`)
+	if len(p) == 2 && p[1] == ':' {
+		return strings.ToUpper(p[:1])
+	}
+	return ""
 }
 
 // ownFolder is the folder an alternate restore makes in dest for one archive,
@@ -1706,9 +1773,14 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	// Where each archive goes is decided by how many were asked for, so that
 	// one left out does not move the others out of their own folders.
 	layoutFolders := len(planned)
+	plannedNames := make([]string, 0, len(planned))
+	for _, pa := range planned {
+		plannedNames = append(plannedNames, pa.name)
+	}
+	onDiskNames := diskFolderNames(plannedNames, displayNames, metaByArchive)
 	kept := planned[:0]
 	for _, pa := range planned {
-		if f := ownFolder(mode, opts.DestPath, displayNames[pa.name], len(planned)); f != "" {
+		if f := ownFolder(mode, opts.DestPath, onDiskNames[pa.name], len(planned)); f != "" {
 			if why := pbscommon.LinkInPlaceOf(f); why != "" {
 				writeBackupLog(fmt.Sprintf("Not restored, archive %s: %s", pa.name, why))
 				refusedFolders = append(refusedFolders, why)
@@ -1819,7 +1891,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 		// comment). Each archive has its own meta sidecar, so a multi-folder
 		// job wraps each folder under its own name, not just a single global
 		// one.
-		archiveRewriter := archiveRewriterFor(rewriter, mode, opts.IncludePaths, wrapper, layoutFolders)
+		archiveRewriter := archiveRewriterFor(rewriter, mode, opts.IncludePaths, wrapper, onDiskNames[archiveName], layoutFolders)
 		if mode == RestoreModeOriginal && opts.ArchiveRoots == nil && len(archiveNames) > 1 {
 			// Each folder of a multi-folder snapshot goes back to its own
 			// original path (its own metadata), not the first folder's.

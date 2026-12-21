@@ -45,7 +45,7 @@ func TestSelectionMatched(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rw = archiveRewriterFor(rw, mode, opts.IncludePaths, "Docs", 1)
+			rw = archiveRewriterFor(rw, mode, opts.IncludePaths, "Docs", "Docs", 1)
 			own, _ := archiveSelection(opts, "Docs", "docs.pxar.didx", opts.IncludePaths)
 			var files pbscommon.FileSlice
 			if c.restored != "" {
@@ -119,7 +119,7 @@ func TestFlatRestoreOfTickedItems(t *testing.T) {
 		if c.several {
 			folders = 2
 		}
-		rw = archiveRewriterFor(rw, opts.Mode, opts.IncludePaths, "Docs", folders)
+		rw = archiveRewriterFor(rw, opts.Mode, opts.IncludePaths, "Docs", "Docs", folders)
 		want := ""
 		if c.want != "" {
 			want = filepath.Join(opts.DestPath, filepath.FromSlash(c.want))
