@@ -216,7 +216,7 @@ export default function WebInterfaceSettings({ t, showStatus }) {
         <div className="info-box">{tl('webuiSeeOnly', 'Shown here only: the web page cannot change how it is served. Change it in the app on this computer, the text window or salvanza-cli webui.')}</div>
       )}
       {status && (
-        <>
+        <div title={IN_WEB_PAGE ? tl('webuiNotHere', 'Not available in the web page: change it in the app on this computer, the text window or salvanza-cli webui.') : undefined}>
           <p className="webui-state">{state}</p>
           {st.env_overrides && st.env_overrides.length > 0 && (
             <p className="webui-note">{tl('webuiEnv', 'The service’s environment overrides this setting:')} {st.env_overrides.join(', ')}</p>
@@ -367,7 +367,7 @@ export default function WebInterfaceSettings({ t, showStatus }) {
             <button className="btn" onClick={save} disabled={locked}>{tl('webuiSave', 'Save')}</button>
             <button className="btn btn-secondary" onClick={() => { fill(status); load() }} disabled={saving}>{tl('webuiRevert', 'Revert')}</button>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
