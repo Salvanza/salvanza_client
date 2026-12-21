@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '../i18n/i18nContext'
 import Icon from './Icon'
 import { WEB_NEEDS_ADMIN } from '../webAccess'
+import { typeShows, joinPath, fileNameProblem, withExt } from './filePick'
 
 // The web page's folder browser: what the app's system folder dialog is in
 // the window, for the computer the service runs on. Mount <FolderPickerHost />
@@ -20,6 +21,17 @@ import { WEB_NEEDS_ADMIN } from '../webAccess'
 // own mapped drive, say), or a share path refused for want of one, opens a
 // small form to save a login there and then (SetShareLogin, which asks the
 // password again and tries the login on that share before saving it).
+//
+// It picks files too, what the app's open and save dialogs are:
+//
+//   const f = await pickFile({ title, start, types })        // a file, or null
+//   const fs = await pickFile({ ..., multiple: true })        // files, or null
+//   const to = await pickSaveFile({ title, start, types, name }) // a new file's path, or null
+//
+// types: [{ label: 'JSON files', exts: ['.json'] }]; the list then shows the
+// folders and the files of the type chosen (All files is offered too). In
+// Save as, a click on a file takes its name; a name a file in the folder has
+// already is refused unless replace is true.
 
 let open = null
 
@@ -40,7 +52,21 @@ export function needLoginServer(err) {
 export function pickFolder(opts = {}) {
   return new Promise((resolve) => {
     if (!open) { resolve(null); return }
-    open({ ...opts, resolve })
+    open({ ...opts, mode: 'folder', resolve })
+  })
+}
+
+export function pickFile(opts = {}) {
+  return new Promise((resolve) => {
+    if (!open) { resolve(null); return }
+    open({ ...opts, mode: 'open', resolve })
+  })
+}
+
+export function pickSaveFile(opts = {}) {
+  return new Promise((resolve) => {
+    if (!open) { resolve(null); return }
+    open({ ...opts, mode: 'save', resolve })
   })
 }
 
@@ -68,7 +94,10 @@ export default function FolderPickerHost() {
   const [req, setReq] = useState(null)
   const [path, setPath] = useState('') // '' shows the places
   const [typed, setTyped] = useState('')
-  const [items, setItems] = useState([])
+  const [listed, setListed] = useState([]) // what the open folder holds
+  const [typeIdx, setTypeIdx] = useState(0) // the type filter chosen (types.length: All files)
+  const [picked, setPicked] = useState([]) // the files picked (multiple)
+  const [fileName, setFileName] = useState('') // Save as
   const [mark, setMark] = useState(-1) // the highlighted row, -1 for none
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -80,16 +109,40 @@ export default function FolderPickerHost() {
   const listRef = useRef(null)
   const returnFocus = useRef(null)
   const loadGen = useRef(0)
+  // The request and type filter as go() reads them (it runs before the
+  // state of a request just opened is set).
+  const reqRef = useRef(null)
+  const typeIdxRef = useRef(0)
+  const mode = req?.mode || 'folder'
+  const types = req?.types || []
+  const files = mode !== 'folder'
+
+  // shownOf is what the list shows of what a folder holds: its folders, and
+  // picking files, the files of the type chosen.
+  function shownOf(list, idx) {
+    const r = reqRef.current
+    if (!r || (r.mode || 'folder') === 'folder') return list
+    const ts = r.types || []
+    const exts = idx < ts.length ? ts[idx].exts : []
+    return list.filter((e) => e.is_dir || typeShows(e.name, exts))
+  }
+  const items = shownOf(listed, typeIdx)
+  const exts = typeIdx < types.length ? types[typeIdx].exts : []
 
   useEffect(() => {
     open = (r) => {
       returnFocus.current = document.activeElement
+      reqRef.current = r
+      typeIdxRef.current = 0
       setReq(r)
       setError('')
       setNaming(false)
       setNewName('')
       setLogin(null)
-      go(r.start || '', undefined, true)
+      setTypeIdx(0)
+      setPicked([])
+      setFileName(r.mode === 'save' ? (r.name || '') : '')
+      go(r.start || '', undefined, true, r.mode || 'folder')
     }
     return () => { open = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,8 +152,9 @@ export default function FolderPickerHost() {
 
   // go opens dir ('' for the places). When it cannot be opened, the folder
   // above it is tried, so a start folder that is gone still opens near it.
-  const go = async (dir, selectName, fallBack) => {
+  const go = async (dir, selectName, fallBack, modeNow) => {
     const gen = ++loadGen.current
+    const withFiles = (modeNow || mode) !== 'folder'
     setBusy(true)
     setError('')
     try {
@@ -108,8 +162,9 @@ export default function FolderPickerHost() {
       if (dir === '') {
         list = app().ListFolderPlaces ? await app().ListFolderPlaces() : await app().ListDirectory('')
       } else {
-        // Folders, and the notes (a long folder shown in part).
-        list = (await app().ListDirectory(dir)).filter((e) => e.is_dir || (!e.path && e.note))
+        // Folders (and files, picking files), and the notes (a long folder
+        // shown in part).
+        list = (await app().ListDirectory(dir)).filter((e) => e.is_dir || (withFiles && e.path) || (!e.path && e.note))
       }
       if (gen !== loadGen.current) return
       setPath(dir)
@@ -117,11 +172,11 @@ export default function FolderPickerHost() {
       setLogin(null)
       setNotes((list || []).filter((e) => !e.path && e.note).map((e) => e.note))
       list = (list || []).filter((e) => e.path)
-      setItems(list)
+      setListed(list)
       // Nothing is highlighted in a folder just opened, so Choose takes the
       // folder itself; going up highlights the folder come from, and a new
       // folder is highlighted once made.
-      const i = selectName ? (list || []).findIndex((e) => e.name === selectName) : -1
+      const i = selectName ? shownOf(list, typeIdxRef.current).findIndex((e) => e.name === selectName) : -1
       setMark(i)
     } catch (err) {
       if (gen !== loadGen.current) return
@@ -187,7 +242,27 @@ export default function FolderPickerHost() {
 
   // open is go for a row: a share whose server has no saved login asks for
   // one first.
+  const togglePicked = (p) => setPicked((was) => (was.includes(p) ? was.filter((x) => x !== p) : [...was, p]))
+
+  // pickRow is a click on a row: it is marked; a file is also picked
+  // (several), or its name taken (Save as).
+  const pickRow = (e, i) => {
+    dropTyped()
+    setMark(i)
+    if (e.is_dir) return
+    if (mode === 'save') { setFileName(e.name); setError('') }
+    else if (req?.multiple) togglePicked(e.path)
+  }
+
   const openRow = (e) => {
+    if (!e.is_dir) {
+      // A file: chosen (one), picked or dropped (several), its name taken
+      // (Save as, where Choose then saves).
+      if (mode === 'open' && !req?.multiple) close(e.path)
+      else if (mode === 'open') togglePicked(e.path)
+      else if (mode === 'save') { setFileName(e.name); setError('') }
+      return
+    }
     if (e.need_login) {
       setError('')
       setLogin({ server: e.need_login, path: e.path, user: '', pass: '' })
@@ -229,6 +304,7 @@ export default function FolderPickerHost() {
     else if (e.key === 'End') { e.preventDefault(); setMark(Math.max(0, items.length - 1)) }
     else if (e.key === 'PageDown') { e.preventDefault(); setMark((m) => Math.min(items.length - 1, m + 10)) }
     else if (e.key === 'PageUp') { e.preventDefault(); setMark((m) => Math.max(0, m - 10)) }
+    else if (e.key === ' ' && mark >= 0 && items[mark] && !items[mark].is_dir && files) { e.preventDefault(); pickRow(items[mark], mark) } // Space on a file: pick it
     else if (e.key === ' ' && mark >= 0) { e.preventDefault(); setMark(-1) } // Space: back to the open folder itself
     else if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (items[mark]) openRow(items[mark]) }
     else if (e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); goUp() }
@@ -243,7 +319,7 @@ export default function FolderPickerHost() {
       return
     }
     if (e.key !== 'Tab') return
-    const all = [...boxRef.current.querySelectorAll('button:not([disabled]), input, [tabindex="0"]')]
+    const all = [...boxRef.current.querySelectorAll('button:not([disabled]), input:not([tabindex="-1"]), select, [tabindex="0"]')]
     if (all.length === 0) return
     const i = all.indexOf(document.activeElement)
     const next = e.shiftKey ? (i <= 0 ? all.length - 1 : i - 1) : (i === all.length - 1 ? 0 : i + 1)
@@ -253,16 +329,36 @@ export default function FolderPickerHost() {
 
   if (!req) return null
 
-  const title = req.title || tl('fpTitle', 'Choose a folder')
+  const title = req.title || (mode === 'save' ? tl('fpSaveTitle', 'Save as')
+    : mode === 'open' ? (req.multiple ? tl('fpFilesTitle', 'Choose files') : tl('fpFileTitle', 'Choose a file'))
+      : tl('fpTitle', 'Choose a folder'))
   const where = path === '' ? tl('fpPlaces', 'Drives and mounted folders') : path
-  // What Choose returns: the highlighted folder, or else the one open. Not
-  // while the path box holds a path not opened yet (it may not exist; Choose
-  // would return the folder still open).
-  const target = mark >= 0 && items[mark] ? items[mark].path : path
   const typedPending = typed.trim() !== path
+  const marked = mark >= 0 ? items[mark] : null
   // A share whose server has no saved login cannot be chosen until one is.
-  const markNeedsLogin = mark >= 0 && items[mark] && items[mark].need_login
-  const canChoose = target !== '' && !busy && !typedPending && !markNeedsLogin && !login
+  const markNeedsLogin = !!(marked && marked.need_login)
+  // What Choose returns. A folder: the highlighted folder, or else the one
+  // open. A file: the highlighted file. Several files: those picked. Save as:
+  // the name typed in the folder open. Not while the path box holds a path
+  // not opened yet (it may not exist).
+  let target = ''
+  let nameProblem = ''
+  if (mode === 'folder') target = marked ? marked.path : path
+  else if (mode === 'open' && !req.multiple) target = marked && !marked.is_dir ? marked.path : ''
+  else if (mode === 'save' && path !== '') {
+    const name = withExt(fileName.trim(), exts)
+    nameProblem = fileNameProblem(fileName.trim())
+    if (!nameProblem && !req.replace && listed.some((e) => !e.is_dir && e.name.toLowerCase() === name.toLowerCase())) {
+      nameProblem = tl('fpNameTaken', 'A file of that name is here already: type another name.')
+    }
+    if (!nameProblem) target = joinPath(path, name)
+  }
+  const canChoose = !busy && !typedPending && !markNeedsLogin && !login &&
+    (mode === 'open' && req.multiple ? picked.length > 0 : target !== '')
+  const choose = () => close(mode === 'open' && req.multiple ? picked : target)
+  const chooseLabel = req.chooseLabel || (mode === 'save' ? tl('fpSave', 'Save')
+    : mode === 'open' ? (req.multiple ? tl('fpChooseFiles', 'Choose the files picked') : tl('fpChooseFile', 'Choose this file'))
+      : tl('fpChoose', 'Choose this folder'))
 
   return (
     <div
@@ -344,7 +440,7 @@ export default function FolderPickerHost() {
         >
           {items.length === 0 && !busy && (
             <div style={{ padding: '12px', color: 'var(--fg-64748b, #64748b)', fontSize: '14px' }}>
-              {tl('fpEmpty', 'No folders here.')}
+              {files ? tl('fpEmptyFiles', 'No folders or files of this type here.') : tl('fpEmpty', 'No folders here.')}
             </div>
           )}
           {items.map((e, i) => (
@@ -353,15 +449,18 @@ export default function FolderPickerHost() {
               id={`fp-row-${i}`}
               data-row={i}
               role="option"
-              aria-selected={i === mark}
-              onClick={() => { dropTyped(); setMark(i) }}
+              aria-selected={i === mark || picked.includes(e.path)}
+              onClick={() => pickRow(e, i)}
               onDoubleClick={() => openRow(e)}
               style={{
                 padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px',
                 background: i === mark ? 'var(--bg-ebf4ff, #ebf4ff)' : 'transparent',
               }}
             >
-              <Icon name="folder" size="16px" />
+              {req.multiple && !e.is_dir && (
+                <input type="checkbox" tabIndex={-1} readOnly checked={picked.includes(e.path)} aria-hidden="true" style={{ margin: 0 }} />
+              )}
+              <Icon name={e.is_dir ? 'folder' : 'file'} size="16px" />
               <span style={{ overflowWrap: 'anywhere' }}>{path === '' && !e.name.includes(' (') ? e.path : e.name}</span>
               {e.need_login && (
                 <span style={{ fontSize: '12px', color: 'var(--fg-64748b, #64748b)' }}>{tl('fpNeedsLogin', 'needs a network share login')}</span>
@@ -370,14 +469,53 @@ export default function FolderPickerHost() {
           ))}
         </div>
         <div style={{ padding: '8px 18px 0', fontSize: '12px', color: 'var(--fg-64748b, #64748b)' }}>
-          {tl('fpKeysHint', 'Enter or a double click opens a folder; Backspace goes up.')}
+          {mode === 'folder' ? tl('fpKeysHint', 'Enter or a double click opens a folder; Backspace goes up.')
+            : req.multiple ? tl('fpKeysHintMulti', 'A click or Space picks or drops a file; Enter or a double click opens a folder; Backspace goes up.')
+              : mode === 'save' ? tl('fpKeysHintSave', 'A click on a file takes its name; Enter or a double click opens a folder; Backspace goes up.')
+                : tl('fpKeysHintFile', 'Enter or a double click opens a folder or chooses a file; Backspace goes up.')}
         </div>
+        {types.length > 0 && (
+          <div style={{ padding: '8px 18px 0', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
+            <label htmlFor="fp-type">{tl('fpType', 'Show:')}</label>
+            <select
+              id="fp-type"
+              value={typeIdx}
+              onChange={(ev) => { const i = Number(ev.target.value); typeIdxRef.current = i; setTypeIdx(i); setMark(-1) }}
+            >
+              {types.map((ty, i) => <option key={ty.label} value={i}>{ty.label}</option>)}
+              <option value={types.length}>{tl('fpAllFiles', 'All files')}</option>
+            </select>
+          </div>
+        )}
+        {mode === 'save' && (
+          <div style={{ padding: '8px 18px 0', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
+            <label htmlFor="fp-name">{tl('fpFileName', 'File name:')}</label>
+            <input
+              id="fp-name"
+              type="text"
+              value={fileName}
+              onChange={(ev) => setFileName(ev.target.value)}
+              onKeyDown={(ev) => { if (ev.key === 'Enter' && canChoose) { ev.preventDefault(); choose() } }}
+              maxLength={255}
+              spellCheck={false}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          </div>
+        )}
         <div style={{ padding: '6px 18px 0', fontSize: '13px', overflowWrap: 'anywhere' }} aria-live="polite" data-testid="fp-target">
           {typedPending
             ? tl('fpOpenTypedFirst', 'Open the path typed first (Enter or Open), or pick a folder in the list.')
-            : target
-              ? <>{tl('fpTarget', 'Folder to use:')} <span style={{ fontFamily: 'var(--mono, monospace)' }}>{target}</span></>
-              : null}
+            : mode === 'save' && path === ''
+              ? tl('fpSaveOpenFolder', 'Open the folder to save in.')
+              : mode === 'save' && nameProblem
+                ? nameProblem
+                : mode === 'open' && req.multiple
+                  ? (picked.length > 0
+                    ? <>{tl('fpPickedFiles', 'Files picked:')} {picked.length} <span style={{ fontFamily: 'var(--mono, monospace)' }}>{picked.join(', ')}</span></>
+                    : tl('fpPickSome', 'Pick one or more files.'))
+                  : target
+                    ? <>{mode === 'save' ? tl('fpSaveTarget', 'Save as:') : mode === 'open' ? tl('fpFileTarget', 'File to use:') : tl('fpTarget', 'Folder to use:')} <span style={{ fontFamily: 'var(--mono, monospace)' }}>{target}</span></>
+                    : mode === 'open' ? tl('fpPickFile', 'Pick a file.') : null}
         </div>
         {login && (
           <form
@@ -459,8 +597,8 @@ export default function FolderPickerHost() {
             <button className="btn btn-secondary" style={{ margin: 0 }} onClick={() => close(null)}>
               {tl('cancel', 'Cancel')}
             </button>
-            <button className="btn" style={{ margin: 0 }} onClick={() => close(target)} disabled={!canChoose}>
-              {tl('fpChoose', 'Choose this folder')}
+            <button className="btn" style={{ margin: 0 }} onClick={choose} disabled={!canChoose}>
+              {chooseLabel}
             </button>
           </div>
         </div>
