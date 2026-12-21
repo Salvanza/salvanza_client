@@ -36,6 +36,9 @@ type DirEntry struct {
 	// Place is the kind of a user folder among the folder browser's places
 	// (home, desktop, documents, downloads), "" for any other entry.
 	Place string `json:"place,omitempty"`
+	// Made: a folder the folder browser made (its New folder), the only kind
+	// it may rename (made_folders.go).
+	Made bool `json:"made,omitempty"`
 }
 
 // errFolderMissing and errNotAFolder are a path that cannot be listed
@@ -155,11 +158,13 @@ func (a *App) listDirectoryFor(who actor, path string) ([]DirEntry, error) {
 				continue
 			}
 		}
+		p := filepath.Join(path, name)
 		result = append(result, DirEntry{
 			Name:   name,
-			Path:   filepath.Join(path, name),
+			Path:   p,
 			IsDir:  isDir,
 			Hidden: hidden,
+			Made:   isDir && a.made.has(p),
 		})
 	}
 
@@ -244,7 +249,7 @@ func (a *App) listFolderPlacesFor(who actor) ([]DirEntry, error) {
 	// drives: those of the account the service (or the app) runs as, that
 	// exist and that who may open.
 	var mine []DirEntry
-	for _, e := range userPlaces() {
+	for _, e := range userPlacesFor(who) {
 		if seen[strings.ToLower(e.Path)] || who.mayRead(e.Path) != nil {
 			continue
 		}
@@ -254,14 +259,31 @@ func (a *App) listFolderPlacesFor(who actor) ([]DirEntry, error) {
 	return append(mine, roots...), nil
 }
 
-// userPlaces are the user folders of the account this process runs as, in
-// the order the folder browser shows them: home, desktop, documents,
-// downloads; each only when it is a folder, and none twice.
-func userPlaces() []DirEntry {
+// userPlacesFor are the user folders of who, in the order the folder browser
+// shows them: home, desktop, documents, downloads. For the app, those of the
+// account it runs as (the desktop's user). For the web page, those of the
+// account signed in there (accountUserFolders), never the service's own
+// (SYSTEM's profile, root's home): none when that account is not one of this
+// computer's (the web password, a directory sign-in) or cannot be found.
+func userPlacesFor(who actor) []DirEntry {
+	if who.Web {
+		home, folders := accountUserFolders(who)
+		if home == "" {
+			return nil
+		}
+		return placesUnder(home, func(kind string) string { return folders[kind] })
+	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return nil
 	}
+	return placesUnder(home, func(kind string) string { return userFolder(home, kind) })
+}
+
+// placesUnder is home and the folders folder gives for desktop, documents
+// and downloads, each only when it is a folder that can be opened, and none
+// twice.
+func placesUnder(home string, folder func(kind string) string) []DirEntry {
 	var out []DirEntry
 	seen := map[string]bool{}
 	add := func(kind, p string) {
@@ -279,14 +301,46 @@ func userPlaces() []DirEntry {
 		if fi, err := os.Stat(p); err != nil || !fi.IsDir() {
 			return
 		}
+		f, err := os.Open(p)
+		if err != nil {
+			return
+		}
+		f.Close()
 		seen[key] = true
 		out = append(out, DirEntry{Name: p, Path: p, IsDir: true, Place: kind})
 	}
 	add("home", home)
 	for _, kind := range []string{"desktop", "documents", "downloads"} {
-		add(kind, userFolder(home, kind))
+		add(kind, folder(kind))
 	}
 	return out
+}
+
+// accountUserFolders is the home folder of the web page's account who and
+// its desktop, documents and downloads folders by kind (where known), or ""
+// when who is not an account of this computer or cannot be found. A
+// variable so tests can stand in for the system's look-up.
+var accountUserFolders = systemAccountUserFolders
+
+// defaultShellFolderName is the usual name in a Windows profile of the
+// desktop, documents and downloads folders.
+var defaultShellFolderName = map[string]string{"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads"}
+
+// expandShellFolder is a value of a Windows account's User Shell Folders key
+// (such as "%USERPROFILE%\Desktop") with that account's profile for
+// %USERPROFILE%; "" when it is empty or names any other variable, which only
+// the account's own session could expand (the service's would give its own
+// folders).
+func expandShellFolder(raw, profile string) string {
+	raw = strings.TrimSpace(raw)
+	const v = "%USERPROFILE%"
+	if len(raw) >= len(v) && strings.EqualFold(raw[:len(v)], v) {
+		raw = profile + raw[len(v):]
+	}
+	if raw == "" || strings.Contains(raw, "%") {
+		return ""
+	}
+	return raw
 }
 
 // xdgUserDir reads key from a user-dirs.dirs text (lines such as
@@ -432,8 +486,9 @@ func (a *App) createFolderFor(who actor, parent, name string) (DirEntry, error) 
 		}
 		return DirEntry{}, fmt.Errorf("cannot make the folder %s: %w", p, shareIOError(p, err))
 	}
+	a.made.add(p)
 	writeDebugLog(fmt.Sprintf("CreateFolder: made %s", p))
-	return DirEntry{Name: name, Path: p, IsDir: true}, nil
+	return DirEntry{Name: name, Path: p, IsDir: true, Made: true}, nil
 }
 
 // RenameFolder gives the folder at path the name name in the same folder
@@ -443,9 +498,11 @@ func (a *App) RenameFolder(path, name string) (DirEntry, error) {
 	return a.renameFolderFor(appActor, path, name)
 }
 
-// renameFolderFor is RenameFolder for who (actor.go). Neither the folder nor
-// its new name may be in the service's own folders, and no folder that holds
-// one of them is renamed (that would move them).
+// renameFolderFor is RenameFolder for who (actor.go). Only a folder this
+// folder browser made (a.made) is renamed, never any other: the service runs
+// as SYSTEM or root. Neither the folder nor its new name may be in the
+// service's own folders, and no folder that holds one of them is renamed
+// (that would move them).
 func (a *App) renameFolderFor(who actor, path, name string) (DirEntry, error) {
 	if err := who.mayChange(); err != nil {
 		return DirEntry{}, err
@@ -459,6 +516,9 @@ func (a *App) renameFolderFor(who actor, path, name string) (DirEntry, error) {
 	parent := filepath.Dir(path)
 	if parent == path || filepath.Base(path) == "" {
 		return DirEntry{}, fmt.Errorf("%s is a drive or the system's root, which cannot be renamed", path)
+	}
+	if !a.made.has(path) {
+		return DirEntry{}, errNotMadeHere
 	}
 	to := filepath.Join(parent, name)
 	if err := who.mayWrite(path); err != nil {
@@ -493,7 +553,7 @@ func (a *App) renameFolderFor(who actor, path, name string) (DirEntry, error) {
 		}
 	}
 	if to == path {
-		return DirEntry{Name: name, Path: to, IsDir: true}, nil
+		return DirEntry{Name: name, Path: to, IsDir: true, Made: true}, nil
 	}
 	// A name taken by another entry is refused (a rename would replace an
 	// empty folder on Linux); the same folder with its name in other
@@ -506,8 +566,9 @@ func (a *App) renameFolderFor(who actor, path, name string) (DirEntry, error) {
 	if err := os.Rename(path, to); err != nil {
 		return DirEntry{}, fmt.Errorf("cannot rename %s: %w", path, shareIOError(path, err))
 	}
+	a.made.renamed(path, to)
 	writeDebugLog(fmt.Sprintf("RenameFolder: %s renamed to %s", path, to))
-	return DirEntry{Name: name, Path: to, IsDir: true}, nil
+	return DirEntry{Name: name, Path: to, IsDir: true, Made: true}, nil
 }
 
 // checkFolderName accepts one folder's name as the system this runs on

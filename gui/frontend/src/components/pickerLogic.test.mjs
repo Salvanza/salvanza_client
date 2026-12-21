@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   osOfPath, compareNames, sortEntries, visibleItems, folderNameProblem, sameName,
-  newFolderName, typeAhead, openErrorKind, nameOf,
+  newFolderName, typeAhead, openErrorKind, nameOf, renameState,
 } from './pickerLogic.js'
 
 assert.equal(osOfPath('C:\\x'), 'windows')
@@ -86,4 +86,13 @@ assert.equal(openErrorKind('Open C:\\x: The system cannot find the file specifie
 assert.equal(openErrorKind('/srv/x.txt is not a folder'), 'notFolder')
 assert.equal(openErrorKind('C:\\wr\\f1 already exists'), 'exists')
 assert.equal(openErrorKind('access is denied'), '')
+assert.equal(openErrorKind('Only a folder made in this folder browser can be renamed here.'), 'notMade')
+assert.equal(openErrorKind(new Error('Only a folder made in this folder browser can be renamed here.')), 'notMade')
+
+// Rename: only a folder this browser made.
+assert.equal(renameState({ name: 'New folder', path: 'C:\\x\\New folder', is_dir: true, made: true }, 'C:\\x'), 'ok')
+assert.equal(renameState({ name: 'Windows', path: 'C:\\Windows', is_dir: true }, 'C:\\'), 'notMade')
+assert.equal(renameState({ name: 'f.txt', path: '/q/f.txt', made: true }, '/q'), 'none') // a file
+assert.equal(renameState(null, '/q'), 'none')
+assert.equal(renameState({ name: 'Home', path: '/home/a', is_dir: true, made: true }, ''), 'none') // the places
 console.log('pickerLogic: ok')

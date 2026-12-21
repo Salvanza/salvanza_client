@@ -1988,6 +1988,7 @@ const translations = {
     fpRenameLabel: "Nouveau nom du dossier",
     fpRenameBtn: "Renommer",
     fpShowHidden: "Afficher les éléments masqués",
+    fpRenameOnlyMade: "Seul un dossier créé dans ce navigateur de dossiers peut être renommé ici.",
   },
   en: {
     // Header
@@ -3968,6 +3969,7 @@ const translations = {
     fpRenameLabel: "New name of the folder",
     fpRenameBtn: "Rename",
     fpShowHidden: "Show hidden items",
+    fpRenameOnlyMade: "Only a folder made in this folder browser can be renamed here.",
   },
   it: {
     // Header
@@ -5970,6 +5972,7 @@ const translations = {
     fpRenameLabel: "Nuovo nome della cartella",
     fpRenameBtn: "Rinomina",
     fpShowHidden: "Mostra elementi nascosti",
+    fpRenameOnlyMade: "Qui è possibile rinominare solo una cartella creata in questo selettore di cartelle.",
   },
   de: {
     // Header
@@ -7960,6 +7963,7 @@ const translations = {
     fpRenameLabel: "Neuer Name des Ordners",
     fpRenameBtn: "Umbenennen",
     fpShowHidden: "Ausgeblendete Elemente anzeigen",
+    fpRenameOnlyMade: "Hier kann nur ein Ordner umbenannt werden, der in dieser Ordnerauswahl erstellt wurde.",
   },
   pl: {
     // Header
@@ -9986,6 +9990,7 @@ const translations = {
     fpRenameLabel: "Nowa nazwa folderu",
     fpRenameBtn: "Zmień nazwę",
     fpShowHidden: "Pokaż ukryte elementy",
+    fpRenameOnlyMade: "Tutaj można zmienić nazwę tylko folderu utworzonego w tej przeglądarce folderów.",
   },
   es: {
     // Header
@@ -11978,6 +11983,7 @@ const translations = {
     fpRenameLabel: "Nuevo nombre de la carpeta",
     fpRenameBtn: "Cambiar nombre",
     fpShowHidden: "Mostrar elementos ocultos",
+    fpRenameOnlyMade: "Aquí solo se puede cambiar el nombre de una carpeta creada en este explorador de carpetas.",
   },
   bg: {
     // Header
@@ -13966,6 +13972,7 @@ const translations = {
     fpRenameLabel: "Ново име на папката",
     fpRenameBtn: "Преименуване",
     fpShowHidden: "Показване на скритите елементи",
+    fpRenameOnlyMade: "Тук може да се преименува само папка, създадена в този браузър за папки.",
   },
   cs: {
     // Header
@@ -15965,6 +15972,7 @@ const translations = {
     fpRenameLabel: "Nový název složky",
     fpRenameBtn: "Přejmenovat",
     fpShowHidden: "Zobrazit skryté položky",
+    fpRenameOnlyMade: "Zde lze přejmenovat pouze složku vytvořenou v tomto prohlížeči složek.",
   },
   el: {
     // Header
@@ -17970,6 +17978,7 @@ const translations = {
     fpRenameLabel: "Νέο όνομα του φακέλου",
     fpRenameBtn: "Μετονομασία",
     fpShowHidden: "Εμφάνιση κρυφών στοιχείων",
+    fpRenameOnlyMade: "Εδώ μπορεί να μετονομαστεί μόνο φάκελος που δημιουργήθηκε σε αυτό το πρόγραμμα περιήγησης φακέλων.",
   },
   hu: {
     // Header
@@ -19958,6 +19967,7 @@ const translations = {
     fpRenameLabel: "A mappa új neve",
     fpRenameBtn: "Átnevezés",
     fpShowHidden: "Rejtett elemek megjelenítése",
+    fpRenameOnlyMade: "Itt csak az ebben a mappaböngészőben létrehozott mappa nevezhető át.",
   },
   lv: {
     // Header
@@ -21957,6 +21967,7 @@ const translations = {
     fpRenameLabel: "Mapes jaunais nosaukums",
     fpRenameBtn: "Pārdēvēt",
     fpShowHidden: "Rādīt slēptos vienumus",
+    fpRenameOnlyMade: "Šeit var pārdēvēt tikai mapi, kas izveidota šajā mapju pārlūkā.",
   },
   lt: {
     // Header
@@ -23959,6 +23970,7 @@ const translations = {
     fpRenameLabel: "Naujas aplanko pavadinimas",
     fpRenameBtn: "Pervardyti",
     fpShowHidden: "Rodyti paslėptus elementus",
+    fpRenameOnlyMade: "Čia galima pervardyti tik aplanką, sukurtą šioje aplankų naršyklėje.",
   },
   nl: {
     // Header
@@ -25947,6 +25959,7 @@ const translations = {
     fpRenameLabel: "Nieuwe naam van de map",
     fpRenameBtn: "Naam wijzigen",
     fpShowHidden: "Verborgen items weergeven",
+    fpRenameOnlyMade: "Hier kan alleen een map worden hernoemd die in deze mappenkiezer is gemaakt.",
   },
   pt: {
     // Header
@@ -27947,6 +27960,7 @@ const translations = {
     fpRenameLabel: "Novo nome da pasta",
     fpRenameBtn: "Mudar o nome",
     fpShowHidden: "Mostrar itens ocultos",
+    fpRenameOnlyMade: "Aqui só é possível mudar o nome de uma pasta criada neste navegador de pastas.",
   },
   ro: {
     // Header
@@ -29949,6 +29963,7 @@ const translations = {
     fpRenameLabel: "Numele nou al dosarului",
     fpRenameBtn: "Redenumire",
     fpShowHidden: "Afișare elemente ascunse",
+    fpRenameOnlyMade: "Aici poate fi redenumit doar un dosar creat în acest navigator de dosare.",
   },
   sk: {
     // Header
@@ -31960,6 +31975,7 @@ const translations = {
     fpRenameLabel: "Nový názov priečinka",
     fpRenameBtn: "Premenovať",
     fpShowHidden: "Zobraziť skryté položky",
+    fpRenameOnlyMade: "Tu je možné premenovať iba priečinok vytvorený v tomto prehliadači priečinkov.",
   },
   tr: {
     // Header
@@ -33948,6 +33964,7 @@ const translations = {
     fpRenameLabel: "Klasörün yeni adı",
     fpRenameBtn: "Yeniden adlandır",
     fpShowHidden: "Gizli öğeleri göster",
+    fpRenameOnlyMade: "Burada yalnızca bu klasör tarayıcısında oluşturulan bir klasör yeniden adlandırılabilir.",
   },
   uk: {
     // Header
@@ -35973,6 +35990,7 @@ const translations = {
     fpRenameLabel: "Нове ім'я папки",
     fpRenameBtn: "Перейменувати",
     fpShowHidden: "Показувати приховані елементи",
+    fpRenameOnlyMade: "Тут можна перейменувати лише папку, створену в цьому переглядачі папок.",
   },
   zh: {
     // Header
@@ -37956,6 +37974,7 @@ const translations = {
     fpRenameLabel: "文件夹的新名称",
     fpRenameBtn: "重命名",
     fpShowHidden: "显示隐藏的项目",
+    fpRenameOnlyMade: "此处只能重命名在此文件夹浏览器中创建的文件夹。",
   }
 
 }

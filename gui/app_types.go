@@ -84,6 +84,10 @@ type App struct {
 	// tray (--minimized).
 	trayHide      trayHideState
 	startedHidden bool
+
+	// made: the folders the folder browser made, the only ones it renames
+	// (made_folders.go).
+	made madeFolders
 }
 
 // trayHideState is whether the window is hidden in the tray, and the timer

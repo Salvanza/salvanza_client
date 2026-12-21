@@ -30,6 +30,10 @@ type actor struct {
 	// (webui.Session.Admin). From the web page only an administrator changes
 	// files on this computer (mayChange); others may look.
 	Admin bool
+	// System: the web page's account was signed in by this computer's own
+	// accounts (webui.Caller.System), so its name is one of them: the folder
+	// browser's places are that account's own folders (accountUserFolders).
+	System bool
 }
 
 // appActor is the app's own user: the app runs with that user's own rights,

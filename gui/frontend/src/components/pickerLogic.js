@@ -157,11 +157,23 @@ export const TYPE_AHEAD_MS = 1000
 
 // openErrorKind sorts an error from opening a folder (ListDirectory) or
 // making or renaming one: 'missing' (nothing there), 'notFolder' (a file
-// there), 'exists' (the name is taken), or ''.
+// there), 'exists' (the name is taken), 'notMade' (a rename of a folder
+// this browser did not make), or ''.
 export function openErrorKind(err) {
   const s = String(err || '')
+  if (/^(Error: )?Only a folder made in this folder browser can be renamed here\.?$/.test(s)) return 'notMade'
   if (/does not exist$|no such file or directory|cannot find the (file|path) specified/i.test(s)) return 'missing'
   if (/is not a folder$|not a directory/i.test(s)) return 'notFolder'
   if (/already exists$/i.test(s)) return 'exists'
   return ''
+}
+
+// renameState says whether the folder browser may rename entry, a row of the
+// folder open at path: 'ok' for a folder it made itself (entry.made, set by
+// the service: the only kind it renames, as the service runs as SYSTEM or
+// root), 'notMade' for any other folder (the Rename button is shown disabled,
+// with the reason), 'none' when no folder is marked or the places are shown.
+export function renameState(entry, path) {
+  if (!entry || !entry.is_dir || !path) return 'none'
+  return entry.made ? 'ok' : 'notMade'
 }

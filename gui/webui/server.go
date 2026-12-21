@@ -895,7 +895,7 @@ func (s *Server) handleCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip, ua := clientIP(r), r.UserAgent()
-	caller := &Caller{Account: cur.Account, SID: cur.SID, Admin: cur.Admin, IP: ip, UserAgent: ua, log: s.o.Log,
+	caller := &Caller{Account: cur.Account, SID: cur.SID, Admin: cur.Admin, System: s.o.Auth.Mode() == "system", IP: ip, UserAgent: ua, log: s.o.Log,
 		confirm: func() (string, error) {
 			return s.confirmPassword(r.Header.Get(headerConfirm), cur.Account, ip, ua, method)
 		}}

@@ -41,6 +41,10 @@ type Caller struct {
 	// Admin: the session is an administrator's (Session.Admin). What changes
 	// files on this computer from the page is refused otherwise.
 	Admin bool
+	// System: the account was signed in by this computer's own accounts (the
+	// "system" sign-in), so its name is an account of this computer; false
+	// for the web password and a directory sign-in.
+	System bool
 	// confirm checks the password sent with this call (once) and returns it.
 	confirm   func() (string, error)
 	confirmed bool

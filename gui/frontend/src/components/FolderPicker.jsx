@@ -5,7 +5,7 @@ import { WEB_NEEDS_ADMIN } from '../webAccess'
 import { typeShows, joinPath, fileNameProblem, withExt } from './filePick'
 import {
   setBrowsedOS, browsedOS, sortEntries, visibleItems, folderNameProblem, sameName, newFolderName,
-  typeAhead, TYPE_AHEAD_MS, openErrorKind,
+  typeAhead, TYPE_AHEAD_MS, openErrorKind, renameState,
 } from './pickerLogic'
 
 // The web page's folder browser: what the app's system folder dialog is in
@@ -23,7 +23,9 @@ import {
 // natural order (dir9 before dir10, case ignored, folders first), goes up,
 // opens a path typed in, makes a new folder at once with the system's name
 // for it, ready to be renamed (CreateFolder), and renames one (F2,
-// RenameFolder; both written to the access log). Hidden items are left out
+// RenameFolder; both written to the access log): only a folder it made
+// itself (the service marks those "made"), as the service runs as SYSTEM or
+// root and could otherwise rename any folder. Hidden items are left out
 // until "Show hidden items" (Ctrl+H) is ticked. Keyboard: the arrow keys
 // move in the list, letters typed jump to the first row starting with them,
 // Enter opens the folder marked, Backspace or Alt+Up goes up, F2 renames,
@@ -250,7 +252,7 @@ export default function FolderPickerHost() {
         list = (list || []).filter((e) => e.path)
         if (dir !== '') list = sortEntries(list, osFor(dir))
         const prev = listedRef.current
-        if (prev.length === list.length && prev.every((e, i) => e.path === list[i].path && !!e.is_dir === !!list[i].is_dir && !!e.hidden === !!list[i].hidden)) return
+        if (prev.length === list.length && prev.every((e, i) => e.path === list[i].path && !!e.is_dir === !!list[i].is_dir && !!e.hidden === !!list[i].hidden && !!e.made === !!list[i].made)) return
         const m = markRef.current
         const was = m >= 0 ? shownOf(prev, typeIdxRef.current)[m] : null
         setListed(list)
@@ -348,6 +350,7 @@ export default function FolderPickerHost() {
     }
     if (kind === 'notFolder' && p) return tl('fpNotAFolder', "'{path}' is not a folder.", { path: p })
     if (kind === 'exists') return tl('fpNameExists', 'A folder with that name already exists.')
+    if (kind === 'notMade') return tl('fpRenameOnlyMade', 'Only a folder made in this folder browser can be renamed here.')
     return sentence(err)
   }
 
@@ -457,10 +460,12 @@ export default function FolderPickerHost() {
     }
   }
 
-  // startRename opens the marked folder's name for typing (F2).
+  // startRename opens the marked folder's name for typing (F2): only a
+  // folder this browser made; on any other F2 does nothing (the Rename
+  // button, disabled, says why).
   const startRename = () => {
     const m = mark >= 0 ? items[mark] : null
-    if (!m || !m.is_dir || path === '' || busy || editRef.current || !canRename) return
+    if (renameState(m, path) !== 'ok' || busy || editRef.current || !canRename) return
     startEdit({ kind: 'rename', path: m.path, orig: m.name })
   }
 
@@ -657,7 +662,11 @@ export default function FolderPickerHost() {
   const chooseLabel = opensMarked ? tl('fpGo', 'Open') : req.chooseLabel || (mode === 'save' ? tl('fpSave', 'Save')
     : mode === 'open' ? (req.multiple ? tl('fpChooseFiles', 'Choose the files picked') : tl('fpChooseFile', 'Choose this file'))
       : tl('fpChoose', 'Choose this folder'))
-  const markedFolder = !!marked && marked.is_dir && path !== ''
+  // Rename: only a folder this browser made; any other folder marked leaves
+  // the button disabled with the reason on it.
+  const markedRename = renameState(marked, path)
+  const renameTitle = WEB_NEEDS_ADMIN ||
+    (markedRename === 'notMade' ? tl('fpRenameOnlyMade', 'Only a folder made in this folder browser can be renamed here.') : 'F2')
 
   return (
     <div
@@ -914,8 +923,8 @@ export default function FolderPickerHost() {
               className="btn btn-secondary"
               style={{ margin: 0 }}
               onClick={startRename}
-              disabled={busy || !markedFolder || editing || !canRename}
-              title={WEB_NEEDS_ADMIN || 'F2'}
+              disabled={busy || markedRename !== 'ok' || editing || !canRename}
+              title={renameTitle}
               aria-keyshortcuts="F2"
             >
               {tl('fpRenameBtn', 'Rename')}

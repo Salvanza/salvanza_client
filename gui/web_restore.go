@@ -75,7 +75,7 @@ func webActorOf(c *webui.Caller) actor {
 	if c == nil {
 		return actor{Web: true}
 	}
-	return actor{Account: c.Account, Web: true, SID: c.SID, Admin: c.Admin}
+	return actor{Account: c.Account, Web: true, SID: c.SID, Admin: c.Admin, System: c.System}
 }
 
 // webAdminOnly refuses a change of files on this computer (or of a network

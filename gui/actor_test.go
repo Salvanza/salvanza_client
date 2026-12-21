@@ -137,10 +137,11 @@ func TestRenameFolder(t *testing.T) {
 	a := &App{}
 	dir := t.TempDir()
 	admin := webActor("admin")
-	from := filepath.Join(dir, "New folder")
-	if err := os.Mkdir(from, 0o755); err != nil {
-		t.Fatal(err)
+	made, err := a.createFolderFor(admin, dir, "New folder")
+	if err != nil || !made.Made {
+		t.Fatalf("new folder %+v %v", made, err)
 	}
+	from := made.Path
 	e, err := a.renameFolderFor(admin, from, "Restored")
 	if err != nil || e.Path != filepath.Join(dir, "Restored") || e.Name != "Restored" || !e.IsDir {
 		t.Fatalf("rename %+v %v", e, err)
@@ -167,6 +168,9 @@ func TestRenameFolder(t *testing.T) {
 	if _, err := a.renameFolderFor(admin, cur, "f.txt"); err == nil {
 		t.Error("renamed over a file")
 	}
+	// The checks further on, for paths on the record as if made here.
+	a.made.add(file)
+	a.made.add(filepath.Join(dir, "missing"))
 	if _, err := a.renameFolderFor(admin, file, "g.txt"); err == nil || !strings.Contains(err.Error(), "is not a folder") {
 		t.Errorf("a file renamed: %v", err)
 	}
