@@ -297,6 +297,9 @@ func (a *App) startRestore(who actor, pbsID, backupID, snapshotID, destPath, mod
 	opts.OnSummary = func(files, dirs int, bytes int64) {
 		restoredFiles, restoredBytes = files, bytes
 	}
+	// The entries restored under another name, as Windows refuses theirs.
+	var renamed pbscommon.NameChanges
+	opts.OnNameChange = renamed.Add
 	var verifiedFiles int
 	var verifyFailures []string
 	opts.OnVerifySummary = func(verified int, failures []string) {
@@ -382,6 +385,13 @@ func (a *App) startRestore(who actor, pbsID, backupID, snapshotID, destPath, mod
 			restoreLevel, histStatus = "warning", "warning"
 		}
 		LogMessage("Restore", restoreLevel, msg, "", msgKey, msgP)
+		renamedCount, renamedFirst := renamed.Result()
+		if renamedCount > 0 {
+			LogMessage("Restore", "info", renamedMessage(renamedCount), "", "", nil)
+			for _, l := range renamed.Lines("and %d more, see the log") {
+				LogMessage("Restore", "info", l, "", "", nil)
+			}
+		}
 		if verifyAfterRestore {
 			if len(verifyFailures) > 0 {
 				LogMessage("Restore", "error", fmt.Sprintf("Verification: %d restored file(s) do NOT match the snapshot (%d matched)", len(verifyFailures), verifiedFiles), "", "", nil)
@@ -443,6 +453,8 @@ func (a *App) startRestore(who actor, pbsID, backupID, snapshotID, destPath, mod
 				"verify_ran":     verifyAfterRestore,
 				"verified":       verifiedFiles,
 				"verify_failed":  len(verifyFailures),
+				"renamed":        renamedCount,
+				"renamed_list":   renamedFirst,
 				"run":            run.id,
 			})
 		}

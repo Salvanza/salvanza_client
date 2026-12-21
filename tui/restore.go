@@ -287,6 +287,11 @@ type RestoreResult struct {
 	Targets []string
 	// Note says what details could not be put back, or "".
 	Note string
+	// Renamed counts the entries restored under another name, as Windows
+	// refuses theirs (a backup made on Linux or macOS); RenamedFirst are the
+	// first of them.
+	Renamed      int
+	RenamedFirst []pbscommon.NameChange
 }
 
 // archiveIncludes is the part of the ticked paths in arch, archive-relative;
@@ -487,6 +492,7 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 
 	failed, firstFail := 0, ""
 	var notes []string
+	var renamed pbscommon.NameChanges
 	ticked := 0 // folders something is ticked in
 	for _, arch := range s.Archives {
 		if _, use := archiveIncludes(arch, job.Includes); use {
@@ -515,6 +521,9 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		if progress != nil {
 			reader.SetFileCallback(progress)
 		}
+		// On Windows a name Windows refuses (a backup made on Linux or macOS)
+		// is changed so that Windows takes it, and the change reported.
+		reader.SetNameChangeCallback(renamed.Add)
 
 		// Where this archive's files go.
 		var meta *pbscommon.BackupMeta
@@ -638,6 +647,7 @@ func restoreFilesWith(a Access, s SnapshotInfo, job RestoreJob, progress func(fi
 		}
 	}
 	res.Note = strings.Join(notes, "; ")
+	res.Renamed, res.RenamedFirst = renamed.Result()
 	if failed > 0 {
 		return res, fmt.Errorf("%d files restored, %d could not be, for example %s", res.Files, failed, firstFail)
 	}

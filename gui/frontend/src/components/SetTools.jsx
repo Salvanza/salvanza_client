@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import RadioGroup from './RadioGroup'
 import Icon, { IconText } from './Icon'
+import RenamedList from './RenamedList'
 import { askConfirm } from './ConfirmDialog'
 import { WizardSteps, WizardSummary, WizardNav } from './WizardSteps.jsx'
 import { openSteps, clampStep, undeleteReached, rollbackReached } from './stepRules.mjs'
@@ -461,6 +462,7 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
             </dl>
           </div>
           {lastResult && !restoreLoading && <div className={`status ${lastResult.type} visible wiz-result`}><IconText text={lastResult.message} type={lastResult.type} typeIcon /></div>}
+          {lastResult && !restoreLoading && <RenamedList count={lastResult.renamed} list={lastResult.renamedList} />}
           <WizardNav
             back={{ label: tl('wizBack', 'Back'), onClick: () => setStep(2) }}
             extra={lastResult && !restoreLoading && (
@@ -695,6 +697,7 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
 
       {step === 1 && (<>
       {lastResult && !restoreLoading && <div className={`status ${lastResult.type} visible wiz-result`}><IconText text={lastResult.message} type={lastResult.type} typeIcon /></div>}
+      {lastResult && !restoreLoading && <RenamedList count={lastResult.renamed} list={lastResult.renamedList} />}
       <div className="wiz-panel">
         <h3>{tl('wizWhichFolders', 'Which folders?')}</h3>
         <SetPicker ui={{...ui, idSuffix: 'rollback'}} jobs={jobs} value={jobId} onChange={setJobId} />

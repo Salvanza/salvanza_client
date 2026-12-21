@@ -7,6 +7,7 @@ import MachineBackupConfig from './components/MachineBackupConfig'
 import DirectoryTree from './components/DirectoryTree'
 import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes, setPosixFoldsCase } from './components/treeSelection'
 import KnownLimitationsModal from './components/KnownLimitationsModal'
+import RenamedList, { renamedCountText } from './components/RenamedList'
 import ManualViewer from './components/ManualViewer'
 import { isoReleaseURL } from './manuals'
 import ClosePromptModal from './components/ClosePromptModal'
@@ -1877,13 +1878,19 @@ function App() {
       if (data.success && data.verify_ran) {
         localizedMsg += ' (' + t('restoreVerifiedSuffix', { n: (data.verified || 0).toLocaleString(language) }) + ')'
       }
+      // A backup made on Linux or macOS restored on Windows: the names Windows
+      // refuses were changed, and the first of them are listed (RenamedList).
+      const renamed = data.renamed || 0
+      if (renamed > 0) {
+        localizedMsg = localizedMsg.replace(/\.?\s*$/, '. ') + renamedCountText(t, language, renamed)
+      }
       // Stopped with Stop: neither a success nor an error. Completed with
       // warnings (details left out, files not set aside): amber, not green.
       const warned = data.success && data.warnings
       const type = warned ? 'warning' : data.success ? 'success' : data.stopped ? 'warning' : 'error'
       const shown = warned ? `⚠️ ${localizedMsg}` : data.success ? `✅ ${localizedMsg}` : data.stopped ? localizedMsg : `❌ ${localizedMsg}`
       showStatus(shown, type)
-      setLastRestoreResult({ kind: data.kind || 'restore', type, message: shown })
+      setLastRestoreResult({ kind: data.kind || 'restore', type, message: shown, renamed, renamedList: data.renamed_list || [] })
       if (GetJobHistory) GetJobHistory().then(h => setJobHistory(h || []))
     }
     return () => {
@@ -7928,7 +7935,10 @@ function App() {
                   this tab (2026-09-27), with its Stop button, whichever step
                   is open while a restore runs. */}
               {lastRestoreResult && lastRestoreResult.kind === 'restore' && !restoreLoading && (
-                <div className={`status ${lastRestoreResult.type} visible wiz-result`}><IconText text={lastRestoreResult.message} type={lastRestoreResult.type} typeIcon /></div>
+                <>
+                  <div className={`status ${lastRestoreResult.type} visible wiz-result`}><IconText text={lastRestoreResult.message} type={lastRestoreResult.type} typeIcon /></div>
+                  <RenamedList count={lastRestoreResult.renamed} list={lastRestoreResult.renamedList} />
+                </>
               )}
               <WizardNav
                 back={{ label: tl('wizBack', 'Back'), onClick: () => setRestoreStep(4) }}

@@ -1656,6 +1656,9 @@ func (a *App) runSetRestore(op setRestoreOp) string {
 		var bytes int64
 		var verified int
 		var verifyFails []string
+		// The entries restored under another name, as Windows refuses theirs
+		// (a backup made on Linux or macOS): listed at the end.
+		var renamed pbscommon.NameChanges
 		var err error
 		detailsRefused := 0    // entries whose details the place guard refused
 		stoppedBefore := false // Stop while the backup before a roll back ran
@@ -1765,6 +1768,7 @@ func (a *App) runSetRestore(op setRestoreOp) string {
 					}
 				}
 				o.OnSummary = func(f, d int, b int64) { files += f; bytes += b }
+				o.OnNameChange = renamed.Add
 				o.OnVerifySummary = func(v int, fails []string) { verified += v; verifyFails = append(verifyFails, fails...) }
 				o.OnExtracted = func(ex []pbscommon.PXARExtractedFile) { extracted = append(extracted, ex...) }
 				if rerr := RestoreSnapshotInline(o); rerr != nil {
@@ -1823,6 +1827,13 @@ func (a *App) runSetRestore(op setRestoreOp) string {
 			level, status = "warning", "warning"
 		}
 		LogMessage("Restore", level, msg, "", "", nil)
+		renamedCount, renamedFirst := renamed.Result()
+		if renamedCount > 0 {
+			LogMessage("Restore", "info", renamedMessage(renamedCount), "", "", nil)
+			for _, l := range renamed.Lines("and %d more, see the log") {
+				LogMessage("Restore", "info", l, "", "", nil)
+			}
+		}
 		if herr := a.appendJobHistory(JobHistory{
 			ID:                  fmt.Sprintf("%s-%d", op.Kind, start.UnixNano()),
 			Name:                op.Label,
@@ -1854,6 +1865,8 @@ func (a *App) runSetRestore(op setRestoreOp) string {
 				"verify_ran":    op.Verify,
 				"verified":      verified,
 				"verify_failed": len(verifyFails),
+				"renamed":       renamedCount,
+				"renamed_list":  renamedFirst,
 				"kind":          op.Kind,
 				"run":           run.id,
 			})

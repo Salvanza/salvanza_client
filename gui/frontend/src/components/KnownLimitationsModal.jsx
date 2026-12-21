@@ -8,6 +8,7 @@ const ITEMS = [
   'knownLimitationsWebDirectory',
   'knownLimitationsWebContainer',
   'knownLimitationsSynoArm',
+  'knownLimitationsWindowsNames',
 ]
 
 // What the web page leaves out on purpose, shown only in the web page. The

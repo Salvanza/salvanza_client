@@ -212,6 +212,20 @@ func restoreSummary(res RestoreResult, job RestoreJob) string {
 	if res.Note != "" {
 		fmt.Fprintf(&b, "\n %sNot put back:[-] %s\n", tag(colWarn), tview.Escape(res.Note))
 	}
+	if res.Renamed > 0 {
+		// A backup made on Linux or macOS restored on Windows.
+		if res.Renamed == 1 {
+			fmt.Fprintf(&b, "\n %s1 name was changed so that Windows accepts it:[-]\n", tag(colWarn))
+		} else {
+			fmt.Fprintf(&b, "\n %s%d names were changed so that Windows accepts them:[-]\n", tag(colWarn), res.Renamed)
+		}
+		for _, c := range res.RenamedFirst {
+			fmt.Fprintf(&b, " %s restored as %s\n", tview.Escape(c.ArchivePath), tview.Escape(c.Path))
+		}
+		if more := res.Renamed - len(res.RenamedFirst); more > 0 {
+			fmt.Fprintf(&b, " and %d more\n", more)
+		}
+	}
 	fmt.Fprintf(&b, "\n %sEsc[-] for a new restore", tag(colKey))
 	return b.String()
 }

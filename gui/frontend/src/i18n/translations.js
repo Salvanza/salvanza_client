@@ -1989,6 +1989,14 @@ const translations = {
     fpRenameBtn: "Renommer",
     fpShowHidden: "Afficher les éléments masqués",
     fpRenameOnlyMade: "Seul un dossier créé dans ce navigateur de dossiers peut être renommé ici.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 nom a été modifié pour que Windows l'accepte.",
+    restoreRenamedMany: "{n} noms ont été modifiés pour que Windows les accepte.",
+    restoreRenamedTitle: "Noms modifiés pour que Windows les accepte (nom dans la sauvegarde, puis nom sur le disque) :",
+    restoreRenamedAs: "restauré sous le nom",
+    restoreRenamedMore: "et {n} de plus, voir le journal.",
+    knownLimitationsWindowsNames: "Sauvegardes faites sous Linux ou macOS et restaurées sous Windows : les noms que Windows n'accepte pas sont modifiés, afin que rien ne soit perdu. Chaque caractère \\ : * ? \" < > | et chaque caractère de contrôle devient _, un point ou une espace en fin de nom devient _, et un nom de périphérique (CON, PRN, AUX, NUL, COM0 à COM9, LPT0 à LPT9) reçoit _ après son nom de base (con.txt devient con_.txt). Si le nouveau nom est déjà pris dans ce dossier, (2), (3) et ainsi de suite sont ajoutés avant l'extension. Un dossier renommé garde son contenu. Chaque modification figure dans le journal et dans le message affiché à la fin de la restauration. Recopiés sous Linux, les fichiers restaurés gardent leurs nouveaux noms.",
   },
   en: {
     // Header
@@ -3970,6 +3978,14 @@ const translations = {
     fpRenameBtn: "Rename",
     fpShowHidden: "Show hidden items",
     fpRenameOnlyMade: "Only a folder made in this folder browser can be renamed here.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 name was changed so that Windows accepts it.",
+    restoreRenamedMany: "{n} names were changed so that Windows accepts them.",
+    restoreRenamedTitle: "Names changed so that Windows accepts them (name in the backup, then name on disk):",
+    restoreRenamedAs: "restored as",
+    restoreRenamedMore: "and {n} more, see the log.",
+    knownLimitationsWindowsNames: "Backups made on Linux or macOS and restored on Windows: names Windows does not accept are changed, so nothing is lost. Each \\ : * ? \" < > | and control character becomes _, a dot or space at the end of a name becomes _, and a device name (CON, PRN, AUX, NUL, COM0 to COM9, LPT0 to LPT9) gets _ after its base name (con.txt becomes con_.txt). When the new name is already taken in that folder, (2), (3) and so on are added before the extension. A renamed folder keeps its contents. Every change is listed in the log and in the message shown when the restore finishes. Copied back to Linux, the restored files keep their new names.",
   },
   it: {
     // Header
@@ -5973,6 +5989,14 @@ const translations = {
     fpRenameBtn: "Rinomina",
     fpShowHidden: "Mostra elementi nascosti",
     fpRenameOnlyMade: "Qui è possibile rinominare solo una cartella creata in questo selettore di cartelle.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 nome è stato modificato perché Windows lo accetti.",
+    restoreRenamedMany: "{n} nomi sono stati modificati perché Windows li accetti.",
+    restoreRenamedTitle: "Nomi modificati perché Windows li accetti (nome nel backup, poi nome sul disco):",
+    restoreRenamedAs: "ripristinato come",
+    restoreRenamedMore: "e altri {n}, vedere il registro.",
+    knownLimitationsWindowsNames: "Backup creati su Linux o macOS e ripristinati su Windows: i nomi che Windows non accetta vengono modificati, così nulla va perso. Ogni carattere \\ : * ? \" < > | e ogni carattere di controllo diventa _, un punto o uno spazio alla fine di un nome diventa _, e un nome di dispositivo (CON, PRN, AUX, NUL, da COM0 a COM9, da LPT0 a LPT9) riceve _ dopo il nome di base (con.txt diventa con_.txt). Se il nuovo nome è già usato in quella cartella, vengono aggiunti (2), (3) e così via prima dell'estensione. Una cartella rinominata conserva il suo contenuto. Ogni modifica è elencata nel registro e nel messaggio mostrato al termine del ripristino. Ricopiati su Linux, i file ripristinati mantengono i nuovi nomi.",
   },
   de: {
     // Header
@@ -7964,6 +7988,14 @@ const translations = {
     fpRenameBtn: "Umbenennen",
     fpShowHidden: "Ausgeblendete Elemente anzeigen",
     fpRenameOnlyMade: "Hier kann nur ein Ordner umbenannt werden, der in dieser Ordnerauswahl erstellt wurde.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 Name wurde geändert, damit Windows ihn akzeptiert.",
+    restoreRenamedMany: "{n} Namen wurden geändert, damit Windows sie akzeptiert.",
+    restoreRenamedTitle: "Geänderte Namen, damit Windows sie akzeptiert (Name in der Sicherung, dann Name auf dem Datenträger):",
+    restoreRenamedAs: "wiederhergestellt als",
+    restoreRenamedMore: "und {n} weitere, siehe Protokoll.",
+    knownLimitationsWindowsNames: "Unter Linux oder macOS erstellte und unter Windows wiederhergestellte Sicherungen: Namen, die Windows nicht akzeptiert, werden geändert, damit nichts verloren geht. Jedes Zeichen \\ : * ? \" < > | und jedes Steuerzeichen wird zu _, ein Punkt oder Leerzeichen am Ende eines Namens wird zu _, und ein Gerätename (CON, PRN, AUX, NUL, COM0 bis COM9, LPT0 bis LPT9) erhält _ nach seinem Basisnamen (aus con.txt wird con_.txt). Ist der neue Name in diesem Ordner bereits vergeben, werden (2), (3) und so weiter vor der Dateierweiterung angefügt. Ein umbenannter Ordner behält seinen Inhalt. Jede Änderung steht im Protokoll und in der Meldung am Ende der Wiederherstellung. Zurück nach Linux kopiert, behalten die wiederhergestellten Dateien ihre neuen Namen.",
   },
   pl: {
     // Header
@@ -9991,6 +10023,14 @@ const translations = {
     fpRenameBtn: "Zmień nazwę",
     fpShowHidden: "Pokaż ukryte elementy",
     fpRenameOnlyMade: "Tutaj można zmienić nazwę tylko folderu utworzonego w tej przeglądarce folderów.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "Zmieniono 1 nazwę, aby system Windows ją akceptował.",
+    restoreRenamedMany: "Zmieniono nazwy, aby system Windows je akceptował: {n}.",
+    restoreRenamedTitle: "Nazwy zmienione, aby system Windows je akceptował (nazwa w kopii zapasowej, potem nazwa na dysku):",
+    restoreRenamedAs: "przywrócono jako",
+    restoreRenamedMore: "i {n} więcej, zobacz dziennik.",
+    knownLimitationsWindowsNames: "Kopie zapasowe utworzone w systemie Linux lub macOS i przywracane w systemie Windows: nazwy, których Windows nie akceptuje, są zmieniane, aby nic nie zostało utracone. Każdy znak \\ : * ? \" < > | oraz każdy znak sterujący zmienia się w _, kropka lub spacja na końcu nazwy zmienia się w _, a nazwa urządzenia (CON, PRN, AUX, NUL, od COM0 do COM9, od LPT0 do LPT9) otrzymuje _ po nazwie podstawowej (con.txt staje się con_.txt). Jeśli nowa nazwa jest już zajęta w tym folderze, przed rozszerzeniem dodawane jest (2), (3) i tak dalej. Folder o zmienionej nazwie zachowuje swoją zawartość. Każda zmiana jest wymieniona w dzienniku i w komunikacie wyświetlanym po zakończeniu przywracania. Po skopiowaniu z powrotem do systemu Linux przywrócone pliki zachowują nowe nazwy.",
   },
   es: {
     // Header
@@ -11984,6 +12024,14 @@ const translations = {
     fpRenameBtn: "Cambiar nombre",
     fpShowHidden: "Mostrar elementos ocultos",
     fpRenameOnlyMade: "Aquí solo se puede cambiar el nombre de una carpeta creada en este explorador de carpetas.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "Se cambió 1 nombre para que Windows lo acepte.",
+    restoreRenamedMany: "Se cambiaron {n} nombres para que Windows los acepte.",
+    restoreRenamedTitle: "Nombres cambiados para que Windows los acepte (nombre en la copia, luego nombre en el disco):",
+    restoreRenamedAs: "restaurado como",
+    restoreRenamedMore: "y {n} más, consulte el registro.",
+    knownLimitationsWindowsNames: "Copias hechas en Linux o macOS y restauradas en Windows: los nombres que Windows no acepta se cambian, para que nada se pierda. Cada carácter \\ : * ? \" < > | y cada carácter de control pasa a ser _, un punto o un espacio al final de un nombre pasa a ser _, y un nombre de dispositivo (CON, PRN, AUX, NUL, COM0 a COM9, LPT0 a LPT9) recibe _ tras su nombre base (con.txt pasa a ser con_.txt). Si el nuevo nombre ya está en uso en esa carpeta, se añade (2), (3) y así sucesivamente antes de la extensión. Una carpeta renombrada conserva su contenido. Cada cambio aparece en el registro y en el mensaje que se muestra al terminar la restauración. Copiados de nuevo a Linux, los archivos restaurados conservan sus nuevos nombres.",
   },
   bg: {
     // Header
@@ -13973,6 +14021,14 @@ const translations = {
     fpRenameBtn: "Преименуване",
     fpShowHidden: "Показване на скритите елементи",
     fpRenameOnlyMade: "Тук може да се преименува само папка, създадена в този браузър за папки.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 име беше променено, за да бъде прието от Windows.",
+    restoreRenamedMany: "{n} имена бяха променени, за да бъдат приети от Windows.",
+    restoreRenamedTitle: "Имена, променени, за да бъдат приети от Windows (име в архива, после име на диска):",
+    restoreRenamedAs: "възстановено като",
+    restoreRenamedMore: "и още {n}, вижте журнала.",
+    knownLimitationsWindowsNames: "Архиви, направени в Linux или macOS и възстановени в Windows: имената, които Windows не приема, се променят, за да не се загуби нищо. Всеки знак \\ : * ? \" < > | и всеки управляващ знак става _, точка или интервал в края на име става _, а име на устройство (CON, PRN, AUX, NUL, от COM0 до COM9, от LPT0 до LPT9) получава _ след основното си име (con.txt става con_.txt). Ако новото име вече е заето в тази папка, преди разширението се добавя (2), (3) и така нататък. Преименувана папка запазва съдържанието си. Всяка промяна е посочена в журнала и в съобщението в края на възстановяването. Копирани обратно в Linux, възстановените файлове запазват новите си имена.",
   },
   cs: {
     // Header
@@ -15973,6 +16029,14 @@ const translations = {
     fpRenameBtn: "Přejmenovat",
     fpShowHidden: "Zobrazit skryté položky",
     fpRenameOnlyMade: "Zde lze přejmenovat pouze složku vytvořenou v tomto prohlížeči složek.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 název byl změněn, aby jej Windows přijal.",
+    restoreRenamedMany: "Počet názvů změněných, aby je Windows přijal: {n}.",
+    restoreRenamedTitle: "Názvy změněné, aby je Windows přijal (název v záloze, potom název na disku):",
+    restoreRenamedAs: "obnoveno jako",
+    restoreRenamedMore: "a dalších {n}, viz protokol.",
+    knownLimitationsWindowsNames: "Zálohy vytvořené v Linuxu nebo macOS a obnovené ve Windows: názvy, které Windows nepřijímá, se změní, aby se nic neztratilo. Každý znak \\ : * ? \" < > | a každý řídicí znak se změní na _, tečka nebo mezera na konci názvu se změní na _ a název zařízení (CON, PRN, AUX, NUL, COM0 až COM9, LPT0 až LPT9) dostane _ za svůj základní název (z con.txt se stane con_.txt). Pokud je nový název v dané složce již obsazen, přidá se před příponu (2), (3) a tak dále. Přejmenovaná složka si ponechá svůj obsah. Každá změna je uvedena v protokolu a ve zprávě zobrazené po dokončení obnovy. Po zkopírování zpět do Linuxu si obnovené soubory ponechají nové názvy.",
   },
   el: {
     // Header
@@ -17979,6 +18043,14 @@ const translations = {
     fpRenameBtn: "Μετονομασία",
     fpShowHidden: "Εμφάνιση κρυφών στοιχείων",
     fpRenameOnlyMade: "Εδώ μπορεί να μετονομαστεί μόνο φάκελος που δημιουργήθηκε σε αυτό το πρόγραμμα περιήγησης φακέλων.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "Άλλαξε 1 όνομα ώστε να το δέχονται τα Windows.",
+    restoreRenamedMany: "Άλλαξαν {n} ονόματα ώστε να τα δέχονται τα Windows.",
+    restoreRenamedTitle: "Ονόματα που άλλαξαν ώστε να τα δέχονται τα Windows (όνομα στο αντίγραφο, μετά όνομα στον δίσκο):",
+    restoreRenamedAs: "επαναφέρθηκε ως",
+    restoreRenamedMore: "και {n} ακόμη, δείτε το αρχείο καταγραφής.",
+    knownLimitationsWindowsNames: "Αντίγραφα που δημιουργήθηκαν σε Linux ή macOS και επαναφέρονται σε Windows: τα ονόματα που δεν δέχονται τα Windows αλλάζουν, ώστε να μη χαθεί τίποτα. Κάθε χαρακτήρας \\ : * ? \" < > | και κάθε χαρακτήρας ελέγχου γίνεται _, μια τελεία ή ένα κενό στο τέλος ενός ονόματος γίνεται _, και ένα όνομα συσκευής (CON, PRN, AUX, NUL, COM0 έως COM9, LPT0 έως LPT9) παίρνει _ μετά το βασικό του όνομα (το con.txt γίνεται con_.txt). Αν το νέο όνομα χρησιμοποιείται ήδη στον φάκελο, προστίθεται (2), (3) και ούτω καθεξής πριν από την επέκταση. Ένας φάκελος που μετονομάστηκε κρατά το περιεχόμενό του. Κάθε αλλαγή αναφέρεται στο αρχείο καταγραφής και στο μήνυμα στο τέλος της επαναφοράς. Αν αντιγραφούν πίσω σε Linux, τα αρχεία κρατούν τα νέα τους ονόματα.",
   },
   hu: {
     // Header
@@ -19968,6 +20040,14 @@ const translations = {
     fpRenameBtn: "Átnevezés",
     fpShowHidden: "Rejtett elemek megjelenítése",
     fpRenameOnlyMade: "Itt csak az ebben a mappaböngészőben létrehozott mappa nevezhető át.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 név megváltozott, hogy a Windows elfogadja.",
+    restoreRenamedMany: "{n} név megváltozott, hogy a Windows elfogadja őket.",
+    restoreRenamedTitle: "Nevek, amelyek megváltoztak, hogy a Windows elfogadja őket (név a mentésben, majd név a lemezen):",
+    restoreRenamedAs: "visszaállítva mint",
+    restoreRenamedMore: "és még {n}, lásd a naplót.",
+    knownLimitationsWindowsNames: "Linuxon vagy macOS rendszeren készült és Windowson visszaállított mentések: a Windows által el nem fogadott nevek megváltoznak, így semmi sem vész el. Minden \\ : * ? \" < > | karakter és minden vezérlőkarakter _ lesz, a név végén álló pont vagy szóköz _ lesz, az eszköznevek (CON, PRN, AUX, NUL, COM0 és COM9 között, LPT0 és LPT9 között) pedig _ jelet kapnak az alapnév után (a con.txt név con_.txt lesz). Ha az új név abban a mappában már foglalt, a kiterjesztés elé (2), (3) és így tovább kerül. Az átnevezett mappa megtartja a tartalmát. Minden változás szerepel a naplóban és a visszaállítás végén megjelenő üzenetben. Linuxra visszamásolva a visszaállított fájlok megtartják új nevüket.",
   },
   lv: {
     // Header
@@ -21968,6 +22048,14 @@ const translations = {
     fpRenameBtn: "Pārdēvēt",
     fpShowHidden: "Rādīt slēptos vienumus",
     fpRenameOnlyMade: "Šeit var pārdēvēt tikai mapi, kas izveidota šajā mapju pārlūkā.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 nosaukums tika mainīts, lai Windows to pieņemtu.",
+    restoreRenamedMany: "Mainīti nosaukumi, lai Windows tos pieņemtu: {n}.",
+    restoreRenamedTitle: "Nosaukumi, kas mainīti, lai Windows tos pieņemtu (nosaukums dublējumā, tad nosaukums diskā):",
+    restoreRenamedAs: "atjaunots kā",
+    restoreRenamedMore: "un vēl {n}, skatiet žurnālu.",
+    knownLimitationsWindowsNames: "Dublējumi, kas izveidoti Linux vai macOS un atjaunoti Windows: nosaukumi, ko Windows nepieņem, tiek mainīti, lai nekas netiktu zaudēts. Katra rakstzīme \\ : * ? \" < > | un katra vadības rakstzīme kļūst par _, punkts vai atstarpe nosaukuma beigās kļūst par _, un ierīces nosaukums (CON, PRN, AUX, NUL, no COM0 līdz COM9, no LPT0 līdz LPT9) saņem _ aiz pamatnosaukuma (con.txt kļūst par con_.txt). Ja jaunais nosaukums šajā mapē jau ir aizņemts, pirms paplašinājuma tiek pievienots (2), (3) un tā tālāk. Pārdēvēta mape saglabā savu saturu. Katra izmaiņa ir norādīta žurnālā un ziņojumā, kas tiek parādīts atjaunošanas beigās. Nokopēti atpakaļ uz Linux, atjaunotie faili saglabā jaunos nosaukumus.",
   },
   lt: {
     // Header
@@ -23971,6 +24059,14 @@ const translations = {
     fpRenameBtn: "Pervardyti",
     fpShowHidden: "Rodyti paslėptus elementus",
     fpRenameOnlyMade: "Čia galima pervardyti tik aplanką, sukurtą šioje aplankų naršyklėje.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "Pakeistas 1 pavadinimas, kad Windows jį priimtų.",
+    restoreRenamedMany: "Pakeista pavadinimų, kad Windows juos priimtų: {n}.",
+    restoreRenamedTitle: "Pavadinimai, pakeisti, kad Windows juos priimtų (pavadinimas atsarginėje kopijoje, tada pavadinimas diske):",
+    restoreRenamedAs: "atkurta kaip",
+    restoreRenamedMore: "ir dar {n}, žr. žurnalą.",
+    knownLimitationsWindowsNames: "Atsarginės kopijos, sukurtos Linux arba macOS ir atkuriamos Windows: pavadinimai, kurių Windows nepriima, pakeičiami, kad niekas nebūtų prarasta. Kiekvienas simbolis \\ : * ? \" < > | ir kiekvienas valdymo simbolis tampa _, taškas arba tarpas pavadinimo pabaigoje tampa _, o įrenginio pavadinimas (CON, PRN, AUX, NUL, nuo COM0 iki COM9, nuo LPT0 iki LPT9) gauna _ po pagrindinio pavadinimo (con.txt tampa con_.txt). Jei naujas pavadinimas tame aplanke jau užimtas, prieš plėtinį pridedama (2), (3) ir taip toliau. Pervadintas aplankas išlaiko savo turinį. Kiekvienas pakeitimas nurodomas žurnale ir pranešime, rodomame atkūrimo pabaigoje. Nukopijuoti atgal į Linux, atkurti failai išlaiko naujus pavadinimus.",
   },
   nl: {
     // Header
@@ -25960,6 +26056,14 @@ const translations = {
     fpRenameBtn: "Naam wijzigen",
     fpShowHidden: "Verborgen items weergeven",
     fpRenameOnlyMade: "Hier kan alleen een map worden hernoemd die in deze mappenkiezer is gemaakt.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 naam is gewijzigd zodat Windows deze accepteert.",
+    restoreRenamedMany: "{n} namen zijn gewijzigd zodat Windows ze accepteert.",
+    restoreRenamedTitle: "Namen gewijzigd zodat Windows ze accepteert (naam in de back-up, daarna naam op schijf):",
+    restoreRenamedAs: "hersteld als",
+    restoreRenamedMore: "en nog {n}, zie het logboek.",
+    knownLimitationsWindowsNames: "Back-ups gemaakt op Linux of macOS en hersteld op Windows: namen die Windows niet accepteert, worden gewijzigd, zodat er niets verloren gaat. Elk teken \\ : * ? \" < > | en elk stuurteken wordt _, een punt of spatie aan het eind van een naam wordt _, en een apparaatnaam (CON, PRN, AUX, NUL, COM0 tot en met COM9, LPT0 tot en met LPT9) krijgt _ na de basisnaam (con.txt wordt con_.txt). Is de nieuwe naam in die map al in gebruik, dan wordt (2), (3) enzovoort vóór de extensie toegevoegd. Een hernoemde map behoudt de inhoud. Elke wijziging staat in het logboek en in het bericht aan het einde van het herstel. Teruggekopieerd naar Linux houden de herstelde bestanden hun nieuwe namen.",
   },
   pt: {
     // Header
@@ -27961,6 +28065,14 @@ const translations = {
     fpRenameBtn: "Mudar o nome",
     fpShowHidden: "Mostrar itens ocultos",
     fpRenameOnlyMade: "Aqui só é possível mudar o nome de uma pasta criada neste navegador de pastas.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 nome foi alterado para que o Windows o aceite.",
+    restoreRenamedMany: "{n} nomes foram alterados para que o Windows os aceite.",
+    restoreRenamedTitle: "Nomes alterados para que o Windows os aceite (nome na cópia, depois nome no disco):",
+    restoreRenamedAs: "restaurado como",
+    restoreRenamedMore: "e mais {n}, consulte o registo.",
+    knownLimitationsWindowsNames: "Cópias feitas em Linux ou macOS e restauradas em Windows: os nomes que o Windows não aceita são alterados, para que nada se perca. Cada carácter \\ : * ? \" < > | e cada carácter de controlo passa a _, um ponto ou espaço no fim de um nome passa a _, e um nome de dispositivo (CON, PRN, AUX, NUL, COM0 a COM9, LPT0 a LPT9) recebe _ depois do nome base (con.txt passa a con_.txt). Se o novo nome já existir nessa pasta, é acrescentado (2), (3) e assim por diante antes da extensão. Uma pasta renomeada mantém o seu conteúdo. Cada alteração consta do registo e da mensagem mostrada no fim do restauro. Copiados de volta para Linux, os ficheiros restaurados mantêm os novos nomes.",
   },
   ro: {
     // Header
@@ -29964,6 +30076,14 @@ const translations = {
     fpRenameBtn: "Redenumire",
     fpShowHidden: "Afișare elemente ascunse",
     fpRenameOnlyMade: "Aici poate fi redenumit doar un dosar creat în acest navigator de dosare.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 nume a fost schimbat pentru ca Windows să îl accepte.",
+    restoreRenamedMany: "{n} nume au fost schimbate pentru ca Windows să le accepte.",
+    restoreRenamedTitle: "Nume schimbate pentru ca Windows să le accepte (numele din copia de rezervă, apoi numele de pe disc):",
+    restoreRenamedAs: "restaurat ca",
+    restoreRenamedMore: "și încă {n}, consultați jurnalul.",
+    knownLimitationsWindowsNames: "Copii de rezervă făcute pe Linux sau macOS și restaurate pe Windows: numele pe care Windows nu le acceptă sunt schimbate, astfel încât nimic să nu se piardă. Fiecare caracter \\ : * ? \" < > | și fiecare caracter de control devine _, un punct sau un spațiu la sfârșitul unui nume devine _, iar un nume de dispozitiv (CON, PRN, AUX, NUL, de la COM0 la COM9, de la LPT0 la LPT9) primește _ după numele de bază (con.txt devine con_.txt). Dacă noul nume este deja folosit în acel folder, se adaugă (2), (3) și așa mai departe înaintea extensiei. Un folder redenumit își păstrează conținutul. Fiecare schimbare apare în jurnal și în mesajul afișat la sfârșitul restaurării. Copiate înapoi pe Linux, fișierele restaurate își păstrează noile nume.",
   },
   sk: {
     // Header
@@ -31976,6 +32096,14 @@ const translations = {
     fpRenameBtn: "Premenovať",
     fpShowHidden: "Zobraziť skryté položky",
     fpRenameOnlyMade: "Tu je možné premenovať iba priečinok vytvorený v tomto prehliadači priečinkov.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 názov bol zmenený, aby ho Windows prijal.",
+    restoreRenamedMany: "Počet názvov zmenených, aby ich Windows prijal: {n}.",
+    restoreRenamedTitle: "Názvy zmenené, aby ich Windows prijal (názov v zálohe, potom názov na disku):",
+    restoreRenamedAs: "obnovené ako",
+    restoreRenamedMore: "a ďalších {n}, pozrite protokol.",
+    knownLimitationsWindowsNames: "Zálohy vytvorené v Linuxe alebo macOS a obnovené vo Windows: názvy, ktoré Windows neprijíma, sa zmenia, aby sa nič nestratilo. Každý znak \\ : * ? \" < > | a každý riadiaci znak sa zmení na _, bodka alebo medzera na konci názvu sa zmení na _ a názov zariadenia (CON, PRN, AUX, NUL, COM0 až COM9, LPT0 až LPT9) dostane _ za svoj základný názov (z con.txt sa stane con_.txt). Ak je nový názov v danom priečinku už obsadený, pred príponu sa pridá (2), (3) a tak ďalej. Premenovaný priečinok si ponechá svoj obsah. Každá zmena je uvedená v protokole a v správe zobrazenej po dokončení obnovy. Po skopírovaní späť do Linuxu si obnovené súbory ponechajú nové názvy.",
   },
   tr: {
     // Header
@@ -33965,6 +34093,14 @@ const translations = {
     fpRenameBtn: "Yeniden adlandır",
     fpShowHidden: "Gizli öğeleri göster",
     fpRenameOnlyMade: "Burada yalnızca bu klasör tarayıcısında oluşturulan bir klasör yeniden adlandırılabilir.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "Windows'un kabul etmesi için 1 ad değiştirildi.",
+    restoreRenamedMany: "Windows'un kabul etmesi için {n} ad değiştirildi.",
+    restoreRenamedTitle: "Windows'un kabul etmesi için değiştirilen adlar (yedekteki ad, ardından diskteki ad):",
+    restoreRenamedAs: "şu adla geri yüklendi:",
+    restoreRenamedMore: "ve {n} tane daha, günlüğe bakın.",
+    knownLimitationsWindowsNames: "Linux veya macOS üzerinde alınıp Windows üzerinde geri yüklenen yedekler: Windows'un kabul etmediği adlar, hiçbir şey kaybolmasın diye değiştirilir. Her \\ : * ? \" < > | karakteri ve her denetim karakteri _ olur, bir adın sonundaki nokta veya boşluk _ olur ve bir aygıt adı (CON, PRN, AUX, NUL, COM0 ile COM9 arası, LPT0 ile LPT9 arası) temel adından sonra _ alır (con.txt, con_.txt olur). Yeni ad o klasörde zaten kullanılıyorsa uzantıdan önce (2), (3) ve benzeri eklenir. Yeniden adlandırılan bir klasör içeriğini korur. Her değişiklik günlükte ve geri yükleme bittiğinde gösterilen iletide listelenir. Linux'a geri kopyalanan dosyalar yeni adlarını korur.",
   },
   uk: {
     // Header
@@ -35991,6 +36127,14 @@ const translations = {
     fpRenameBtn: "Перейменувати",
     fpShowHidden: "Показувати приховані елементи",
     fpRenameOnlyMade: "Тут можна перейменувати лише папку, створену в цьому переглядачі папок.",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "1 назву змінено, щоб Windows її прийняла.",
+    restoreRenamedMany: "Змінено назв, щоб Windows їх прийняла: {n}.",
+    restoreRenamedTitle: "Назви, змінені, щоб Windows їх прийняла (назва в резервній копії, потім назва на диску):",
+    restoreRenamedAs: "відновлено як",
+    restoreRenamedMore: "і ще {n}, див. журнал.",
+    knownLimitationsWindowsNames: "Резервні копії, створені в Linux або macOS і відновлені в Windows: назви, які Windows не приймає, змінюються, щоб нічого не загубилося. Кожен символ \\ : * ? \" < > | і кожен керівний символ стає _, крапка або пробіл у кінці назви стає _, а назва пристрою (CON, PRN, AUX, NUL, від COM0 до COM9, від LPT0 до LPT9) отримує _ після основної назви (con.txt стає con_.txt). Якщо нова назва в цій папці вже зайнята, перед розширенням додається (2), (3) і так далі. Перейменована папка зберігає свій вміст. Кожну зміну наведено в журналі та в повідомленні наприкінці відновлення. Скопійовані назад у Linux, відновлені файли зберігають нові назви.",
   },
   zh: {
     // Header
@@ -37975,6 +38119,14 @@ const translations = {
     fpRenameBtn: "重命名",
     fpShowHidden: "显示隐藏的项目",
     fpRenameOnlyMade: "此处只能重命名在此文件夹浏览器中创建的文件夹。",
+
+    // Names changed for Windows on restore (21/12/2026)
+    restoreRenamedOne: "已更改 1 个名称，以便 Windows 接受。",
+    restoreRenamedMany: "已更改 {n} 个名称，以便 Windows 接受。",
+    restoreRenamedTitle: "为便于 Windows 接受而更改的名称（备份中的名称，然后是磁盘上的名称）：",
+    restoreRenamedAs: "恢复为",
+    restoreRenamedMore: "另有 {n} 个，请查看日志。",
+    knownLimitationsWindowsNames: "在 Linux 或 macOS 上创建并在 Windows 上恢复的备份：Windows 不接受的名称会被更改，以免丢失任何内容。每个 \\ : * ? \" < > | 字符和控制字符都会变为 _，名称末尾的点或空格会变为 _，设备名称（CON、PRN、AUX、NUL、COM0 至 COM9、LPT0 至 LPT9）会在基本名称后加上 _（con.txt 变为 con_.txt）。如果新名称在该文件夹中已被使用，则在扩展名前添加 (2)、(3) 等。重命名的文件夹保留其内容。每项更改都会列在日志和恢复完成时显示的消息中。复制回 Linux 后，恢复的文件保留新名称。",
   }
 
 }

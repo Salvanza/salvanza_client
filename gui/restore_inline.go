@@ -141,6 +141,12 @@ type RestoreOptions struct {
 	// (Reports-tab history). Not called when extraction fails outright.
 	OnSummary func(files, dirs int, bytes int64)
 
+	// OnNameChange, when set, is told of each entry restored under another
+	// name because Windows refuses its own (a backup made on Linux or macOS
+	// restored on Windows): its path in the archive and the path it was
+	// restored to. Each is also written to the log.
+	OnNameChange func(archivePath, path string)
+
 	// VerifyAfterRestore re-reads every restored file once extraction is done
 	// and checks size and SHA-256 against what the snapshot delivered (stage
 	// "verifying"). A mismatch fails the restore but never deletes anything.
@@ -1443,7 +1449,10 @@ func selectionMatched(own []string, whereTo pbscommon.PathRewriter, kept bool, f
 			continue
 		}
 		if err := files.Each(func(_ int, f *pbscommon.PXARExtractedFile) bool {
-			matched = f.Path == want || strings.HasPrefix(f.Path, want+string(os.PathSeparator))
+			// By the archive path too: an entry Windows refuses the name of is
+			// restored under another one (pbscommon winnames.go).
+			matched = f.Path == want || strings.HasPrefix(f.Path, want+string(os.PathSeparator)) ||
+				f.ArchivePath == inc || strings.HasPrefix(f.ArchivePath, inc+"/")
 			return !matched
 		}); err != nil || matched {
 			return matched, err
@@ -1533,6 +1542,15 @@ func (w *RestoreWarnings) Detail() string {
 // warnings given: shown in amber, not green.
 func completedWithWarnings(what string, warns []string) string {
 	return fmt.Sprintf("%s completed with warnings: %s. See the log.", what, strings.Join(warns, "; "))
+}
+
+// renamedMessage says how many entries were restored under another name,
+// because Windows refuses theirs.
+func renamedMessage(n int) string {
+	if n == 1 {
+		return "1 name was changed so that Windows accepts it:"
+	}
+	return fmt.Sprintf("%d names were changed so that Windows accepts them:", n)
 }
 
 // restoreWarningsOf is err as RestoreWarnings (nil when it is not one).
@@ -2062,6 +2080,14 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 			if opts.OnFile != nil {
 				reader.SetFileCallback(opts.OnFile)
 			}
+			// A name Windows refuses is changed so that Windows takes it,
+			// and each change is logged.
+			reader.SetNameChangeCallback(func(archivePath, path string) {
+				writeBackupLog(pbscommon.NameChangeLine(archivePath, path))
+				if opts.OnNameChange != nil {
+					opts.OnNameChange(archivePath, path)
+				}
+			})
 			reader.SetProgressCallback(func(doneBytes int64) {
 				uiMu.Lock()
 				defer uiMu.Unlock()

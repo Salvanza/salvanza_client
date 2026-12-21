@@ -422,6 +422,16 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 	if o.verbose {
 		reader.SetFileCallback(func(p string) { fmt.Fprintln(os.Stderr, p) })
 	}
+	// On Windows a name Windows refuses (a backup made on Linux or macOS) is
+	// changed so that Windows takes it: each one listed with -verbose, the
+	// first ones at the end.
+	var renamed pbscommon.NameChanges
+	reader.SetNameChangeCallback(func(archivePath, path string) {
+		renamed.Add(archivePath, path)
+		if o.verbose {
+			fmt.Fprintln(os.Stderr, pbscommon.NameChangeLine(archivePath, path))
+		}
+	})
 
 	// The file this program puts at the root of every archive it writes
 	// (the folder's original path) is its own bookkeeping, not restored.
@@ -531,6 +541,16 @@ func extractPxar(o *pbsOpts, rc *pbscommon.PBSClient, m *pbscommon.BackupManifes
 		msg += fmt.Sprintf("; %d not restored on this system, for example %s", leftOut, firstLeft)
 	}
 	fmt.Fprintln(os.Stderr, msg+metaNote)
+	if n, _ := renamed.Result(); n > 0 {
+		if n == 1 {
+			fmt.Fprintln(os.Stderr, "1 name was changed so that Windows accepts it:")
+		} else {
+			fmt.Fprintf(os.Stderr, "%d names were changed so that Windows accepts them:\n", n)
+		}
+		for _, l := range renamed.Lines("and %d more (add -verbose to list them all)") {
+			fmt.Fprintln(os.Stderr, "  "+l)
+		}
+	}
 	// Encrypted (EFS) files: recreated encrypted, or kept as <name>.efs, and
 	// which certificate the restoring account lacks.
 	for _, l := range fin.EFS.Lines {
