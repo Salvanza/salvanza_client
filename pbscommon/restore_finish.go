@@ -142,6 +142,9 @@ func (c RestoreChoices) OverwriteRewriter(reader *PXARReader, includes []string,
 		if dst == "" {
 			return ""
 		}
+		// On Windows, the name the entry gets (winnames.go): what is looked
+		// at is what the extraction writes to.
+		dst = reader.win.path(p, dst)
 		// The place first: nothing is looked at through a link that is not
 		// followed (throughOtherLink, a link guard).
 		if reader.placeRefused(p, dst, false) != "" {

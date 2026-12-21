@@ -173,29 +173,5 @@ func hasReservedName(path string) bool {
 	return false
 }
 
-// isReservedName reports whether Windows takes name for a device: CON, PRN,
-// AUX, NUL, COM0 to COM9, LPT0 to LPT9 (also with a superscript 1, 2 or 3),
-// CONIN$ and CONOUT$, in any case, alone or before an extension, and with
-// trailing spaces or dots ignored ("nul", "NUL.txt", "com1 .log").
-func isReservedName(name string) bool {
-	if i := strings.IndexByte(name, '.'); i >= 0 {
-		name = name[:i]
-	}
-	name = strings.TrimRight(name, " ")
-	switch strings.ToUpper(name) {
-	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
-		return true
-	}
-	if len(name) < 4 {
-		return false
-	}
-	head := strings.ToUpper(name[:3])
-	if head != "COM" && head != "LPT" {
-		return false
-	}
-	switch name[3:] {
-	case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "\u00b9", "\u00b2", "\u00b3":
-		return true
-	}
-	return false
-}
+// isReservedName is in winnames.go: the restore's own renaming uses it on
+// every system's tests.

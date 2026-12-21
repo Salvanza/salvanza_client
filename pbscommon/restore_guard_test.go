@@ -137,8 +137,9 @@ func TestEntryNamedThroughALink(t *testing.T) {
 	}
 }
 
-// A name Windows does not allow leaves nothing at the destination, least of all
-// an empty file in the place of another entry.
+// A colon in a name is restored as "_" on Windows (winnames.go): never a file
+// called what is before it with a data stream called what is after it, least
+// of all in the place of another entry.
 func TestColonInAName(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("a name like any other here")
@@ -153,18 +154,21 @@ func TestColonInAName(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if b, err := os.ReadFile(filepath.Join(dest, "abcde")); err != nil || string(b) != "in abcde" || dirNames(t, dest) != "abcde" {
+			if b, err := os.ReadFile(filepath.Join(dest, "abcde")); err != nil || string(b) != "in abcde" || dirNames(t, dest) != "Abcde_stream Build_a abcde" {
 				t.Errorf("parallel=%v %+v: abcde holds %q (%v), there: %s", parallel, kinds, b, err, dirNames(t, dest))
 			}
-			if got := failedNames(files); got != "Abcde:stream Build:a inside" {
+			if b, err := os.ReadFile(filepath.Join(dest, "Build_a", "inside")); err != nil || string(b) != "in Build:a/inside" {
+				t.Errorf("parallel=%v %+v: inside holds %q (%v)", parallel, kinds, b, err)
+			}
+			if got := failedNames(files); got != "" {
 				t.Errorf("parallel=%v %+v: failed %s", parallel, kinds, got)
 			}
 		}
 	}
 }
 
-// So does a name with a backslash, which would lead into a folder of its own, or
-// through a link.
+// So is a backslash, which would otherwise lead into a folder of its own, or
+// through a link: nothing goes through the link.
 func TestBackslashInAName(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("a name like any other here")
@@ -173,9 +177,9 @@ func TestBackslashInAName(t *testing.T) {
 	archive = bytes.ReplaceAll(archive, []byte("BuildXa"), []byte(`Build\a`))
 	for _, parallel := range []bool{false, true} {
 		dest, outside := t.TempDir(), t.TempDir()
-		want := "plain"
+		want := "Build_a folder_evil plain"
 		if os.Symlink(outside, filepath.Join(dest, "Folder")) == nil {
-			want = "Folder plain"
+			want = "Build_a Folder folder_evil plain"
 		}
 		files, err := extractSome(t, NewPXARReader(archive), nil, dest, parallel, OverwriteAll())
 		if err != nil {
@@ -184,14 +188,11 @@ func TestBackslashInAName(t *testing.T) {
 		if got := dirNames(t, dest); got != want || dirNames(t, outside) != "" {
 			t.Errorf("parallel=%v: there: %s, behind the link: %s", parallel, got, dirNames(t, outside))
 		}
-		n := 0
-		for _, f := range files {
-			if f.Skipped && strings.Contains(f.SkipReason(), "backslash") {
-				n++
-			}
+		if got := failedNames(files); got != "" {
+			t.Errorf("parallel=%v: failed %s", parallel, got)
 		}
-		if n != 3 {
-			t.Errorf("parallel=%v: %d reported, want 3: %+v", parallel, n, files)
+		if b, err := os.ReadFile(filepath.Join(dest, "Build_a", "inside")); err != nil || string(b) != `in Build\a/inside` {
+			t.Errorf("parallel=%v: inside holds %q (%v)", parallel, b, err)
 		}
 	}
 }

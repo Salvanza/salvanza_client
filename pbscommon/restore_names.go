@@ -44,6 +44,10 @@ type restoreNames struct {
 	// and link before it is made there (placeRefused): "" lets it be made,
 	// otherwise the reason it is left out.
 	placeGuard func(fullPath string) string
+	// win gives the entries of an extraction on Windows names Windows takes
+	// (winnames.go). Kept when a walk starts again, so every entry keeps the
+	// name it was given. Touched only by the walk.
+	win winNames
 }
 
 // SetLinkGuard makes the restore ask guard about each symbolic link or

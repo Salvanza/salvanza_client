@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -489,16 +490,25 @@ func TestPXARExtractRefusesPathTraversal(t *testing.T) {
 			refused[e.Path] = true
 		}
 	}
-	for _, want := range []string{
+	wants := []string{
 		"../pwned.txt",
 		"a/../../also-pwned.txt",
 		"/abs-pwned.txt",
-		`C:\\windows\\evil.txt`,
 		// Intermediate directory records of the traversal are hostile too.
 		"..",
 		"a/..",
 		"a/../..",
-	} {
+	}
+	if runtime.GOOS == "windows" {
+		// On Windows the colon and backslashes of this one name are
+		// changed to "_" (winnames.go), so it is a plain file in dest.
+		if s := readFile(t, filepath.Join(dest, "C___windows__evil.txt")); s != "escaped\n" {
+			t.Errorf("C___windows__evil.txt = %q, want the archive content", s)
+		}
+	} else {
+		wants = append(wants, `C:\\windows\\evil.txt`)
+	}
+	for _, want := range wants {
 		if !refused[want] {
 			t.Errorf("entry %q was not refused; refused set: %v", want, refused)
 		}

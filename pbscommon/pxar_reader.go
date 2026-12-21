@@ -132,6 +132,11 @@ type PXARReader struct {
 	dirInit func(archivePath, osPath string) string
 
 	restoreNames
+	// onNameChange is told of each entry given a name Windows takes
+	// (SetNameChangeCallback); winSpan is the folder archiveHas looked in
+	// last (winnames_reader.go).
+	onNameChange func(archivePath, path string)
+	winSpan      winSpan
 	// replaceThere: this extraction may overwrite, though with keepFiles only
 	// links do (placeNamedEFS).
 	replaceThere bool
@@ -1828,6 +1833,8 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 	if rewriter == nil {
 		return nil, fmt.Errorf("path rewriter required")
 	}
+	pr.beginWinNames()
+	defer pr.endWinNames()
 	includes := NormalizeIncludes(includePaths)
 	sel := pr.selectionOf(includes)
 	defer pr.readAheadFor(includes)()
@@ -1845,7 +1852,7 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 		// root once joined (absolute, drive-rooted, UNC, or containing "..").
 		// rewriter(root + cleanRelative) cannot escape root, so validating the
 		// entry path here protects all restore modes uniformly.
-		if isUnsafeArchivePath(e.Path) {
+		if pr.unsafeArchivePath(e.Path) {
 			extracted.Append(PXARExtractedFile{
 				Path: e.Path, IsDir: e.IsDir,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: "unsafe archive path refused (possible traversal)"},
@@ -1859,6 +1866,8 @@ func (pr *PXARReader) extractWithRewriter(rewriter PathRewriter, includePaths []
 			// selection root). Not a skip — just not visible at the target.
 			return nil
 		}
+		// On Windows, a name Windows refuses is changed (winnames.go).
+		fullPath = pr.win.path(e.Path, fullPath)
 
 		if why := pr.linkInPath(e, fullPath); why != "" {
 			extracted.Append(PXARExtractedFile{
@@ -2166,7 +2175,7 @@ func (pr *PXARReader) makeHardlinks(links []pendingHardlink, extracted *Extracte
 			fail(fmt.Sprintf("hard link not made: %v", readErr), false)
 			continue
 		}
-		if !ok || isUnsafeArchivePath(l.e.HardlinkTarget) {
+		if !ok || pr.unsafeArchivePath(l.e.HardlinkTarget) {
 			fail(fmt.Sprintf("hard link not made: the file it is another name of, %s, is not part of this restore", l.e.HardlinkTarget), false)
 			continue
 		}
@@ -2357,6 +2366,8 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 	if workers <= 0 {
 		workers = 4
 	}
+	pr.beginWinNames()
+	defer pr.endWinNames()
 	includes := NormalizeIncludes(includePaths)
 	sel := pr.selectionOf(includes)
 	defer pr.readAheadFor(includes)()
@@ -2444,7 +2455,7 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 		if !sel.matches(e.Path) {
 			return nil
 		}
-		if isUnsafeArchivePath(e.Path) {
+		if pr.unsafeArchivePath(e.Path) {
 			appendResult(PXARExtractedFile{
 				Path: e.Path, IsDir: e.IsDir,
 				Skipped: true, Ext: &PXARFileExtras{SkipReason: "unsafe archive path refused (possible traversal)"},
@@ -2455,6 +2466,8 @@ func (pr *PXARReader) extractWithRewriterParallel(rewriter PathRewriter, include
 		if fullPath == "" {
 			return nil
 		}
+		// On Windows, a name Windows refuses is changed (winnames.go).
+		fullPath = pr.win.path(e.Path, fullPath)
 		if why := pr.linkInPath(e, fullPath); why != "" {
 			appendResult(PXARExtractedFile{
 				Path: fullPath, IsDir: e.IsDir,

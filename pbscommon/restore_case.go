@@ -193,8 +193,10 @@ func (pr *restoreNames) namesRefused(archivePath, fullPath string, folder bool) 
 		// The archive's own place: a link there is the guard's to allow.
 		return pr.rootThroughLink(fullPath, true)
 	}
-	names := strings.Split(archivePath, "/")
-	if runtime.GOOS == "windows" && strings.ContainsAny(archivePath, `:\`) {
+	// The names as they are on disk: a restore on Windows changes those Windows
+	// refuses (winnames.go), and only one it could not change is refused here.
+	names := pr.win.diskNames(archivePath)
+	if runtime.GOOS == "windows" && strings.ContainsAny(strings.Join(names, "/"), `:\`) {
 		// For a colon Windows would make a file called what is before it, with a
 		// data stream called what is after it, and leave that empty file there. A
 		// backslash would put the file into a folder, or through a link, that the
