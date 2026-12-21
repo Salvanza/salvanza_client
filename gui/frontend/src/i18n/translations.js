@@ -1953,6 +1953,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Les sauvegardes ponctuelles ne peuvent pas être utilisées ici : elles ne gardent aucune liste de dossiers à comparer avec le disque.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Aucun jeu de sauvegarde n'existe encore sur cet ordinateur.",
+    setPickerNoneOption: "Aucun jeu de sauvegarde sur cet ordinateur",
+    setPickerGoBackup: "Aller à la page Sauvegarde",
   },
   en: {
     // Header
@@ -3898,6 +3903,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "One-off backups cannot be used here: they keep no list of folders to compare with the disk.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "No Backup Sets exist on this computer yet.",
+    setPickerNoneOption: "No Backup Sets on this computer yet",
+    setPickerGoBackup: "Go to the Backup page",
   },
   it: {
     // Header
@@ -5865,6 +5875,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "I backup singoli non si possono usare qui: non conservano un elenco di cartelle da confrontare con il disco.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Su questo computer non esiste ancora alcun set di backup.",
+    setPickerNoneOption: "Nessun set di backup su questo computer",
+    setPickerGoBackup: "Vai alla pagina Backup",
   },
   de: {
     // Header
@@ -7820,6 +7835,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Einmalige Sicherungen können hier nicht verwendet werden: Sie speichern keine Ordnerliste, die mit dem Datenträger verglichen werden kann.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Auf diesem Computer gibt es noch keine Sicherungssätze.",
+    setPickerNoneOption: "Noch keine Sicherungssätze auf diesem Computer",
+    setPickerGoBackup: "Zur Seite Sicherung",
   },
   pl: {
     // Header
@@ -9811,6 +9831,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Jednorazowych kopii nie można tu użyć: nie przechowują listy folderów do porównania z dyskiem.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Na tym komputerze nie ma jeszcze żadnych zestawów kopii.",
+    setPickerNoneOption: "Brak zestawów kopii na tym komputerze",
+    setPickerGoBackup: "Przejdź do strony Kopia zapasowa",
   },
   es: {
     // Header
@@ -11768,6 +11793,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Las copias puntuales no se pueden usar aquí: no guardan una lista de carpetas que comparar con el disco.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Todavía no existe ningún conjunto de copia en este equipo.",
+    setPickerNoneOption: "Aún no hay conjuntos de copia en este equipo",
+    setPickerGoBackup: "Ir a la página Copia de seguridad",
   },
   bg: {
     // Header
@@ -13721,6 +13751,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Еднократните архиви не могат да се използват тук: те не пазят списък с папки за сравнение с диска.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "На този компютър все още няма архивни набори.",
+    setPickerNoneOption: "Все още няма архивни набори на този компютър",
+    setPickerGoBackup: "Към страницата Архивиране",
   },
   cs: {
     // Header
@@ -15685,6 +15720,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Jednorázové zálohy zde nelze použít: neuchovávají seznam složek k porovnání s diskem.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Na tomto počítači zatím neexistují žádné sady záloh.",
+    setPickerNoneOption: "Na tomto počítači zatím nejsou žádné sady záloh",
+    setPickerGoBackup: "Přejít na stránku Zálohování",
   },
   el: {
     // Header
@@ -17655,6 +17695,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Τα εφάπαξ αντίγραφα ασφαλείας δεν μπορούν να χρησιμοποιηθούν εδώ: δεν κρατούν λίστα φακέλων για σύγκριση με τον δίσκο.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Δεν υπάρχουν ακόμη σύνολα αντιγράφων ασφαλείας σε αυτόν τον υπολογιστή.",
+    setPickerNoneOption: "Δεν υπάρχουν ακόμη σύνολα αντιγράφων σε αυτόν τον υπολογιστή",
+    setPickerGoBackup: "Μετάβαση στη σελίδα Αντίγραφα ασφαλείας",
   },
   hu: {
     // Header
@@ -19608,6 +19653,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Az egyszeri mentések itt nem használhatók: nem tárolnak mappalistát, amelyet a lemezzel össze lehetne vetni.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Ezen a számítógépen még nincs mentési készlet.",
+    setPickerNoneOption: "Még nincs mentési készlet ezen a számítógépen",
+    setPickerGoBackup: "Ugrás a Mentés oldalra",
   },
   lv: {
     // Header
@@ -21572,6 +21622,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Vienreizējos dublējumus šeit nevar izmantot: tie neglabā mapju sarakstu salīdzināšanai ar disku.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Šajā datorā vēl nav nevienas dublējumu kopas.",
+    setPickerNoneOption: "Šajā datorā vēl nav dublējumu kopu",
+    setPickerGoBackup: "Atvērt lapu Dublēšana",
   },
   lt: {
     // Header
@@ -23539,6 +23594,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Vienkartinių atsarginių kopijų čia naudoti negalima: jose nesaugomas aplankų sąrašas, kurį būtų galima palyginti su disku.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Šiame kompiuteryje dar nėra atsarginių kopijų rinkinių.",
+    setPickerNoneOption: "Šiame kompiuteryje dar nėra rinkinių",
+    setPickerGoBackup: "Eiti į puslapį Atsarginės kopijos",
   },
   nl: {
     // Header
@@ -25492,6 +25552,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Eenmalige back-ups kunnen hier niet worden gebruikt: ze bewaren geen lijst met mappen om met de schijf te vergelijken.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Er bestaan nog geen back-upsets op deze computer.",
+    setPickerNoneOption: "Nog geen back-upsets op deze computer",
+    setPickerGoBackup: "Naar de pagina Back-up",
   },
   pt: {
     // Header
@@ -27457,6 +27522,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "As cópias pontuais não podem ser usadas aqui: não guardam uma lista de pastas para comparar com o disco.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Ainda não existe nenhum conjunto de cópia neste computador.",
+    setPickerNoneOption: "Ainda não há conjuntos de cópia neste computador",
+    setPickerGoBackup: "Ir para a página Cópia de segurança",
   },
   ro: {
     // Header
@@ -29424,6 +29494,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Copiile de rezervă unice nu pot fi folosite aici: nu păstrează o listă de foldere de comparat cu discul.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Pe acest computer nu există încă niciun set de copii de rezervă.",
+    setPickerNoneOption: "Încă nu există seturi de copii pe acest computer",
+    setPickerGoBackup: "Mergi la pagina Copiere de rezervă",
   },
   sk: {
     // Header
@@ -31400,6 +31475,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Jednorazové zálohy tu nemožno použiť: neuchovávajú zoznam priečinkov na porovnanie s diskom.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Na tomto počítači zatiaľ neexistujú žiadne sady záloh.",
+    setPickerNoneOption: "Na tomto počítači zatiaľ nie sú žiadne sady záloh",
+    setPickerGoBackup: "Prejsť na stránku Zálohovanie",
   },
   tr: {
     // Header
@@ -33353,6 +33433,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Tek seferlik yedekler burada kullanılamaz: diskle karşılaştırılacak bir klasör listesi tutmazlar.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "Bu bilgisayarda henüz hiç yedekleme kümesi yok.",
+    setPickerNoneOption: "Bu bilgisayarda henüz yedekleme kümesi yok",
+    setPickerGoBackup: "Yedekleme sayfasına git",
   },
   uk: {
     // Header
@@ -35343,6 +35428,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "Одноразові резервні копії тут не можна використати: вони не зберігають списку папок для порівняння з диском.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "На цьому комп'ютері ще немає жодного набору резервних копій.",
+    setPickerNoneOption: "На цьому комп'ютері ще немає наборів резервних копій",
+    setPickerGoBackup: "Перейти на сторінку Резервне копіювання",
   },
   zh: {
     // Header
@@ -37291,6 +37381,11 @@ const translations = {
 
     // Screens whose text was English only until 21/12/2026
     setPickerNoOneOff: "一次性备份不能在此使用：它们不保存可与磁盘比较的文件夹列表。",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoneTitle: "此计算机上还没有任何备份集。",
+    setPickerNoneOption: "此计算机上还没有备份集",
+    setPickerGoBackup: "转到“备份”页面",
   }
 
 }

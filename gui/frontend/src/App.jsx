@@ -4600,6 +4600,7 @@ function App() {
     t, tl, formatBytesDual, WaitBar, EventsOn, showStatus, restartAsAdmin,
     ListSetSnapshots, ScanUndelete, StartUndelete, CancelSetScan, PreviewRollback, StartRollback,
     ListRollbacks, UndoRollback, DeleteRollbackCopies, OpenRestoreDestDialog,
+    goToBackup: () => setActiveTab('backup'),
     // The web page picks a folder with its own browser (FolderPicker.jsx).
     pickDestFolder: IN_WEB_PAGE
       ? (start) => pickFolder({ title: tl('fpUndeleteTitle', 'Put the files in which folder?'), start })

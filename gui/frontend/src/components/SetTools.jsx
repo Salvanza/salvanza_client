@@ -107,15 +107,23 @@ export function SetPicker({ ui, jobs, value, onChange }) {
   return (
     <div className="form-group">
       <label htmlFor={`setpick-${ui.idSuffix || ''}`}>{tl('setPickerLabel', 'Backup Set')}</label>
-      {/* Above the list, not under it: an open list covered it. */}
+      {/* With none, a box above the list says so plainly (an open list
+          covered a note under it, and a small grey line was missed). */}
       {sets.length === 0 && (
-        <p style={{fontSize: '13px', color: 'var(--fg-718096, #718096)', margin: '0 0 6px'}}>
-          {tl('setPickerNoneAny', 'There are no Backup Sets yet. Create one on the Backup page.')}{' '}
+        <div className="info-box" role="status" style={{margin: '0 0 8px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)'}}>
+          <strong>{tl('setPickerNoneTitle', 'No Backup Sets exist on this computer yet.')}</strong>{' '}
           {tl('setPickerNoOneOff', 'One-off backups cannot be used here: they keep no list of folders to compare with the disk.')}
-        </p>
+          {ui.goToBackup && (
+            <div style={{marginTop: '8px'}}>
+              <button type="button" className="btn btn-secondary" style={{margin: 0}} onClick={ui.goToBackup}>
+                {tl('setPickerGoBackup', 'Go to the Backup page')}
+              </button>
+            </div>
+          )}
+        </div>
       )}
       <select id={`setpick-${ui.idSuffix || ''}`} value={value || ''} onChange={(e) => onChange(e.target.value)} disabled={sets.length === 0}>
-        <option value="">{tl('setPickerChooseAny', 'Choose a Backup Set...')}</option>
+        <option value="">{sets.length === 0 ? tl('setPickerNoneOption', 'No Backup Sets on this computer yet') : tl('setPickerChooseAny', 'Choose a Backup Set...')}</option>
         {sets.map(j => (
           <option key={j.id} value={j.id} title={`${j.name} (${describe(j)})`}>{short(j)}</option>
         ))}
