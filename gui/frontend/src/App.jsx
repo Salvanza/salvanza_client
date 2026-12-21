@@ -6866,7 +6866,7 @@ function App() {
                 {t('vssAdminHint')}
               </div>
             )}
-            {config.usevss && systemInfo.service_available && (
+            {config.usevss && systemInfo.service_available && (systemInfo.os === 'windows' || !systemInfo.os) && (
               <div className="info-box" style={{marginTop: '10px', backgroundColor: 'var(--bg-d1ecf1, #d1ecf1)', borderColor: 'var(--bd-bee5eb, #bee5eb)'}}>
                 <Icon name="info" /> <strong>{t('vssServiceAvailable')}</strong><br/>
                 {t('vssServiceHint')}

@@ -241,7 +241,13 @@ func TestWebImportSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, p := range []string{badDisk, notSettings, filepath.Join(r.dir, "missing.json")} {
+	// A folder that is not a full path here: a share with no saved login
+	// (on Linux, \\server\share is no full path at all), and a relative one.
+	shareNoLogin := write("share.json", SettingsBundle{BundleVersion: 1, Config: &Config{},
+		ScheduledJobs: []ScheduledJob{{ID: "s1", Name: "Share", BackupID: "s1", BackupType: "directory", BackupDirs: []string{`\\nas-nologin\share\docs`}, ScheduleMode: "manual"}}})
+	relative := write("relative.json", SettingsBundle{BundleVersion: 1, Config: &Config{},
+		ScheduledJobs: []ScheduledJob{{ID: "r1", Name: "Relative", BackupID: "r1", BackupType: "directory", BackupDirs: []string{"docs"}, ScheduleMode: "manual"}}})
+	for _, p := range []string{badDisk, notSettings, filepath.Join(r.dir, "missing.json"), shareNoLogin, relative} {
 		if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, p)); err == nil {
 			t.Fatalf("%s imported", p)
 		}
