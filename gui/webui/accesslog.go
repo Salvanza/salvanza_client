@@ -84,6 +84,9 @@ const (
 	// The settings exported from the page as a download: whether the
 	// passwords and tokens were in it, never what they are.
 	EventSettingsExported = "settings-exported"
+	// A one-off backup started from the page: the backup ID, the folders or
+	// disks, and the backup server.
+	EventBackupStarted = "backup-started"
 )
 
 // Log writes one event. detail is free text (no secrets); fields are more

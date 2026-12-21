@@ -227,8 +227,8 @@ if (window.runtime) {
 }
 
 // The service's web page (gui/webui/static/shim.js sets this before the app
-// starts). What only the app on the computer itself can do yet (restores,
-// one-off backups, file dialogs) is greyed out there, with WEB_NOT_YET as
+// starts). What only the app on the computer itself can do yet (the file
+// dialogs, splitting a one-off backup) is greyed out there, with WEB_NOT_YET as
 // its note; the desktop app is unchanged.
 const IN_WEB_PAGE = !!window.__SALVANZA_WEB__
 const WEB_NOT_YET = 'Not available in the web page yet; use the app on this machine.'
@@ -3387,7 +3387,7 @@ function App() {
     // C:\ can no longer hang on the analysis. When it's on, executeSplitBackup runs
     // the (bounded, progress-reporting) size analysis the user asked for, then runs
     // one backup per part. Subsequent backups are left unsplit (full).
-    if (splitFirstBackup && backupType === 'directory' && backupMode === 'oneshot') {
+    if (splitFirstBackup && !IN_WEB_PAGE && backupType === 'directory' && backupMode === 'oneshot') {
       await executeSplitBackup(dirList)
       return
     }
@@ -5925,13 +5925,14 @@ function App() {
                 >
                   {t('addNewBackupSet')}
                 </button>
-                <WebOff tip={webNotYet}>
                 <button
                   className="btn btn-secondary"
-                  disabled={serviceBlocked || IN_WEB_PAGE}
-                  title={webNotYet || serviceBlockedTip}
+                  disabled={serviceBlocked}
+                  title={serviceBlockedTip}
                   onClick={() => {
                     setBackupMode('oneshot')
+                    // The web page cannot follow a split's parts yet.
+                    if (IN_WEB_PAGE) setSplitFirstBackup(false)
                     setOneOffComment('')
                     setMachineAsVM(false)
                     setVmIdNumber('')
@@ -5942,7 +5943,6 @@ function App() {
                 >
                   {t('oneOffBackup')}
                 </button>
-                </WebOff>
                 <span style={{fontSize: '13px', color: 'var(--fg-666666, #666)'}}>{t('manageBackupSetsHint')}</span>
               </div>
 
@@ -7088,14 +7088,17 @@ function App() {
 
           {backupType === 'directory' && backupMode === 'oneshot' && (
             <div className="form-group">
-              <label>
+              <WebOff tip={webNotYet}>
+              <label title={webNotYet}>
                 <input
                   type="checkbox"
-                  checked={splitFirstBackup}
+                  checked={splitFirstBackup && !IN_WEB_PAGE}
+                  disabled={IN_WEB_PAGE}
                   onChange={(e) => setSplitFirstBackup(e.target.checked)}
                 />
                 {t('splitFirstBackup')}
               </label>
+              </WebOff>
               <div className="info-box" style={{marginTop: '10px', backgroundColor: 'var(--bg-f8f9fa, #f8f9fa)', borderColor: 'var(--bd-dee2e6, #dee2e6)'}}>
                 <Icon name="info" /> {t('splitFirstBackupHint')}
               </div>
@@ -7128,7 +7131,7 @@ function App() {
               Set (the Save buttons above) never gates on backupRunning/progress:
               found live 2026-09-25, a run that left progress stuck between 0
               and 100 kept Save disabled for every later add/edit. */}
-          <button className="btn" onClick={handleStartBackup} disabled={IN_WEB_PAGE || backupRunning || (progress > 0 && progress < 100)} title={webNotYet}>
+          <button className="btn" onClick={handleStartBackup} disabled={backupRunning || (progress > 0 && progress < 100)}>
             {backupRunning || (progress > 0 && progress < 100) ? <><Icon name="clock" /> {t('backupInProgress')}</> : t('startBackup')}
           </button>
           <button className="btn btn-secondary" onClick={handleStopBackup} disabled={!backupRunning}>{t('stopBackup')}</button>

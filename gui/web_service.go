@@ -72,6 +72,8 @@ var webCallNames = []string{
 	"EncryptionKeyFileData",
 	// Export Settings, as the browser's download (a CallerFunc, web_servers.go)
 	"ExportSettingsForAPI",
+	// One-off Backup, started in the background (CallerFuncs, web_backup.go)
+	"StartBackup", "StartMachineBackup",
 	// Backup Sets, runs, history and logs
 	"GetScheduledJobs", "SaveScheduledJob", "UpdateScheduledJob", "DeleteScheduledJob", "SetScheduledJobEnabled",
 	"RunScheduledJobNow", "RunScheduledJobNowRead", "GetJobHistory", "GetLastBackupDirs", "DryRunBackupSet",
@@ -575,6 +577,9 @@ func (w *webService) dispatcher() (*webui.Dispatcher, error) {
 	// Backup servers and encryption keys: the password again, and logged
 	// (web_servers.go).
 	if err := webServerCalls(a, d); err != nil {
+		return nil, err
+	}
+	if err := webBackupCalls(a, d); err != nil {
 		return nil, err
 	}
 	d.Log = writeDebugLog
