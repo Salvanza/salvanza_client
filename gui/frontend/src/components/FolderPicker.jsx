@@ -150,6 +150,50 @@ export default function FolderPickerHost() {
 
   const app = () => window.go?.main?.App || {}
 
+  // Like the system's own dialogs, the open folder follows the disk: every
+  // 3 seconds while the picker is open and the page shown, the folder is
+  // read again, and its rows change only if what is in it did. The row
+  // highlighted stays on the same name. Not while a folder is being opened
+  // or named, or a share login is asked for.
+  const pathRef = useRef('')
+  pathRef.current = path
+  const listedRef = useRef([])
+  listedRef.current = listed
+  const markRef = useRef(-1)
+  markRef.current = mark
+  const quietRef = useRef(false)
+  quietRef.current = !req || busy || naming || !!login || !!error
+  useEffect(() => {
+    if (!req) return undefined
+    let reading = false
+    const id = setInterval(async () => {
+      if (reading || document.hidden || quietRef.current) return
+      const dir = pathRef.current
+      const gen = loadGen.current
+      const withFiles = (reqRef.current?.mode || 'folder') !== 'folder'
+      reading = true
+      try {
+        let list = dir === ''
+          ? (app().ListFolderPlaces ? await app().ListFolderPlaces() : await app().ListDirectory(''))
+          : (await app().ListDirectory(dir)).filter((e) => e.is_dir || (withFiles && e.path) || (!e.path && e.note))
+        if (gen !== loadGen.current || dir !== pathRef.current) return
+        list = (list || []).filter((e) => e.path)
+        const prev = listedRef.current
+        if (prev.length === list.length && prev.every((e, i) => e.path === list[i].path && !!e.is_dir === !!list[i].is_dir)) return
+        const m = markRef.current
+        const was = m >= 0 ? shownOf(prev, typeIdxRef.current)[m] : null
+        setListed(list)
+        setMark(was ? shownOf(list, typeIdxRef.current).findIndex((e) => e.path === was.path) : -1)
+      } catch (_err) {
+        // keep what is shown; the next look tries again
+      } finally {
+        reading = false
+      }
+    }, 3000)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [req])
+
   // go opens dir ('' for the places). When it cannot be opened, the folder
   // above it is tried, so a start folder that is gone still opens near it.
   const go = async (dir, selectName, fallBack, modeNow) => {

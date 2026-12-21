@@ -4,6 +4,18 @@ import { Folder20Regular, Document20Regular } from '@fluentui/react-icons'
 import { normPath, isUnder, checkState, computeReincludeExcludes } from './treeSelection'
 import { useTranslation } from '../i18n/i18nContext'
 
+// How often the open folders are read again (see refreshQuietly).
+const REFRESH_MS = 3000
+
+// The same rows, in the same order: nothing to redraw.
+export function sameEntries(a, b) {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].path !== b[i].path || !!a[i].is_dir !== !!b[i].is_dir) return false
+  }
+  return true
+}
+
 let ListDirectoryFn = null
 if (window.go) {
   ListDirectoryFn = window.go.main.App.ListDirectory
@@ -52,10 +64,41 @@ export default function DirectoryTree({ roots, excludes, onChange }) {
     loadChildren('')
   }, [loadChildren])
 
+  // Like the system's own dialogs, the open folders follow the disk: every
+  // REFRESH_MS while the page is shown, each open folder is read again and
+  // its rows change only if what is in it did (sameEntries). A folder still
+  // being read is not asked again; a read that fails keeps the rows shown.
+  const openPathsRef = useRef(new Set())
+  const readingRef = useRef(new Set())
+  const refreshQuietly = useCallback(async (path) => {
+    if (!ListDirectoryFn) return
+    const key = normPath(path)
+    if (readingRef.current.has(key)) return
+    readingRef.current.add(key)
+    try {
+      const entries = ((await ListDirectoryFn(path)) || []).filter((e) => e.path)
+      setChildrenByPath((prev) => (!Array.isArray(prev[key]) || sameEntries(prev[key], entries) ? prev : { ...prev, [key]: entries }))
+    } catch (_err) {
+      // keep what is shown; the next look tries again
+    } finally {
+      readingRef.current.delete(key)
+    }
+  }, [])
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.hidden) return
+      refreshQuietly('')
+      openPathsRef.current.forEach((p) => refreshQuietly(p))
+    }, REFRESH_MS)
+    return () => clearInterval(id)
+  }, [refreshQuietly])
+
   const handleOpenChange = (_e, data) => {
     setOpenItems(data.openItems)
     const path = data.value
     const key = normPath(path)
+    if (data.open) openPathsRef.current.add(path)
+    else openPathsRef.current.delete(path)
     if (data.open && childrenByPath[key] !== 'loading') {
       loadChildren(path)
     }
