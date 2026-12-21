@@ -1950,6 +1950,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Lire les fichiers via un instantané (nécessite elastio-snap ou dattobd)",
     snapshotNoModule: "Ni elastio-snap ni dattobd n'est chargé sur cet ordinateur : une sauvegarde avec cette option cochée s'arrête. Décochez-la pour lire les fichiers directement.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Les sauvegardes ponctuelles ne peuvent pas être utilisées ici : elles ne gardent aucune liste de dossiers à comparer avec le disque.",
   },
   en: {
     // Header
@@ -3892,6 +3895,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Read the files through a snapshot (needs elastio-snap or dattobd)",
     snapshotNoModule: "Neither elastio-snap nor dattobd is loaded on this computer, so a backup with this ticked stops. Untick it to read the files live.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "One-off backups cannot be used here: they keep no list of folders to compare with the disk.",
   },
   it: {
     // Header
@@ -5856,6 +5862,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Leggi i file tramite uno snapshot (richiede elastio-snap o dattobd)",
     snapshotNoModule: "Su questo computer non è caricato né elastio-snap né dattobd, quindi un backup con questa opzione selezionata si interrompe. Deselezionala per leggere i file direttamente.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "I backup singoli non si possono usare qui: non conservano un elenco di cartelle da confrontare con il disco.",
   },
   de: {
     // Header
@@ -7808,6 +7817,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Dateien über einen Snapshot lesen (erfordert elastio-snap oder dattobd)",
     snapshotNoModule: "Auf diesem Computer ist weder elastio-snap noch dattobd geladen, daher bricht eine Sicherung mit dieser Option ab. Entfernen Sie das Häkchen, um die Dateien direkt zu lesen.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Einmalige Sicherungen können hier nicht verwendet werden: Sie speichern keine Ordnerliste, die mit dem Datenträger verglichen werden kann.",
   },
   pl: {
     // Header
@@ -9796,6 +9808,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Odczytuj pliki przez migawkę (wymaga elastio-snap lub dattobd)",
     snapshotNoModule: "Na tym komputerze nie jest załadowany ani elastio-snap, ani dattobd, więc kopia z zaznaczoną tą opcją zostanie zatrzymana. Odznacz ją, aby odczytywać pliki bezpośrednio.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Jednorazowych kopii nie można tu użyć: nie przechowują listy folderów do porównania z dyskiem.",
   },
   es: {
     // Header
@@ -11750,6 +11765,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Leer los archivos mediante una instantánea (requiere elastio-snap o dattobd)",
     snapshotNoModule: "En este equipo no está cargado ni elastio-snap ni dattobd, así que una copia con esta opción marcada se detiene. Desmárquela para leer los archivos directamente.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Las copias puntuales no se pueden usar aquí: no guardan una lista de carpetas que comparar con el disco.",
   },
   bg: {
     // Header
@@ -13700,6 +13718,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Четене на файловете през моментна снимка (изисква elastio-snap или dattobd)",
     snapshotNoModule: "На този компютър не е зареден нито elastio-snap, нито dattobd, затова архивиране с тази отметка спира. Махнете отметката, за да се четат файловете директно.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Еднократните архиви не могат да се използват тук: те не пазят списък с папки за сравнение с диска.",
   },
   cs: {
     // Header
@@ -15661,6 +15682,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Číst soubory přes snímek (vyžaduje elastio-snap nebo dattobd)",
     snapshotNoModule: "Na tomto počítači není načten elastio-snap ani dattobd, takže záloha s touto volbou se zastaví. Zrušte zaškrtnutí a soubory se budou číst přímo.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Jednorázové zálohy zde nelze použít: neuchovávají seznam složek k porovnání s diskem.",
   },
   el: {
     // Header
@@ -17628,6 +17652,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Ανάγνωση των αρχείων μέσω στιγμιότυπου (απαιτεί elastio-snap ή dattobd)",
     snapshotNoModule: "Σε αυτόν τον υπολογιστή δεν έχει φορτωθεί ούτε το elastio-snap ούτε το dattobd, οπότε ένα αντίγραφο ασφαλείας με αυτή την επιλογή σταματά. Καταργήστε την επιλογή για να διαβάζονται τα αρχεία απευθείας.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Τα εφάπαξ αντίγραφα ασφαλείας δεν μπορούν να χρησιμοποιηθούν εδώ: δεν κρατούν λίστα φακέλων για σύγκριση με τον δίσκο.",
   },
   hu: {
     // Header
@@ -19578,6 +19605,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Fájlok olvasása pillanatképen keresztül (elastio-snap vagy dattobd szükséges)",
     snapshotNoModule: "Ezen a számítógépen sem az elastio-snap, sem a dattobd nincs betöltve, ezért a bejelölt beállítással a mentés leáll. Vegye ki a jelölést a fájlok közvetlen olvasásához.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Az egyszeri mentések itt nem használhatók: nem tárolnak mappalistát, amelyet a lemezzel össze lehetne vetni.",
   },
   lv: {
     // Header
@@ -21539,6 +21569,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Lasīt failus caur momentuzņēmumu (nepieciešams elastio-snap vai dattobd)",
     snapshotNoModule: "Šajā datorā nav ielādēts ne elastio-snap, ne dattobd, tāpēc dublēšana ar šo atzīmi apstājas. Noņemiet atzīmi, lai failus lasītu tieši.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Vienreizējos dublējumus šeit nevar izmantot: tie neglabā mapju sarakstu salīdzināšanai ar disku.",
   },
   lt: {
     // Header
@@ -23503,6 +23536,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Skaityti failus per momentinę kopiją (reikia elastio-snap arba dattobd)",
     snapshotNoModule: "Šiame kompiuteryje neįkeltas nei elastio-snap, nei dattobd, todėl atsarginė kopija su šia žyma sustoja. Atžymėkite, kad failai būtų skaitomi tiesiogiai.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Vienkartinių atsarginių kopijų čia naudoti negalima: jose nesaugomas aplankų sąrašas, kurį būtų galima palyginti su disku.",
   },
   nl: {
     // Header
@@ -25453,6 +25489,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Bestanden lezen via een snapshot (vereist elastio-snap of dattobd)",
     snapshotNoModule: "Op deze computer is elastio-snap noch dattobd geladen, dus een back-up met deze optie aangevinkt stopt. Vink de optie uit om de bestanden direct te lezen.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Eenmalige back-ups kunnen hier niet worden gebruikt: ze bewaren geen lijst met mappen om met de schijf te vergelijken.",
   },
   pt: {
     // Header
@@ -27415,6 +27454,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Ler os ficheiros através de um instantâneo (requer elastio-snap ou dattobd)",
     snapshotNoModule: "Neste computador não está carregado nem o elastio-snap nem o dattobd, por isso uma cópia com esta opção marcada para. Desmarque-a para ler os ficheiros diretamente.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "As cópias pontuais não podem ser usadas aqui: não guardam uma lista de pastas para comparar com o disco.",
   },
   ro: {
     // Header
@@ -29379,6 +29421,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Citește fișierele printr-un instantaneu (necesită elastio-snap sau dattobd)",
     snapshotNoModule: "Pe acest computer nu este încărcat nici elastio-snap, nici dattobd, așa că o copie de rezervă cu această opțiune bifată se oprește. Debifați-o pentru a citi fișierele direct.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Copiile de rezervă unice nu pot fi folosite aici: nu păstrează o listă de foldere de comparat cu discul.",
   },
   sk: {
     // Header
@@ -31352,6 +31397,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Čítať súbory cez snímku (vyžaduje elastio-snap alebo dattobd)",
     snapshotNoModule: "Na tomto počítači nie je načítaný elastio-snap ani dattobd, takže záloha s touto voľbou sa zastaví. Zrušte začiarknutie a súbory sa budú čítať priamo.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Jednorazové zálohy tu nemožno použiť: neuchovávajú zoznam priečinkov na porovnanie s diskom.",
   },
   tr: {
     // Header
@@ -33302,6 +33350,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Dosyaları bir anlık görüntü üzerinden oku (elastio-snap veya dattobd gerekir)",
     snapshotNoModule: "Bu bilgisayarda ne elastio-snap ne de dattobd yüklü, bu yüzden bu seçenek işaretliyken yedekleme durur. Dosyaları doğrudan okumak için işareti kaldırın.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Tek seferlik yedekler burada kullanılamaz: diskle karşılaştırılacak bir klasör listesi tutmazlar.",
   },
   uk: {
     // Header
@@ -35289,6 +35340,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "Читати файли через знімок (потрібен elastio-snap або dattobd)",
     snapshotNoModule: "На цьому комп'ютері не завантажено ні elastio-snap, ні dattobd, тому резервне копіювання з цією позначкою зупиняється. Зніміть позначку, щоб читати файли напряму.",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "Одноразові резервні копії тут не можна використати: вони не зберігають списку папок для порівняння з диском.",
   },
   zh: {
     // Header
@@ -37234,6 +37288,9 @@ const translations = {
     // Screens whose text was English only until 21/12/2026
     useSnapshotLinux: "通过快照读取文件（需要 elastio-snap 或 dattobd）",
     snapshotNoModule: "此计算机上未加载 elastio-snap 或 dattobd，因此勾选此项的备份会停止。取消勾选即可直接读取文件。",
+
+    // Screens whose text was English only until 21/12/2026
+    setPickerNoOneOff: "一次性备份不能在此使用：它们不保存可与磁盘比较的文件夹列表。",
   }
 
 }

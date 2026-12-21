@@ -107,7 +107,14 @@ export function SetPicker({ ui, jobs, value, onChange }) {
   return (
     <div className="form-group">
       <label htmlFor={`setpick-${ui.idSuffix || ''}`}>{tl('setPickerLabel', 'Backup Set')}</label>
-      <select id={`setpick-${ui.idSuffix || ''}`} value={value || ''} onChange={(e) => onChange(e.target.value)}>
+      {/* Above the list, not under it: an open list covered it. */}
+      {sets.length === 0 && (
+        <p style={{fontSize: '13px', color: 'var(--fg-718096, #718096)', margin: '0 0 6px'}}>
+          {tl('setPickerNoneAny', 'There are no Backup Sets yet. Create one on the Backup page.')}{' '}
+          {tl('setPickerNoOneOff', 'One-off backups cannot be used here: they keep no list of folders to compare with the disk.')}
+        </p>
+      )}
+      <select id={`setpick-${ui.idSuffix || ''}`} value={value || ''} onChange={(e) => onChange(e.target.value)} disabled={sets.length === 0}>
         <option value="">{tl('setPickerChooseAny', 'Choose a Backup Set...')}</option>
         {sets.map(j => (
           <option key={j.id} value={j.id} title={`${j.name} (${describe(j)})`}>{short(j)}</option>
@@ -115,11 +122,6 @@ export function SetPicker({ ui, jobs, value, onChange }) {
       </select>
       {chosen && (
         <p style={{fontSize: '13px', color: 'var(--fg-718096, #718096)', marginTop: '6px', overflowWrap: 'anywhere'}}>{describe(chosen)}</p>
-      )}
-      {sets.length === 0 && (
-        <p style={{fontSize: '13px', color: 'var(--fg-718096, #718096)', marginTop: '6px'}}>
-          {tl('setPickerNoneAny', 'There are no Backup Sets yet. Create one on the Backup page.')}
-        </p>
       )}
     </div>
   )
