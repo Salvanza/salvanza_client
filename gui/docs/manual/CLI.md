@@ -310,7 +310,7 @@ Every file's and folder's modification time is part of the archive, so a time th
 
 ### Leaving files out
 
-`-exclude <pattern>` leaves out every file and folder that matches; a folder that matches is left out with everything in it. Repeat the flag for several patterns, or list them in the config file as `"exclude": ["*.tmp", "node_modules"]`; flags add to the file's list. The patterns are the GUI's [exclusions](GUI.md#exclusions), not case sensitive:
+`-exclude <pattern>` leaves out every file and folder that matches; a folder that matches is left out with everything in it. Repeat the flag for several patterns, or list them in the config file as `"exclude": ["*.tmp", "node_modules"]`; flags add to the file's list. The patterns are the GUI's [exclusions](GUI.md#exclusions), case sensitive on Linux and the other Unix systems, not on Windows and macOS:
 
 | Pattern | Leaves out |
 |---|---|

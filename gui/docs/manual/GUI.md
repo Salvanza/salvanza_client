@@ -564,6 +564,8 @@ Click **Start backup**. Progress appears in the card at the top of the page ([se
 
 All folders ticked in one backup go into one snapshot, each as its own archive. In Restore they show as separate top-level folders.
 
+A file can also be ticked on its own, however deep, with no folder above it ticked: the drive (or `/` on Linux and macOS) is then backed up with only the folders on the path to the file and the file itself, each folder with its own permissions, owner and dates, and the folders above it show part-ticked. This is done with exclusion lines added to **Files to exclude** (for `C:\wr\data\f.txt`: `C:\*`, `!C:\wr`, `C:\wr\*`, `!C:\wr\data`, `C:\wr\data\*`, `!C:\wr\data\f.txt`), which are saved with the Backup Set and go when the file is unticked or a folder above it is ticked as a whole. A `[`, `*` or `?` in a name is written in a class of its own (`x[1].txt` as `x[[]1].txt`), so the line matches that file only. The ticks show what the backup holds with every line of the exclusion list: a pattern typed after these lines that leaves the file out (`*.txt`) shows it unticked, and if one of the lines is taken out by hand, the lines left are read as ordinary exclusions and the tree shows what they keep.
+
 ### Machine backups: host or vm
 
 **Backup as** has two choices:
@@ -575,7 +577,7 @@ A Windows machine backup (unless the set is a forensic copy, [section 6.1](#61-s
 
 ### Exclusions
 
-One pattern per line, not case sensitive:
+One pattern per line. Case follows the system: on Windows and macOS (and for a Windows folder of a set) patterns ignore case; on Linux and the other Unix systems they are case sensitive, as names there are (`*.tmp` does not match `A.TMP`, and `Case` and `case` are two folders):
 
 | Pattern | Matches |
 |---|---|
