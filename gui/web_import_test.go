@@ -49,7 +49,19 @@ func TestWebImportKeyRead(t *testing.T) {
 	webReadKeyFile, webReadKeyPicture = fake("file"), fake("picture")
 	d := importDispatcher(t, r)
 	path := filepath.Join(r.dir, "key.json")
+	if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	ev := webui.EventKeyChanged
+	// Not a file: a folder, or one that is not there.
+	for _, p := range []string{r.dir, filepath.Join(r.dir, "missing.json")} {
+		if _, err := d.CallAs(r.right, "ReadImportKeyFileAt", args(t, p)); err == nil {
+			t.Fatalf("%s read", p)
+		}
+	}
+	if r.checks != 0 {
+		t.Fatalf("the password was asked for no file (%d)", r.checks)
+	}
 
 	for _, name := range []string{"ReadImportKeyFileAt", "ReadImportKeyPictureAt"} {
 		if _, err := d.CallAs(r.none, name, args(t, path)); !isConfirm(err, webWhyKeyRead) {
@@ -117,6 +129,9 @@ func TestWebImportKeyEndToEnd(t *testing.T) {
 	}
 	if _, err := d.CallAs(r.right, "SaveImportedKey", args(t, strings.Replace(ki.KeyText, `"data": "`, `"data": "A`, 1), "")); err == nil {
 		t.Fatal("a key with a mistake in it was saved")
+	}
+	if _, err := d.CallAs(r.none, "SaveImportedKey", args(t, ki.KeyText, "")); !isConfirm(err, webWhyKeyImport) {
+		t.Fatalf("saved without the password: %v", err)
 	}
 	out, err = d.CallAs(r.right, "SaveImportedKey", args(t, ki.KeyText, ""))
 	if err != nil {
@@ -199,6 +214,28 @@ func TestWebImportSettings(t *testing.T) {
 		Config:        &Config{},
 		ScheduledJobs: []ScheduledJob{{ID: "m1", Name: "Machine", BackupID: "m1", BackupType: "machine", DriveLetters: []string{"/srv/not-a-disk.img"}, ScheduleMode: "manual"}},
 	})
+	r.a.config.PBSServers = map[string]*PBSServer{
+		"pbs1": {ID: "pbs1", Name: "Main", BaseURL: "https://pbs.example:8007", AuthID: "backup@pbs!t", Secret: "stored-token-secret", Datastore: "store"},
+	}
+	r.a.config.SMTPHost, r.a.config.SMTPPort, r.a.config.SMTPUsername, r.a.config.SMTPPassword = "mail.example", "587", "me", "stored-mail-secret"
+	moved := write("moved.json", SettingsBundle{BundleVersion: 1, Config: &Config{PBSServers: map[string]*PBSServer{
+		"pbs1": {ID: "pbs1", Name: "Main", BaseURL: "https://elsewhere.example:8007", AuthID: "backup@pbs!t", Datastore: "store"},
+	}}})
+	otherUser := write("user.json", SettingsBundle{BundleVersion: 1, Config: &Config{PBSServers: map[string]*PBSServer{
+		"pbs1": {ID: "pbs1", Name: "Main", BaseURL: "https://pbs.example:8007", AuthID: "other@pbs!t", Datastore: "store"},
+	}}})
+	keyOutside := write("keyfile.json", SettingsBundle{BundleVersion: 1, Config: &Config{PBSServers: map[string]*PBSServer{
+		"new": {ID: "new", Name: "New", BaseURL: "https://pbs.example:8007", AuthID: "backup@pbs!t", Secret: "s", Datastore: "store", EncryptionKeyFile: filepath.Join(r.dir, "k.json")},
+	}}})
+	mail := write("mail.json", SettingsBundle{BundleVersion: 1, Config: &Config{SMTPHost: "mail.elsewhere", SMTPPort: "587", SMTPUsername: "me"}})
+	for _, p := range []string{moved, otherUser, keyOutside, mail} {
+		if _, err := d.CallAs(r.right, "ImportSettingsFile", args(t, p)); err == nil {
+			t.Fatalf("%s imported", p)
+		}
+	}
+	if s := r.a.config.PBSServers["pbs1"]; s.BaseURL != "https://pbs.example:8007" || r.a.config.SMTPHost != "mail.example" {
+		t.Fatal("a refused file changed the settings")
+	}
 	notSettings := filepath.Join(r.dir, "notes.json")
 	if err := os.WriteFile(notSettings, []byte(`{"hello":1}`), 0o600); err != nil {
 		t.Fatal(err)

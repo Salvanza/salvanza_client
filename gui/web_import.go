@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/salvanza/salvanza_client/gui/webui"
@@ -19,6 +20,7 @@ import (
 
 const (
 	webWhyKeyRead        = "Reading a key file or a paper key's picture on this computer shows the encryption key to this page."
+	webWhyKeyImport      = "A key file saved in the keys folder can be set for a backup server, and decides who can read the backups made with it."
 	webWhySettingsImport = "Imported settings can add or change backup servers and their logins, network share logins, and Backup Sets, with the commands they run as Local System or root."
 	// webSettingsImportMax is the largest settings file the page imports.
 	webSettingsImportMax = 16 << 20
@@ -57,6 +59,15 @@ func webFileArg(args []json.RawMessage) (string, error) {
 	if err := checkWebReach(path); err != nil {
 		return "", err
 	}
+	// A plain file only: a pipe would hold the call for ever, and a device
+	// (CON on Windows, /dev and /proc entries elsewhere) is no file to import.
+	st, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	if !st.Mode().IsRegular() {
+		return "", fmt.Errorf("%s is not a file", quotePath(path))
+	}
 	return path, nil
 }
 
@@ -92,8 +103,8 @@ func webImportCalls(a *App, d *webui.Dispatcher) error {
 	calls := map[string]webui.CallerFunc{
 		"ReadImportKeyFileAt":    readKey(webReadKeyFile, "Encryption key file read for import"),
 		"ReadImportKeyPictureAt": readKey(webReadKeyPicture, "Paper key picture read for import"),
-		// The key imported goes into the keys folder, never over a file; no
-		// server uses it until one is saved with it (the password again).
+		// The key imported goes into the keys folder, never over a file, with
+		// the password again, as Generate.
 		"SaveImportedKey": func(c *webui.Caller, args []json.RawMessage) (any, error) {
 			var text, passphrase string
 			if err := webArgs(args, &text, &passphrase); err != nil {
@@ -101,6 +112,9 @@ func webImportCalls(a *App, d *webui.Dispatcher) error {
 			}
 			out, _, _, err := prepareImportedKey(text, passphrase)
 			if err != nil {
+				return nil, err
+			}
+			if err := c.ConfirmFor(webWhyKeyImport); err != nil {
 				return nil, err
 			}
 			res, err := a.storeKeyFromApp(out)
@@ -114,11 +128,14 @@ func webImportCalls(a *App, d *webui.Dispatcher) error {
 			c.Log(webui.EventKeyChanged, verb, "file", res.Info.Path, "fingerprint", res.Info.Fingerprint)
 			return res, nil
 		},
-		// A master public key is public; its copy goes into the keys folder,
-		// and a server uses it once saved with it (the password again).
+		// A master public key's copy goes into the keys folder, with the
+		// password again, as the other key files.
 		"ImportMasterPublicKey": func(c *webui.Caller, args []json.RawMessage) (any, error) {
 			path, err := webFileArg(args)
 			if err != nil {
+				return nil, err
+			}
+			if err := c.ConfirmFor(webWhyKeyImport); err != nil {
 				return nil, err
 			}
 			info, err := a.ImportMasterPublicKey(path)
@@ -150,6 +167,38 @@ func webImportCalls(a *App, d *webui.Dispatcher) error {
 	return nil
 }
 
+// webCheckImportedConfig holds an imported file's backup servers and mail
+// server to the rules of the same change made on the page: a server or mail
+// server without its secret keeps the stored one only for the same address,
+// certificate and account (the merge keeps it otherwise, which would send it
+// to another server), and a server's key files are taken from the service's
+// own folder only (webCheckKeyFiles).
+func webCheckImportedConfig(a *App, in *Config) error {
+	cur := a.configNow()
+	for id, s := range in.PBSServers {
+		name := s.Name
+		if name == "" {
+			name = id
+		}
+		if s.Secret == "" && s.Password == "" && cur != nil {
+			if old, err := cur.GetPBSServer(id); err == nil && old != nil && (old.Secret != "" || old.Password != "") {
+				if old.AuthID != s.AuthID || old.Username != s.Username || !storedSecretMayFollow(old, s) {
+					return fmt.Errorf("backup server %q in the file: its token or password is left out, and the one stored here is only kept for the same address, certificate and account; export the file with the passwords, or change the server here first", name)
+				}
+			}
+		}
+		if err := webCheckKeyFiles(a, s.EncryptionKeyFile, s.MasterPubkeyFile); err != nil {
+			return fmt.Errorf("backup server %q in the file: %w", name, err)
+		}
+	}
+	if in.SMTPHost != "" && in.SMTPPassword == "" && cur != nil && cur.SMTPPassword != "" &&
+		(!strings.EqualFold(strings.TrimSpace(in.SMTPHost), strings.TrimSpace(cur.SMTPHost)) ||
+			strings.TrimSpace(in.SMTPPort) != strings.TrimSpace(cur.SMTPPort) || in.SMTPUsername != cur.SMTPUsername) {
+		return errors.New("the mail server in the file has no password, and the one stored here is only kept for the same mail server, port and user; export the file with the passwords")
+	}
+	return nil
+}
+
 // webImportSettings imports the settings file at path, as Import Settings in
 // the app. Its Backup Sets are held to the rules of a set saved from the
 // page first (folders on a share only with a saved login, no links to one,
@@ -162,6 +211,9 @@ func webImportSettings(a *App, c *webui.Caller, path string) (any, error) {
 	}
 	bundle, err := parseSettingsBundle(raw)
 	if err != nil {
+		return nil, err
+	}
+	if err := webCheckImportedConfig(a, bundle.Config); err != nil {
 		return nil, err
 	}
 	stored, err := a.GetScheduledJobs()

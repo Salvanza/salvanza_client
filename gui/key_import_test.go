@@ -231,6 +231,11 @@ func TestKeyImportEdgeCases(t *testing.T) {
 		if err != nil || ki.Problem != "damaged" {
 			t.Fatalf("a key asking scrypt for a TiB must be refused before the passphrase is tried: err %v %+v", err, ki)
 		}
+		// Within the single limits, but 1 GiB together (n=2^20, r=8).
+		big := strings.Replace(string(raw), `"n":65536`, `"n":1048576`, 1)
+		if ki, err := keyImportFromText(big); err != nil || ki.Problem != "damaged" {
+			t.Fatalf("a key asking scrypt for 1 GiB must be refused: err %v %+v", err, ki)
+		}
 	})
 	t.Run("protected key with a mistyped fingerprint", func(t *testing.T) {
 		bad := strings.Replace(string(raw), officialScryptFP[:5], "00:00", 1)

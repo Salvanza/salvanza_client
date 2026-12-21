@@ -71,6 +71,9 @@ const (
 	keyEndMarker        = "-----END PROXMOX BACKUP KEY-----"
 )
 
+// keyImportMaxScrypt is the memory scrypt may take to check a passphrase.
+const keyImportMaxScrypt = 256 << 20
+
 // errNotKey is wrapped by parseKeyText for text that is not a key file.
 var errNotKey = errors.New("not a key file")
 
@@ -150,6 +153,12 @@ func parseKeyText(s string) (string, *pbscommon.KeyConfig, error) {
 		// time of the computer when the passphrase is tried.
 		if k.N > 1<<20 || k.R > 32 || k.P > 16 || k.Iter > 10_000_000 {
 			return "", nil, fmt.Errorf("the key's passphrase settings (n=%d r=%d p=%d iter=%d) are far beyond what proxmox-backup-client uses", k.N, k.R, k.P, k.Iter)
+		}
+		// scrypt takes 128*n*r bytes (64 MiB for the official client's):
+		// at most 256 MiB, as the service also checks keys sent from its web
+		// page.
+		if 128*k.N*k.R > keyImportMaxScrypt {
+			return "", nil, fmt.Errorf("the key's passphrase settings (n=%d r=%d) would take %d MiB to check, far beyond what proxmox-backup-client uses", k.N, k.R, 128*k.N*k.R>>20)
 		}
 	}
 	out := text
