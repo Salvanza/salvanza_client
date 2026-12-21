@@ -6,6 +6,7 @@ import {
   realRoots, withPickRoots, addFilePick, removeFilePick, foldPicksInto, pickCovers,
 } from './treeSelection'
 import { useTranslation } from '../i18n/i18nContext'
+import { sortEntries, browsedOS } from './pickerLogic'
 
 // How often the open folders are read again (see refreshQuietly).
 const REFRESH_MS = 3000
@@ -17,6 +18,15 @@ export function sameEntries(a, b) {
     if (a[i].path !== b[i].path || !!a[i].is_dir !== !!b[i].is_dir) return false
   }
   return true
+}
+
+// treeOrder is a folder's rows in the order the system's file browser
+// shows them: folders first, then natural order with case ignored (dir9
+// before dir10). The roots (drives, /) keep the service's order. Hidden
+// items stay: what the tree shows is what is backed up (they are drawn
+// paler, as File Explorer draws them when shown).
+function treeOrder(path, entries) {
+  return path === '' ? entries : sortEntries(entries, browsedOS(path))
 }
 
 let ListDirectoryFn = null
@@ -71,7 +81,7 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
       const entries = await ListDirectoryFn(path)
       // A row without a path is a note (a long folder shown in part to the
       // web page), not something to tick.
-      setChildrenByPath((prev) => ({ ...prev, [key]: (entries || []).filter((e) => e.path) }))
+      setChildrenByPath((prev) => ({ ...prev, [key]: treeOrder(path, (entries || []).filter((e) => e.path)) }))
     } catch (err) {
       console.error('ListDirectory failed for', path, err)
       setChildrenByPath((prev) => ({ ...prev, [key]: 'error' }))
@@ -95,7 +105,7 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
     if (readingRef.current.has(key)) return
     readingRef.current.add(key)
     try {
-      const entries = ((await ListDirectoryFn(path)) || []).filter((e) => e.path)
+      const entries = treeOrder(path, ((await ListDirectoryFn(path)) || []).filter((e) => e.path))
       setChildrenByPath((prev) => (!Array.isArray(prev[key]) || sameEntries(prev[key], entries) ? prev : { ...prev, [key]: entries }))
     } catch (_err) {
       // keep what is shown; the next look tries again
@@ -243,7 +253,7 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
 
     return (
       <TreeItem key={node.path} value={node.path} itemType={isBranch ? 'branch' : 'leaf'}>
-        <TreeItemLayout iconBefore={<Icon />}>{node.name}</TreeItemLayout>
+        <TreeItemLayout iconBefore={<Icon />}>{node.hidden ? <span style={{ opacity: 0.6 }}>{node.name}</span> : node.name}</TreeItemLayout>
         {isBranch && (
           <Tree>
             {kids === 'loading' && (
