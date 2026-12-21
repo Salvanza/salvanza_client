@@ -36,10 +36,12 @@ import (
 // expectations, by who restores:
 //
 //   - root: everything comes back as recorded.
-//   - anyone else: the permission bits come back, setuid, setgid and sticky
-//     dropped (as tar does); a folder is never made more open than at its
-//     creation (0755 under the usual umask); everything belongs to the user
-//     who restores, whatever the archive recorded.
+//   - anyone else: the permission bits come back; a file's setuid, setgid
+//     and sticky are dropped (as tar does), a folder keeps setgid and sticky
+//     and only setuid is dropped (setgid stays off where the system refuses
+//     it, a folder whose group the user is not in on the BSDs and macOS);
+//     everything belongs to the user who restores, whatever the archive
+//     recorded.
 //
 // Without the environment of testing/restore-matrix/run.sh, TestPermMatrix
 // runs the matrix of the current system as the current user and, as root,
@@ -500,9 +502,18 @@ func comparePermTree(t *testing.T, dest string, m permManifest, uid int) permTal
 	t.Helper()
 	var tally permTally
 	root := uid == 0
-	umask := unix.Umask(0)
-	unix.Umask(umask)
-	created := uint32(0o755) &^ uint32(umask) // the mode a restore creates a folder with
+	groups, _ := os.Getgroups()
+	inGroup := func(gid uint32) bool {
+		if gid == uint32(os.Getegid()) {
+			return true
+		}
+		for _, g := range groups {
+			if uint32(g) == gid {
+				return true
+			}
+		}
+		return false
+	}
 
 	t.Logf("restore as uid %d of the archive made on %s (%s) by uid %d", uid, m.System, m.Release, m.MadeBy)
 	t.Logf("%-32s %-4s  %-16s  %-16s  %s", "entry", "kind", "recorded", "restored", "verdict")
@@ -541,13 +552,18 @@ func comparePermTree(t *testing.T, dest string, m permManifest, uid int) permTal
 			if !root {
 				want = e.Mode & 0o777
 				if e.Kind == "dir" {
-					want &= created
+					want = e.Mode &^ 0o4000
+					if mode == want&^0o2000 && want&0o2000 != 0 && !inGroup(rg) {
+						// The BSDs and macOS refuse setgid outside the
+						// folder's group.
+						want &^= 0o2000
+					}
 				}
 			}
 			if mode != want {
 				problems = append(problems, fmt.Sprintf("mode %04o, want %04o", mode, want))
 			} else if want != e.Mode {
-				design = append(design, "special bits or group/other write dropped (not root)")
+				design = append(design, "special bits dropped (not root)")
 			}
 		}
 

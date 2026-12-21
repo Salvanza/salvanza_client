@@ -170,13 +170,15 @@ func ApplyFolderTimesLastOf(files RestoredFiles, meta *BackupFileMeta, opt FileM
 // it after extracting (the app's Restore, Undelete and Roll back).
 //
 // With owner, a root restore on Unix, it puts back the owner and the full
-// mode, setuid, setgid and sticky included (ApplyDirMetadata). Otherwise it
-// applies the permission bits only, and never opens a folder more than it
-// already is (ApplyDirMode): a private 0700 folder comes back 0700, and a
-// 0777 folder from a Windows backup stays at the default 0755. A folder the
-// extraction had to open to write into (PXARExtractedFile.Unlocked, such as
-// a 0555 folder put back by an earlier restore) is measured against its
-// mode before the restore, so it is 0555 again.
+// mode, setuid, setgid and sticky included (ApplyDirMetadata). Otherwise a
+// folder the restore created gets its recorded permission bits, setgid and
+// sticky included (0775, 2775 and 1777 come back as they were, 0700 and 0555
+// too), and a folder that was there before is never opened more than it
+// already is (ApplyDirMode). A Windows backup records no real permissions
+// (FixedPerms) and is left out below, so its folders keep the default 0755. A
+// folder the extraction had to open to write into (PXARExtractedFile.Unlocked,
+// such as a 0555 folder put back by an earlier restore) is measured against
+// its mode before the restore, so it is 0555 again.
 //
 // A folder that was already there and keeps its own time (an ancestor of
 // the selection, or a folder the restore may not overwrite) is left as it
@@ -233,12 +235,12 @@ func FinishDirsOf(extracted RestoredFiles, owner bool) ([]string, error) {
 		case d.KeepACLMode && d.Unlocked:
 			// Opening it took it out of ACL mode: closed again, and the
 			// side-car pass sets its archive bits (filemeta_syno_linux.go).
-			applyDirMode(d.Path, raw, d.PrevMode, true)
+			applyDirMode(d.Path, raw, d.PrevMode, true, !d.Existed)
 		case d.KeepACLMode:
 		case owner:
 			ApplyDirMetadata(d.Path, raw, d.UID, d.GID)
 		default:
-			applyDirMode(d.Path, raw, d.PrevMode, d.Unlocked)
+			applyDirMode(d.Path, raw, d.PrevMode, d.Unlocked, !d.Existed)
 		}
 		for _, n := range applyEntrySecurity(p, d.Meta, d.MetaOpts) {
 			notes = append(notes, d.Path+": "+n)

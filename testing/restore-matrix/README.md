@@ -38,8 +38,8 @@ Each user also backs up and restores its own files.
 | | root | any other user |
 |---|---|---|
 | File permission bits | as recorded | as recorded |
-| setuid, setgid, sticky | as recorded | dropped, as `tar` does |
-| Folder permissions | as recorded | as recorded, but never more open than 0755 (the folder's mode at creation, under the usual umask): 0700 stays 0700, 0777 becomes 0755 |
+| setuid, setgid, sticky | as recorded | dropped from files, as `tar` does; a folder keeps setgid and sticky and loses only setuid (setgid stays off where the system refuses it: on the BSDs and macOS, a folder whose group the user is not in) |
+| Folder permissions | as recorded | as recorded for a folder the restore creates (0775 stays 0775, 0700 stays 0700); a folder that was already there is never made more open than it was |
 | Owner and group | as recorded | the restoring user |
 | Link target and own time | as recorded | as recorded |
 | File time | as recorded, to the nanosecond where the file system keeps it | the same |

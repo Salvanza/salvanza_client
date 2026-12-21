@@ -19,7 +19,7 @@ func ApplyDirMetadata(path string, mode, uid, gid uint32) {}
 
 func ApplyDirMode(path string, mode uint32) {}
 
-func applyDirMode(path string, mode uint32, prev os.FileMode, unlocked bool) {}
+func applyDirMode(path string, mode uint32, prev os.FileMode, unlocked, created bool) {}
 
 func dirUnlockApplies() bool { return false }
 

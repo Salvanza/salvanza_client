@@ -70,20 +70,47 @@ func ApplyDirMetadata(path string, mode, uid, gid uint32) {
 }
 
 // ApplyDirMode applies a folder's recorded permission bits for a restore that
-// does not run as root: the bits the archive removed are removed, none is
-// added (so the folder is never more open than at its creation, 0755 under
-// the usual umask), and setuid, setgid and sticky are not applied, as for
-// files (the folder keeps the ones it has).
+// does not run as root, to a folder that was there before the restore: the
+// bits the archive removed are removed, none is added (the folder is never
+// more open than it was), and setuid, setgid and sticky are not applied (the
+// folder keeps the ones it has).
 func ApplyDirMode(path string, mode uint32) {
-	applyDirMode(path, mode, 0, false)
+	applyDirMode(path, mode, 0, false, false)
 }
 
 // applyDirMode is ApplyDirMode for a folder the restore opened
 // (openDirForRestore) when unlocked is true: the recorded bits are then taken
 // from prev, its mode before the restore, not from its opened mode.
-func applyDirMode(path string, mode uint32, prev os.FileMode, unlocked bool) {
+//
+// A folder the restore created (created true) gets its recorded permission
+// bits as they are, as a restored file does, with setgid and sticky: the
+// mode it was made with (0755) says nothing about the backup, and taking
+// bits away from it only brought a 0775 folder back 0755. Setgid on a folder
+// passes its group on to what is made in it and grants nothing; sticky only
+// protects. Setuid is left out, as for files. A folder that inherited setgid
+// from its parent at creation loses it when the backup records none.
+func applyDirMode(path string, mode uint32, prev os.FileMode, unlocked, created bool) {
 	fi, err := os.Lstat(path)
 	if err != nil || !fi.IsDir() {
+		return
+	}
+	if created {
+		want := os.FileMode(mode & 0o777)
+		if mode&uint32(ISGID) != 0 {
+			want |= os.ModeSetgid
+		}
+		if mode&uint32(ISVTX) != 0 {
+			want |= os.ModeSticky
+		}
+		if fi.Mode()&(os.ModePerm|os.ModeSetuid|os.ModeSetgid|os.ModeSticky) == want {
+			return
+		}
+		if os.Chmod(path, want) != nil && want&os.ModeSetgid != 0 {
+			// macOS and the BSDs refuse setgid to a user who is not in the
+			// folder's group (a new folder takes its parent's group there):
+			// the rest of the mode still goes on.
+			_ = os.Chmod(path, want&^os.ModeSetgid)
+		}
 		return
 	}
 	cur := fi.Mode().Perm()

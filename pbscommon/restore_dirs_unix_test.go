@@ -58,9 +58,11 @@ func TestFinishDirsSelectedFile(t *testing.T) {
 	}
 }
 
-// A user's restore removes the bits the archive removed and adds none: a
-// 0777 folder (a Windows backup records every folder so) stays 0755, and a
-// 0700 one is made 0700. Setuid, setgid and sticky are not applied.
+// A user's restore into a folder that was already there removes the bits the
+// archive removed and adds none: a 0755 folder recorded 0777 stays 0755, and
+// a 0700 one is made 0700. Setuid, setgid and sticky are not applied. (A
+// folder the restore creates gets its recorded mode as it is:
+// restore_dirs_created_unix_test.go.)
 func TestApplyDirMode(t *testing.T) {
 	for _, c := range []struct {
 		start    os.FileMode
@@ -230,7 +232,7 @@ func TestApplyDirModeUnlocked(t *testing.T) {
 		if err := os.Chmod(d, c.prev|0o300); err != nil {
 			t.Fatal(err)
 		}
-		applyDirMode(d, uint32(IFDIR)|c.recorded, c.prev, true)
+		applyDirMode(d, uint32(IFDIR)|c.recorded, c.prev, true, false)
 		fi, err := os.Stat(d)
 		if err != nil {
 			t.Fatal(err)
