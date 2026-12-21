@@ -14,9 +14,19 @@ import (
 
 // fakeRuns stands in for the service's run list (its API server).
 type fakeRuns struct {
-	mu       sync.Mutex
-	begun    []string
-	finished map[string]string
+	mu        sync.Mutex
+	begun     []string
+	finished  map[string]string
+	backupIDs map[string]string
+}
+
+func (f *fakeRuns) SetRunBackupID(id, backupID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.backupIDs == nil {
+		f.backupIDs = map[string]string{}
+	}
+	f.backupIDs[id] = backupID
 }
 
 func (f *fakeRuns) BeginRun(name string) string {
@@ -95,6 +105,14 @@ func TestWebOneOffBackup(t *testing.T) {
 	if b.machine || len(b.paths) != 1 || b.paths[0] != `C:\Data` || b.excludes[0] != "*.tmp" || b.backupID != "laptop" || !b.useVSS || b.pbsServerID != "pbs1" || b.comment != "Before the move" {
 		t.Fatalf("ran %#v", b)
 	}
+	// The run's entry carries its backup ID: a split one-off waits for each
+	// part's end by it.
+	runs.mu.Lock()
+	gotID := runs.backupIDs["run-Before the move"]
+	runs.mu.Unlock()
+	if gotID != "laptop" {
+		t.Fatalf("run entry's backup ID %q", gotID)
+	}
 	l := r.logged(ev)
 	if len(l) != 1 || !strings.Contains(l[0], `folders="C:\\Data"`) || !strings.Contains(l[0], `backup="laptop"`) ||
 		!strings.Contains(l[0], "pbs.example") || !strings.Contains(l[0], "mick") {
@@ -139,7 +157,6 @@ func TestWebOneOffBackup(t *testing.T) {
 		{user, "StartBackup", []any{"directory", []string{`C:\Data`}, []string{}, []string{}, "laptop", false, "", "", "", ""}},
 		{user, "StartMachineBackup", []any{"machine", []string{"/dev/sda"}, "laptop", false, "", "", "", ""}},
 		{r.none, "StartBackup", []any{"machine", []string{`C:\Data`}, []string{}, []string{}, "laptop", false, "", "", "", ""}},
-		{r.none, "StartBackup", []any{"directory", []string{`C:\Data`}, []string{"C:"}, []string{}, "laptop", false, "", "", "", ""}},
 		{r.none, "StartBackup", []any{"directory", []string{" ", ""}, []string{}, []string{}, "laptop", false, "", "", "", ""}},
 		{r.none, "StartBackup", []any{"directory", []string{`C:\Data`}, []string{}, []string{}, "laptop", false, "best", "", "", ""}},
 		{r.none, "StartBackup", []any{"directory", []string{`C:\Data`}, []string{}, []string{}, "laptop", false, "", "", "", "key"}},

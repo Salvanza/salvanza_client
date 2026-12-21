@@ -453,6 +453,16 @@ func (s *Server) completeRun(jobID string, success bool, message, key string, pa
 	log.Printf("[API] Backup %s complete: success=%v, %s", jobID, success, message)
 }
 
+// SetRunBackupID records the backup ID of a run begun with BeginRun, which a
+// GUI waiting for that backup's end (a split one-off backup's parts) matches.
+func (s *Server) SetRunBackupID(jobID, backupID string) {
+	s.progressMutex.Lock()
+	defer s.progressMutex.Unlock()
+	if p, ok := s.backupProgress[jobID]; ok {
+		p.BackupID = backupID
+	}
+}
+
 // BeginRun registers a run the service starts on its own (a Backup Set's
 // schedule), so a GUI lists it and can pause or stop it like a run it asked
 // for. name is the Backup Set's name. Report with ReportProgress, end with

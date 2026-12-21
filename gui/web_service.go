@@ -922,7 +922,7 @@ func (w *webService) watchRuns(srv *webui.Server, stop chan struct{}) {
 			id := run.JobID
 			if run.Complete {
 				srv.Emit("backup:complete", map[string]interface{}{
-					"runId": id, "name": run.Name, "success": run.Success, "message": run.Message,
+					"runId": id, "name": run.Name, "backupId": run.BackupID, "success": run.Success, "message": run.Message,
 					"message_key": run.MessageKey, "message_params": run.MessageParams,
 				})
 				if f.paused {

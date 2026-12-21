@@ -228,7 +228,7 @@ if (window.runtime) {
 
 // The service's web page (gui/webui/static/shim.js sets this before the app
 // starts). What only the app on the computer itself can do yet (the file
-// dialogs, splitting a one-off backup) is greyed out there, with WEB_NOT_YET as
+// dialogs) is greyed out there, with WEB_NOT_YET as
 // its note; the desktop app is unchanged.
 const IN_WEB_PAGE = !!window.__SALVANZA_WEB__
 const WEB_NOT_YET = 'Not available in the web page yet; use the app on this machine.'
@@ -3387,7 +3387,7 @@ function App() {
     // C:\ can no longer hang on the analysis. When it's on, executeSplitBackup runs
     // the (bounded, progress-reporting) size analysis the user asked for, then runs
     // one backup per part. Subsequent backups are left unsplit (full).
-    if (splitFirstBackup && !IN_WEB_PAGE && backupType === 'directory' && backupMode === 'oneshot') {
+    if (splitFirstBackup && backupType === 'directory' && backupMode === 'oneshot') {
       await executeSplitBackup(dirList)
       return
     }
@@ -5931,8 +5931,6 @@ function App() {
                   title={serviceBlockedTip}
                   onClick={() => {
                     setBackupMode('oneshot')
-                    // The web page cannot follow a split's parts yet.
-                    if (IN_WEB_PAGE) setSplitFirstBackup(false)
                     setOneOffComment('')
                     setMachineAsVM(false)
                     setVmIdNumber('')
@@ -7088,17 +7086,14 @@ function App() {
 
           {backupType === 'directory' && backupMode === 'oneshot' && (
             <div className="form-group">
-              <WebOff tip={webNotYet}>
-              <label title={webNotYet}>
+              <label>
                 <input
                   type="checkbox"
-                  checked={splitFirstBackup && !IN_WEB_PAGE}
-                  disabled={IN_WEB_PAGE}
+                  checked={splitFirstBackup}
                   onChange={(e) => setSplitFirstBackup(e.target.checked)}
                 />
                 {t('splitFirstBackup')}
               </label>
-              </WebOff>
               <div className="info-box" style={{marginTop: '10px', backgroundColor: 'var(--bg-f8f9fa, #f8f9fa)', borderColor: 'var(--bd-dee2e6, #dee2e6)'}}>
                 <Icon name="info" /> {t('splitFirstBackupHint')}
               </div>

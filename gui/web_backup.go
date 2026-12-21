@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/salvanza/salvanza_client/gui/webui"
@@ -60,9 +61,10 @@ func webBackupCalls(a *App, d *webui.Dispatcher) error {
 			if b.backupType != "directory" {
 				return nil, fmt.Errorf("a one-off backup of folders has the type directory, not %q", b.backupType)
 			}
-			if len(drives) != 0 {
-				return nil, errors.New("a one-off backup of folders takes no disks")
-			}
+			// driveLetters: a folder backup never reads them (the service's
+			// StartBackup takes backupDirs for it); a split one-off passes the
+			// form's disk list along, as in the app.
+			_ = drives
 			return webStartOneOff(a, c, b, compression, key)
 		},
 		// StartMachineBackup(backupType, devices, backupID, useVSS,
@@ -135,6 +137,15 @@ func webStartOneOff(a *App, c *webui.Caller, b webOneOff, compression, key strin
 		name = "One-off backup"
 	}
 	runID := a.runReporter.BeginRun(name)
+	// The backup ID on the run's entry: a split one-off waits for each part's
+	// end by it (backup:complete's backupId, webService.watchRuns).
+	if s, ok := a.runReporter.(interface{ SetRunBackupID(jobID, backupID string) }); ok {
+		id := b.backupID
+		if id == "" {
+			id, _ = os.Hostname()
+		}
+		s.SetRunBackupID(runID, id)
+	}
 	runKey := a.TrackRequestRun(runID, b.backupType, "", false)
 	what := "folders"
 	if b.machine {
