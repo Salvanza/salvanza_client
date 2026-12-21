@@ -7250,27 +7250,34 @@ function App() {
                   backup in the datastore), or picked from the IDs this
                   machine's Backup Sets use (the arrow), or cleared (the x). */}
               <div style={{display: 'flex', gap: '6px', alignItems: 'stretch'}}>
-                <input
-                  id="restoreBackupId"
-                  type="text"
-                  value={restoreBackupId}
-                  onChange={(e) => { setRestoreBackupId(e.target.value); clearRestoreListing() }}
-                  onKeyDown={(e) => { if (e.key === 'Escape') setShowRestoreIdList(false) }}
-                  placeholder={t('phBackupId')}
-                  style={{flex: '1 1 auto', minWidth: 0}}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-label={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
-                  title={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
-                  aria-expanded={showRestoreIdList}
-                  onClick={() => setShowRestoreIdList(v => !v)}
-                  disabled={restoreIdChoices.length === 0}
-                  style={{padding: '0 14px', minWidth: '44px', fontSize: '18px', lineHeight: 1}}
-                >
-                  <Icon name="chevronDown" />
-                </button>
+                {/* The arrow sits inside the box, as on every other list. */}
+                <div style={{position: 'relative', flex: '1 1 auto', minWidth: 0, display: 'flex'}}>
+                  <input
+                    id="restoreBackupId"
+                    type="text"
+                    value={restoreBackupId}
+                    onChange={(e) => { setRestoreBackupId(e.target.value); clearRestoreListing() }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setShowRestoreIdList(false)
+                      if (e.key === 'ArrowDown' && e.altKey && restoreIdChoices.length > 0) { e.preventDefault(); setShowRestoreIdList(true) }
+                    }}
+                    placeholder={t('phBackupId')}
+                    style={{flex: '1 1 auto', minWidth: 0, paddingRight: '40px', margin: 0}}
+                  />
+                  <button
+                    type="button"
+                    aria-label={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
+                    title={tl('backupIdPick', 'Choose a backup ID from your Backup Sets')}
+                    aria-expanded={showRestoreIdList}
+                    onClick={() => setShowRestoreIdList(v => !v)}
+                    disabled={restoreIdChoices.length === 0}
+                    style={{position: 'absolute', right: '2px', top: '2px', bottom: '2px', width: '36px', margin: 0, padding: 0,
+                      border: 'none', background: 'transparent', color: 'var(--fg-475569, #475569)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: restoreIdChoices.length === 0 ? 'default' : 'pointer', opacity: restoreIdChoices.length === 0 ? 0.4 : 1}}
+                  >
+                    <Icon name="chevronDown" />
+                  </button>
+                </div>
                 <button
                   type="button"
                   className="btn btn-secondary"

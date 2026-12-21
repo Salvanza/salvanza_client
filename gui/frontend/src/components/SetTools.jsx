@@ -107,27 +107,26 @@ export function SetPicker({ ui, jobs, value, onChange }) {
   return (
     <div className="form-group">
       <label htmlFor={`setpick-${ui.idSuffix || ''}`}>{tl('setPickerLabel', 'Backup Set')}</label>
-      {/* With none, a box above the list says so plainly (an open list
-          covered a note under it, and a small grey line was missed). */}
-      {sets.length === 0 && (
-        <div className="info-box" role="status" style={{margin: '0 0 8px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)'}}>
-          <strong>{tl('setPickerNoneTitle', 'No Backup Set exists on this computer yet.')}</strong>{' '}
-          {tl('setPickerNoneHow', "Create a Backup Set in order to use this feature: it works by comparing the disk with that set's backups. One-off backups cannot be used here.")}
-          {ui.goToBackup && (
-            <div style={{marginTop: '8px'}}>
-              <button type="button" className="btn btn-secondary" style={{margin: 0}} onClick={ui.goToBackup}>
-                {tl('setPickerGoBackup', 'Go to the Backup page')}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      <select id={`setpick-${ui.idSuffix || ''}`} value={value || ''} onChange={(e) => onChange(e.target.value)} disabled={sets.length === 0}>
-        <option value="">{sets.length === 0 ? tl('setPickerNoneOption', 'No Backup Sets on this computer yet') : tl('setPickerChooseAny', 'Choose a Backup Set...')}</option>
+      {/* With none, the list itself says so, highlighted, and how to get
+          one follows under it (a small grey line was missed). */}
+      <select id={`setpick-${ui.idSuffix || ''}`} value={value || ''} onChange={(e) => onChange(e.target.value)} disabled={sets.length === 0}
+        aria-describedby={sets.length === 0 ? `setpick-none-${ui.idSuffix || ''}` : undefined}
+        style={sets.length === 0 ? {backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)', color: 'var(--fg-1f2937, #1f2937)', fontWeight: 600, opacity: 1, cursor: 'default'} : undefined}>
+        <option value="">{sets.length === 0 ? tl('setPickerNoneTitle', 'No Backup Set exists on this computer yet.') : tl('setPickerChooseAny', 'Choose a Backup Set...')}</option>
         {sets.map(j => (
           <option key={j.id} value={j.id} title={`${j.name} (${describe(j)})`}>{short(j)}</option>
         ))}
       </select>
+      {sets.length === 0 && (
+        <div id={`setpick-none-${ui.idSuffix || ''}`} style={{fontSize: '13px', marginTop: '6px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap'}}>
+          <span>{tl('setPickerNoneHow', "Create a Backup Set in order to use this feature: it works by comparing the disk with that set's backups. One-off backups cannot be used here.")}</span>
+          {ui.goToBackup && (
+            <button type="button" className="btn btn-secondary" style={{margin: 0}} onClick={ui.goToBackup}>
+              {tl('setPickerGoBackup', 'Go to the Backup page')}
+            </button>
+          )}
+        </div>
+      )}
       {chosen && (
         <p style={{fontSize: '13px', color: 'var(--fg-718096, #718096)', marginTop: '6px', overflowWrap: 'anywhere'}}>{describe(chosen)}</p>
       )}
