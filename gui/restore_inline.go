@@ -254,6 +254,11 @@ type SnapshotEntry struct {
 	IsDir   bool   `json:"is_dir"`
 	Size    uint64 `json:"size"`
 	ModTime int64  `json:"mtime"`
+	// Origin is set on each archive's top row only: the folder the archive
+	// was made from (its own metadata's original path, "C:\" or "/" for a
+	// drive root). The tree shows a drive root by it and builds each row's
+	// original location on it, so every folder of a set uses its own.
+	Origin string `json:"origin,omitempty"`
 }
 
 // isClientMetaEntry reports whether a listed path is this program's own
@@ -858,7 +863,11 @@ func listSnapshotViaCatalog(opts RestoreOptions, cancel func() bool) (entries []
 		if rest != "" {
 			path = display + "/" + rest
 		}
-		entries = append(entries, SnapshotEntry{Path: path, IsDir: e.IsDir, Size: e.Size, ModTime: e.ModTime})
+		entry := SnapshotEntry{Path: path, IsDir: e.IsDir, Size: e.Size, ModTime: e.ModTime}
+		if rest == "" && e.IsDir {
+			entry.Origin = archiveOrigin(metaByArchive[archiveName])
+		}
+		entries = append(entries, entry)
 	}
 
 	// Origin banner meta: best-effort, whichever archive has one. A genuinely
@@ -1011,6 +1020,15 @@ func assembleSnapshotTree(opts RestoreOptions, archiveName, logTag string, cance
 	return withoutClientMeta(entries, false), meta, nil
 }
 
+// archiveOrigin is the folder an archive was made from, for its top row
+// (SnapshotEntry.Origin): "" without metadata.
+func archiveOrigin(m *BackupMeta) string {
+	if m == nil {
+		return ""
+	}
+	return m.OriginalPath
+}
+
 // listSnapshotByWalking lists every data archive of a snapshot by walking it,
 // prefixing each archive's entries with its display name exactly as
 // listSnapshotViaCatalog does, so restore's include translation (which uses
@@ -1029,7 +1047,7 @@ func listSnapshotByWalking(opts RestoreOptions, logTag string, cancel func() boo
 		if display == "" {
 			display = name
 		}
-		entries = append(entries, SnapshotEntry{Path: display, IsDir: true})
+		entries = append(entries, SnapshotEntry{Path: display, IsDir: true, Origin: archiveOrigin(metaByArchive[name])})
 		werr := withSnapshotReader(opts, name, logTag, nil, nil, cancel, func(reader *pbscommon.PXARReader) error {
 			es, lerr := reader.ListEntriesLazy()
 			if lerr != nil {

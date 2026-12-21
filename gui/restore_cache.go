@@ -20,7 +20,8 @@ import (
 // saved on Linux still had the whole Windows path there, and its restore
 // matched nothing.
 // v4: the archives' own records (.proxmox_backup_client_meta.json) are left
-// out.
+// out, and each archive's top row carries the folder it was made from
+// (SnapshotEntry.Origin).
 const cachedTreeSchema = 4
 
 // snapshotCacheKey identifies a single snapshot's content listing. The whole

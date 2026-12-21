@@ -137,7 +137,7 @@ func (s appSearchSource) Snapshots(hostPrefix string) ([]pbscommon.SearchSnapsho
 func toSearchEntries(es []SnapshotEntry) []pbscommon.SearchEntry {
 	out := make([]pbscommon.SearchEntry, len(es))
 	for i, e := range es {
-		out[i] = pbscommon.SearchEntry(e)
+		out[i] = pbscommon.SearchEntry{Path: e.Path, IsDir: e.IsDir, Size: e.Size, ModTime: e.ModTime}
 	}
 	return out
 }

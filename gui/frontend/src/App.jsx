@@ -46,7 +46,7 @@ import SizeToggle from './components/SizeToggle'
 import RestoreOptionsPanel, { defaultRestoreOptions, restoreChoices } from './components/RestoreOptionsPanel'
 import RestorePatternPick from './components/RestorePatternPick'
 import { rowState, toggleRow } from './components/restoreSelection'
-import { visibleEntries } from './components/restoreTree.js'
+import { originOf, rowLabel, visibleEntries } from './components/restoreTree.js'
 
 // Translation key for each About page link (aboutLinks in aboutBrand.js).
 const ABOUT_LINK_LABEL = {
@@ -4284,19 +4284,12 @@ function App() {
     setActiveTab('logs')
   }
 
-  // Reconstruct the absolute on-disk location a file came from, by joining the
-  // backup's original_path (from the meta sidecar) with the archive-relative
-  // path. Critical for split backups, where each part is a separate backup-id
-  // and the relative tree alone doesn't tell you which physical folder/drive a
-  // file belonged to. Returns null when the snapshot has no meta sidecar.
-  const absOriginPath = (archivePath) => {
-    const root = snapshotMeta?.original_path
-    if (!root) return null
-    const sep = (snapshotMeta?.os === 'windows' || root.includes('\\')) ? '\\' : '/'
-    const base = root.endsWith(sep) ? root.slice(0, -1) : root
-    if (!archivePath) return base
-    return base + sep + archivePath.split('/').join(sep)
-  }
+  // Where a row was on the computer backed up: its folder's own original path
+  // (the top row's origin) joined with the path below that folder
+  // (restoreTree.js). It used to join the first folder's path with the whole
+  // row path: the top folder came twice, and every folder of a set was put
+  // under the first one. null when not known.
+  const absOriginPath = (archivePath) => originOf(archivePath, snapshotChildren.get(''), snapshotMeta)
 
   // Total bytes the current selection will restore. Selecting a directory pulls
   // in all its descendants, so we sum every file that is itself selected or
@@ -4361,7 +4354,7 @@ function App() {
             onClick={() => entry.is_dir && toggleDir(entry.path)}
             style={{ flex: 1, cursor: entry.is_dir ? 'pointer' : 'default', fontSize: '14px' }}
           >
-            {entry.path.split('/').pop() || entry.path}
+            {rowLabel(entry)}
           </span>
           {!entry.is_dir && (
             <span style={{ color: 'var(--fg-64748b, #64748b)', fontSize: '12px', marginLeft: '8px' }}>
