@@ -29,7 +29,7 @@ func userFolderIn(home, config, kind string) string {
 		return ""
 	}
 	if runtime.GOOS == "linux" {
-		if data, err := os.ReadFile(filepath.Join(config, "user-dirs.dirs")); err == nil {
+		if data, err := os.ReadFile(filepath.Join(config, "user-dirs.dirs")); err == nil { // #nosec G304 -- the account's own xdg user-dirs.dirs, read only
 			if p, ok := xdgUserDir(string(data), keys[kind], home); ok {
 				return p
 			}

@@ -12,6 +12,10 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
+// defaultShellFolderName is the usual name in a Windows profile of the
+// desktop, documents and downloads folders.
+var defaultShellFolderName = map[string]string{"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads"}
+
 // userFolder is the account's own folder of kind (desktop, documents,
 // downloads) where the system keeps it (it may be moved, to OneDrive say),
 // or "".

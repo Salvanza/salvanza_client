@@ -305,7 +305,7 @@ func placesUnder(home string, folder func(kind string) string) []DirEntry {
 		if err != nil {
 			return
 		}
-		f.Close()
+		_ = f.Close()
 		seen[key] = true
 		out = append(out, DirEntry{Name: p, Path: p, IsDir: true, Place: kind})
 	}
@@ -321,10 +321,6 @@ func placesUnder(home string, folder func(kind string) string) []DirEntry {
 // when who is not an account of this computer or cannot be found. A
 // variable so tests can stand in for the system's look-up.
 var accountUserFolders = systemAccountUserFolders
-
-// defaultShellFolderName is the usual name in a Windows profile of the
-// desktop, documents and downloads folders.
-var defaultShellFolderName = map[string]string{"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads"}
 
 // expandShellFolder is a value of a Windows account's User Shell Folders key
 // (such as "%USERPROFILE%\Desktop") with that account's profile for
