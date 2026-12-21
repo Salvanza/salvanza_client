@@ -8,7 +8,8 @@ import (
 // TestIsExcluded covers the user-exclusion matcher (H-04): separatorless globs
 // match the basename anywhere; patterns with a separator (incl. absolute ones,
 // relativized against the backup root) are ANCHORED and never match a nested
-// same-named entry. Matching is case-insensitive and separator-agnostic.
+// same-named entry. Matching is separator-agnostic, and case-insensitive for
+// a Windows backup folder (see TestExcludeCaseFollowsOS for Linux).
 func TestIsExcluded(t *testing.T) {
 	const root = `C:\Users\Alice`
 
@@ -79,7 +80,9 @@ func TestExcludeNegationIssue139(t *testing.T) {
 			want  bool
 		}{
 			{"mail.pst", false, false},
-			{"Outlook/Archive/old.PST", false, false},
+			// Case is ignored only where the system ignores it: on Linux
+			// "*.pst" does not match old.PST, as with the official client.
+			{"Outlook/Archive/old.PST", false, !excludeFoldsCaseOS},
 			{"Outlook", true, false},
 			{"Outlook/Archive", true, false},
 			{"notes.txt", false, true},

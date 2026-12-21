@@ -10,6 +10,7 @@ import (
 	"math/bits"
 	"os"
 	"path"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -176,21 +177,48 @@ func shouldSkipSystemFile(name string) bool {
 	return false
 }
 
-// normExcludePath lowercases, converts backslashes to forward slashes and trims a
-// trailing slash so Windows/Unix paths and patterns compare uniformly.
-func normExcludePath(s string) string {
-	s = strings.ReplaceAll(s, "\\", "/")
-	s = strings.TrimSuffix(s, "/")
-	return strings.ToLower(s)
+// excludeFoldsCaseOS: names on this system ignore case (Windows, and macOS
+// as its disks are made by default), so the exclusion patterns do too. On
+// Linux and the other Unix systems names are case sensitive: "Case" and
+// "case" are two folders, and a pattern matches only the case written, as
+// the official client's patterns always do. A variable so tests can try
+// both.
+var excludeFoldsCaseOS = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+
+// isWindowsStylePath reports a path with a drive letter ("C:\...") or a
+// share ("\\server\share").
+func isWindowsStylePath(p string) bool {
+	return (len(p) >= 2 && p[1] == ':' && isASCIIAlpha(p[0])) || strings.HasPrefix(p, `\\`)
 }
 
-// relExcludePath returns full relative to root (both normalized). If full is not
-// under root it returns the normalized full path unchanged. Used both to make a
-// walked entry relative to the walked root and to make an absolute exclusion
-// pattern relative to the original (logical) backup root.
+// excludeFoldsCase reports whether exclusion patterns for the backup folder
+// root ignore case: on Windows and macOS, and for a Windows path read
+// anywhere else (a set made on Windows), as Windows names ignore case.
+func excludeFoldsCase(root string) bool {
+	return excludeFoldsCaseOS || isWindowsStylePath(root)
+}
+
+// normExcludePath converts backslashes to forward slashes, trims a trailing
+// slash and, when fold is set, lowercases, so Windows/Unix paths and patterns
+// compare uniformly.
+func normExcludePath(s string, fold bool) string {
+	s = strings.ReplaceAll(s, "\\", "/")
+	s = strings.TrimSuffix(s, "/")
+	if fold {
+		return strings.ToLower(s)
+	}
+	return s
+}
+
+// relExcludePath returns full relative to root (both normalized, lower case
+// where the root's names ignore case, see excludeFoldsCase). If full is not
+// under root it returns the normalized full path unchanged. Used both to make
+// a walked entry relative to the walked root and to make an absolute
+// exclusion pattern relative to the original (logical) backup root.
 func relExcludePath(root, full string) string {
-	r := normExcludePath(root)
-	f := normExcludePath(full)
+	fold := excludeFoldsCase(root)
+	r := normExcludePath(root, fold)
+	f := normExcludePath(full, fold)
 	if r == "" && strings.HasPrefix(strings.ReplaceAll(root, "\\", "/"), "/") {
 		// The root is "/" itself (a whole Linux system), which normalizes to
 		// "": every path is under it. Without this, "/var/cache" stayed
@@ -225,11 +253,16 @@ func relExcludePath(root, full string) string {
 //   - A pattern ending in / (or \) matches folders only; the ending still counts
 //     as a separator, so "logs/" is anchored as "logs" always was.
 //
-// Paths are pre-normalized to forward slashes and lower case, so matching does
-// not depend on the host OS.
+// Paths are pre-normalized to forward slashes. Case is ignored where the
+// system's names ignore it (Windows, macOS, or a Windows backup folder, see
+// excludeFoldsCase); on Linux "Case" and "case" are different names.
 func isExcluded(rel, name, excludeRoot string, patterns []string, isDir bool) bool {
-	relN := normExcludePath(rel)
-	nameN := strings.ToLower(name)
+	fold := excludeFoldsCase(excludeRoot)
+	relN := normExcludePath(rel, fold)
+	nameN := name
+	if fold {
+		nameN = strings.ToLower(name)
+	}
 	excluded := false
 	for _, raw := range patterns {
 		pat := strings.TrimSpace(raw)
@@ -245,7 +278,7 @@ func isExcluded(rel, name, excludeRoot string, patterns []string, isDir bool) bo
 				continue
 			}
 		}
-		if excludePatternMatches(pat, relN, nameN, excludeRoot) {
+		if excludePatternMatches(pat, relN, nameN, excludeRoot, fold) {
 			excluded = !include
 		}
 	}
@@ -253,12 +286,15 @@ func isExcluded(rel, name, excludeRoot string, patterns []string, isDir bool) bo
 }
 
 // excludePatternMatches is one pattern (without its !) against one entry.
-func excludePatternMatches(pat, relN, nameN, excludeRoot string) bool {
+// A name holding [ * or ? is matched as written by putting the character in
+// a class: "x[[]1].txt" matches only "x[1].txt" (the folder tree writes the
+// rules for a lone file that way).
+func excludePatternMatches(pat, relN, nameN, excludeRoot string, fold bool) bool {
 	hasGlob := strings.ContainsAny(pat, "*?[")
 	hasSep := strings.ContainsAny(pat, "/\\")
 	if !hasSep {
 		// Separatorless pattern: match the basename anywhere in the tree.
-		bn := normExcludePath(pat)
+		bn := normExcludePath(pat, fold)
 		if hasGlob {
 			ok, _ := path.Match(bn, nameN)
 			return ok

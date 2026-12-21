@@ -96,7 +96,11 @@ func TestLoneFileExcludeAnchoredAtTop(t *testing.T) {
 				// The walk makes the entry relative to where it walks.
 				full := strings.TrimSuffix(strings.ReplaceAll(c.walkRoot, `\`, "/"), "/") + "/" + rel
 				walkRel := relExcludePath(c.walkRoot, full)
-				if walkRel != strings.ToLower(rel) {
+				wantRel := rel
+				if excludeFoldsCase(c.walkRoot) {
+					wantRel = strings.ToLower(rel)
+				}
+				if walkRel != wantRel {
 					t.Fatalf("%s: relExcludePath(%q, %q) = %q", c.name, c.walkRoot, full, walkRel)
 				}
 				base := rel[strings.LastIndex(rel, "/")+1:]
