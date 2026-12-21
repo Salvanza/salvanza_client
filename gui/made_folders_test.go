@@ -117,3 +117,20 @@ func TestMadeFoldersCap(t *testing.T) {
 		t.Error("made again not moved to the newest")
 	}
 }
+
+// A rename onto the name of a stale entry leaves one entry for it.
+func TestMadeFoldersRenameOverStale(t *testing.T) {
+	var m madeFolders
+	root := t.TempDir()
+	a, b := filepath.Join(root, "a"), filepath.Join(root, "b")
+	m.add(a)
+	m.add(b)
+	m.renamed(a, b)
+	if len(m.order) != 1 || len(m.paths) != 1 || !m.has(b) || m.has(a) {
+		t.Errorf("order %v paths %v", m.order, m.paths)
+	}
+	m.renamed(filepath.Join(root, "unknown"), a) // not on the record: nothing
+	if len(m.order) != 1 || m.has(a) {
+		t.Errorf("an unknown folder moved the record: %v", m.order)
+	}
+}

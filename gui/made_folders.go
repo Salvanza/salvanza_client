@@ -79,6 +79,14 @@ func (m *madeFolders) renamed(from, to string) {
 		return
 	}
 	from, to = filepath.Clean(from), filepath.Clean(to)
+	// A stale entry at the new name (a folder made there once and gone
+	// since) gives way, so no key is in order twice.
+	if toKey := madeFolderKey(to); toKey != fromKey {
+		if _, ok := m.paths[toKey]; ok {
+			delete(m.paths, toKey)
+			m.dropKey(toKey)
+		}
+	}
 	for i, k := range m.order {
 		old := m.paths[k]
 		if !withinFolder(old, from) || len(old) < len(from) {
