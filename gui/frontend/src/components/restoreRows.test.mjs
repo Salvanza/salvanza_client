@@ -1,7 +1,7 @@
-// Node test of the restore tree's rows (restoreTree.js). Run:
-//   node src/components/restoreTree.test.mjs
+// Node test of the restore tree's rows (restoreRows.js). Run:
+//   node src/components/restoreRows.test.mjs
 import assert from 'node:assert/strict'
-import { isClientMeta, visibleEntries, folderNameOf, rowLabel, originOf } from './restoreTree.js'
+import { isClientMeta, visibleEntries, folderNameOf, rowLabel, originOf } from './restoreRows.js'
 
 // The client's own record is hidden at a folder's top only.
 assert.equal(isClientMeta('q/.proxmox_backup_client_meta.json'), true)

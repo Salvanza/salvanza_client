@@ -2,7 +2,7 @@ import { Tree, TreeItem, TreeItemLayout } from '@fluentui/react-components'
 import { Folder20Regular, Document20Regular } from '@fluentui/react-icons'
 import { useTranslation } from '../i18n/i18nContext'
 import { rowState } from './restoreSelection'
-import { rowLabel } from './restoreTree.js'
+import { rowLabel } from './restoreRows.js'
 
 // Rows of one folder shown at a time; more come with "Show n more", so a
 // folder holding tens of thousands of files cannot freeze the page.

@@ -6,7 +6,7 @@ import (
 )
 
 // Each folder's top row carries the folder it was made from, under the name
-// the page reads ("origin"; restoreTree.js originOf, rowLabel), so in a set of
+// the page reads ("origin"; restoreRows.js originOf, rowLabel), so in a set of
 // several folders each row's original location is built on its own folder,
 // and a drive root shows as C:\ (parity test of 21/12/2026, BUG-7). Rows
 // below the top carry none.

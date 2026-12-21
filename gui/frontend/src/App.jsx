@@ -46,7 +46,7 @@ import SizeToggle from './components/SizeToggle'
 import RestoreOptionsPanel, { defaultRestoreOptions, restoreChoices } from './components/RestoreOptionsPanel'
 import RestorePatternPick from './components/RestorePatternPick'
 import { toggleRow } from './components/restoreSelection'
-import { originOf, visibleEntries } from './components/restoreTree.js'
+import { originOf, visibleEntries } from './components/restoreRows.js'
 import RestoreTree from './components/RestoreTree'
 import { comboKey } from './components/comboList.js'
 
@@ -3900,7 +3900,7 @@ function App() {
   }
   const slowServerHint = tl('pbsSlowHint', 'PBS is slow to respond (a verify, garbage collection or backup may be running).')
 
-  // Without the client's own record at a folder's top (restoreTree.js).
+  // Without the client's own record at a folder's top (restoreRows.js).
   const sortChildren = (list) => visibleEntries(list).sort((a, b) => {
     if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1
     return pathCollator.compare(a.path, b.path)
@@ -4320,7 +4320,7 @@ function App() {
 
   // Where a row was on the computer backed up: its folder's own original path
   // (the top row's origin) joined with the path below that folder
-  // (restoreTree.js). It used to join the first folder's path with the whole
+  // (restoreRows.js). It used to join the first folder's path with the whole
   // row path: the top folder came twice, and every folder of a set was put
   // under the first one. null when not known.
   const absOriginPath = (archivePath) => originOf(archivePath, snapshotChildren.get(''), snapshotMeta)
