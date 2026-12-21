@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {
   isChecked, checkState, computeReincludeExcludes, normPath, isUnder,
   addFilePick, removeFilePick, foldPicksInto, realRoots, withPickRoots,
-  buildFilePickRules, parseFilePicks, replaceFilePickRules, samePicks, pathTop,
+  buildFilePickRules, parseFilePicks, replaceFilePickRules, samePicks, pathTop, splitTreeExcludes,
 } from './treeSelection.js'
 
 // Fixture:
@@ -260,5 +260,17 @@ check('share top', pathTop('\\\\nas\\music\\a\\b.flac'), '\\\\nas\\music\\')
 check('share rules', buildFilePickRules(['\\\\nas\\music\\a\\b.flac']), [
   '\\\\nas\\music\\*', '!\\\\nas\\music\\a', '\\\\nas\\music\\a\\*', '!\\\\nas\\music\\a\\b.flac',
 ])
+
+// A saved set opened again: its unticked folders go back to the tree.
+{
+  const lines = ['*.tmp', 'C:\\wr\\data\\skip', '!C:\\wr\\data\\keep', 'D:\\other', 'C:\\wr\\data', 'C:\\wr\\data\\x*']
+  const sp = splitTreeExcludes(lines, ['C:\\wr\\data'])
+  check('reload: plain folder under a root goes to the tree', sp.tree, ['C:\\wr\\data\\skip'])
+  check('reload: patterns, ! lines, other places and the root stay', sp.rest, ['*.tmp', '!C:\\wr\\data\\keep', 'D:\\other', 'C:\\wr\\data', 'C:\\wr\\data\\x*'])
+  check('reload: the folder reads unticked', checkState('C:\\wr\\data\\skip', ['C:\\wr\\data'], sp.tree), false)
+  check('reload: its parent reads mixed', checkState('C:\\wr\\data', ['C:\\wr\\data'], sp.tree), 'mixed')
+  const lin = splitTreeExcludes(['/home/a/cache', '/var/tmp'], ['/home/a'])
+  check('reload: Linux', [lin.tree, lin.rest], [['/home/a/cache'], ['/var/tmp']])
+}
 
 console.log(`\n${passed} checks passed`)

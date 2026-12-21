@@ -104,6 +104,22 @@ export function isAbsolutePath(p) {
   return /^[A-Za-z]:[\\/]/.test(p) || p.startsWith('/') || /^\\\\[^\\/]+\\[^\\/]+/.test(p)
 }
 
+// A saved set keeps the tree's unticked folders in its exclusion list. When
+// the set is opened again, the plain full paths under one of its folders go
+// back to the tree (so they show unticked and can be ticked again); patterns,
+// "!" lines and anything outside the folders stay in the text list.
+export function splitTreeExcludes(lines, roots) {
+  const tree = []
+  const rest = []
+  for (const raw of lines) {
+    const l = raw.trim()
+    const plain = l !== '' && !l.startsWith('!') && !/[*?[\]]/.test(l) && isAbsolutePath(l)
+    if (plain && roots.some((r) => normPath(r) !== normPath(l) && isUnder(r, l))) tree.push(l)
+    else rest.push(raw)
+  }
+  return { tree, rest }
+}
+
 // The top of a path, written as the user would type it: "C:\", "\\srv\share\"
 // or "/".
 export function pathTop(p) {

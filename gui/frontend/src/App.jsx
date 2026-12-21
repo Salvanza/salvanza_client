@@ -5,7 +5,7 @@ import { WEB_NEEDS_ADMIN, WEB_ADMIN_SIGN_IN } from './webAccess'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import MachineBackupConfig from './components/MachineBackupConfig'
 import DirectoryTree from './components/DirectoryTree'
-import { parseFilePicks, replaceFilePickRules, samePicks } from './components/treeSelection'
+import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes } from './components/treeSelection'
 import KnownLimitationsModal from './components/KnownLimitationsModal'
 import ManualViewer from './components/ManualViewer'
 import { isoReleaseURL } from './manuals'
@@ -6208,8 +6208,7 @@ function App() {
                               setBackupType(job.backupType)
                               applyVmFieldsFromJob(job)
                               setBackupPBSID(job.pbsServerId || defaultPBSID)
-                              setExcludeList((job.excludeList || []).join('\n'))
-                              setTreeExcludes([])
+                              { const sp = splitTreeExcludes(job.excludeList || [], job.backupDirs || []); setExcludeList(sp.rest.join('\n')); setTreeExcludes(sp.tree) }
                               setEmailOnSuccess(!!job.emailOnSuccess); setEmailOnSuccessTo(job.emailOnSuccessTo || '')
                               setEmailOnFailure(!!job.emailOnFailure); setEmailOnFailureTo(job.emailOnFailureTo || '')
                               setRunAppBefore(job.runAppBefore || ''); setRunAppAfter(job.runAppAfter || '')
@@ -6286,8 +6285,7 @@ function App() {
                                     setBackupType(job.backupType)
                                     applyVmFieldsFromJob(job)
                                     setBackupPBSID(job.pbsServerId || defaultPBSID)
-                                    setExcludeList((job.excludeList || []).join('\n'))
-                                    setTreeExcludes([])
+                                    { const sp = splitTreeExcludes(job.excludeList || [], job.backupDirs || []); setExcludeList(sp.rest.join('\n')); setTreeExcludes(sp.tree) }
                                     setEmailOnSuccess(!!job.emailOnSuccess); setEmailOnSuccessTo(job.emailOnSuccessTo || '')
                                     setEmailOnFailure(!!job.emailOnFailure); setEmailOnFailureTo(job.emailOnFailureTo || '')
                                     setRunAppBefore(job.runAppBefore || ''); setRunAppAfter(job.runAppAfter || '')
