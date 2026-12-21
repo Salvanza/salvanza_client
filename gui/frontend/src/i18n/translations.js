@@ -2783,7 +2783,7 @@ const translations = {
     machinePartsUnknown: "The partitions of this disk could not be read: the whole disk is backed up.",
     dirTreeLoading: "Loading...",
     dirTreeUnreadable: "Unable to read this folder",
-    dirTreeEmpty: "(empty)",
+    dirTreeEmpty: "(This folder has no contents)",
     dirTreeLoadingDrives: "Loading drives...",
     dirTreeDrivesError: "Unable to list drives",
     dirTreeAria: "Backup folder picker",

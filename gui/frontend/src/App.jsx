@@ -4369,6 +4369,7 @@ function App() {
     const list = childrenByDir.get(path)
     const rowStyle = { padding: '4px 8px', paddingLeft: `${8 + depth * 20}px`, color: 'var(--fg-64748b, #64748b)', fontSize: '13px' }
     if (!list) return <div style={rowStyle}>{tl('snapshotFolderLoading', 'Loading...')}</div>
+    if (list.length === 0) return <div style={rowStyle}>{t('dirTreeEmpty')}</div>
     const limit = moreShown.get(path) || TREE_PAGE
     return (
       <>
