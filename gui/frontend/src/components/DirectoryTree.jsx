@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { Tree, TreeItem, TreeItemLayout, Spinner } from '@fluentui/react-components'
 import { Folder20Regular, Document20Regular } from '@fluentui/react-icons'
 import {
@@ -60,16 +60,31 @@ if (window.go) {
 //     ticked folder with a row shown below it that is not ticked reads
 //     part-ticked. `patterns` null (the official client's pattern style):
 //     the ticks alone.
-export default function DirectoryTree({ roots: allRoots, excludes, picks = [], patterns = null, onChange: emit }) {
+//   - `view` (optional) is an object the parent keeps while its form is open:
+//     the opened folders, their listings and the scroll position are written
+//     to it and read back when the tree is drawn again, so a tab switch that
+//     unmounts the tree does not close the folders. The open folders are read
+//     again at once on the way back.
+export default function DirectoryTree({ roots: allRoots, excludes, picks = [], patterns = null, onChange: emit, view = null }) {
   const { t } = useTranslation()
   // The folders ticked as a whole; the tops kept only for lone files are
   // added back on every change.
   const roots = realRoots(allRoots, picks)
   const onChange = ({ roots: real, excludes: ex, picks: pk = picks }) =>
     emit({ roots: withPickRoots(real, pk), excludes: ex, picks: pk })
-  // path -> DirEntry[] | 'loading' | 'error'
-  const [childrenByPath, setChildrenByPath] = useState({})
-  const [openItems, setOpenItems] = useState(() => new Set())
+  // path -> DirEntry[] | 'loading' | 'error'. A listing kept in `view` that
+  // was still loading is read again (the read was lost with the unmount).
+  const [childrenByPath, setChildrenByPath] = useState(() => {
+    const kept = (view && view.children) || {}
+    return Object.fromEntries(Object.entries(kept).filter(([, v]) => Array.isArray(v)))
+  })
+  const [openItems, setOpenItems] = useState(() => (view && view.open) || new Set())
+  useEffect(() => {
+    if (view) {
+      view.children = childrenByPath
+      view.open = openItems
+    }
+  }, [view, childrenByPath, openItems])
 
   const loadChildren = useCallback(async (path) => {
     if (!ListDirectoryFn) return
@@ -88,17 +103,20 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
     }
   }, [])
 
-  // Bootstrap the roots (drive letters / "/") on first mount.
-  useEffect(() => {
-    loadChildren('')
-  }, [loadChildren])
-
   // Like the system's own dialogs, the open folders follow the disk: every
   // REFRESH_MS while the page is shown, each open folder is read again and
   // its rows change only if what is in it did (sameEntries). A folder still
   // being read is not asked again; a read that fails keeps the rows shown.
-  const openPathsRef = useRef(new Set())
+  const openPathsRef = useRef(null)
+  if (openPathsRef.current === null) openPathsRef.current = new Set((view && view.openPaths) || [])
   const readingRef = useRef(new Set())
+
+  // Bootstrap the roots (drive letters / "/") on first mount, and read the
+  // folders kept open (view) again.
+  useEffect(() => {
+    loadChildren('')
+    openPathsRef.current.forEach((p) => loadChildren(p))
+  }, [loadChildren])
   const refreshQuietly = useCallback(async (path) => {
     if (!ListDirectoryFn) return
     const key = normPath(path)
@@ -128,6 +146,7 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
     const key = normPath(path)
     if (data.open) openPathsRef.current.add(path)
     else openPathsRef.current.delete(path)
+    if (view) view.openPaths = [...openPathsRef.current]
     if (data.open && childrenByPath[key] !== 'loading') {
       loadChildren(path)
     }
@@ -296,6 +315,13 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
     if (selectAllRef.current) selectAllRef.current.indeterminate = !allChecked && !noneChecked
   }, [allChecked, noneChecked])
 
+  // Back to the scroll position kept in `view`, once, when drawn again with
+  // the kept rows.
+  const scrollRef = useRef(null)
+  useLayoutEffect(() => {
+    if (view && view.scrollTop && scrollRef.current) scrollRef.current.scrollTop = view.scrollTop
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSelectAll = (e) => {
     if (e.target.checked) {
       onChange({ roots: topLevelDirs.map((n) => n.path), excludes: [], picks: [] })
@@ -316,7 +342,11 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], p
           {t('selectAllEntries')}
         </label>
       )}
-      <div style={{ maxHeight: 290, overflow: 'auto', padding: '4px 0' }}>
+      <div
+        ref={scrollRef}
+        onScroll={(e) => { if (view) view.scrollTop = e.currentTarget.scrollTop }}
+        style={{ maxHeight: 290, overflow: 'auto', padding: '4px 0' }}
+      >
         {rootEntries === 'loading' && (
           <div style={{ padding: 12 }}>
             <Spinner size="tiny" label={t('dirTreeLoadingDrives')} />

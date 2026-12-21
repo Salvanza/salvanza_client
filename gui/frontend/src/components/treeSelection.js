@@ -142,16 +142,48 @@ export function isAbsolutePath(p) {
 // the set is opened again, the plain full paths under one of its folders go
 // back to the tree (so they show unticked and can be ticked again); patterns,
 // "!" lines and anything outside the folders stay in the text list.
+// A path written twice goes to the tree once (the same exclusion either way).
 export function splitTreeExcludes(lines, roots) {
   const tree = []
   const rest = []
+  const seen = new Set()
   for (const raw of lines) {
     const l = raw.trim()
     const plain = l !== '' && !l.startsWith('!') && !/[*?[\]]/.test(l) && isAbsolutePath(l)
-    if (plain && roots.some((r) => normPath(r) !== normPath(l) && isUnder(r, l))) tree.push(l)
-    else rest.push(raw)
+    if (plain && roots.some((r) => normPath(r) !== normPath(l) && isUnder(r, l))) {
+      if (!seen.has(normPath(l))) {
+        seen.add(normPath(l))
+        tree.push(l)
+      }
+    } else rest.push(raw)
   }
   return { tree, rest }
+}
+
+// The exclusion list that is saved and sent to the backup: the lines typed in
+// the Exclusions box (trimmed, blank lines dropped), then the tree's unticked
+// items, each once. The tree's items are kept in one place only (the tree's
+// own list, shown under the box as "Left out by the folder tree"), never in
+// the box's text, so splitTreeExcludes on the saved list gives back the same
+// two lists and a save after a reopen writes the same lines again.
+export function mergeTreeExcludes(typed, tree) {
+  const own = typed.split('\n').map((l) => l.trim()).filter(Boolean)
+  const out = [...own]
+  const seen = new Set()
+  for (const e of tree) {
+    const k = normPath(e)
+    if (!seen.has(k)) {
+      seen.add(k)
+      out.push(e)
+    }
+  }
+  return out
+}
+
+// The tree's unticked items without `path`: that item is ticked again.
+export function removeTreeExclude(excludes, path) {
+  const k = normPath(path)
+  return excludes.filter((e) => normPath(e) !== k)
 }
 
 // The top of a path, written as the user would type it: "C:\", "\\srv\share\"

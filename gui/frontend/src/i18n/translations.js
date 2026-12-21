@@ -1997,6 +1997,13 @@ const translations = {
     restoreRenamedAs: "restauré sous le nom",
     restoreRenamedMore: "et {n} de plus, voir le journal.",
     knownLimitationsWindowsNames: "Sauvegardes faites sous Linux ou macOS et restaurées sous Windows : les noms que Windows n'accepte pas sont modifiés, afin que rien ne soit perdu. Chaque caractère \\ : * ? \" < > | et chaque caractère de contrôle devient _, un point ou une espace en fin de nom devient _, et un nom de périphérique (CON, PRN, AUX, NUL, COM0 à COM9, LPT0 à LPT9) reçoit _ après son nom de base (con.txt devient con_.txt). Si le nouveau nom est déjà pris dans ce dossier, (2), (3) et ainsi de suite sont ajoutés avant l'extension. Un dossier renommé garde son contenu. Chaque modification figure dans le journal et dans le message affiché à la fin de la restauration. Recopiés sous Linux, les fichiers restaurés gardent leurs nouveaux noms.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Exclus dans l'arborescence des dossiers",
+    treeLeftOutHint: "Dossiers et fichiers décochés dans l'arborescence sous un dossier coché. Ils sont enregistrés avec les exclusions. Inclure de nouveau recoche l'élément dans l'arborescence.",
+    treeLeftOutNone: "Aucun : tous les dossiers et fichiers sous les dossiers cochés sont inclus.",
+    treeLeftOutInclude: "Inclure de nouveau",
+    treeLeftOutIncludeAria: "Inclure de nouveau {path}",
   },
   en: {
     // Header
@@ -3986,6 +3993,13 @@ const translations = {
     restoreRenamedAs: "restored as",
     restoreRenamedMore: "and {n} more, see the log.",
     knownLimitationsWindowsNames: "Backups made on Linux or macOS and restored on Windows: names Windows does not accept are changed, so nothing is lost. Each \\ : * ? \" < > | and control character becomes _, a dot or space at the end of a name becomes _, and a device name (CON, PRN, AUX, NUL, COM0 to COM9, LPT0 to LPT9) gets _ after its base name (con.txt becomes con_.txt). When the new name is already taken in that folder, (2), (3) and so on are added before the extension. A renamed folder keeps its contents. Every change is listed in the log and in the message shown when the restore finishes. Copied back to Linux, the restored files keep their new names.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Left out by the folder tree",
+    treeLeftOutHint: "Folders and files unticked in the tree under a ticked folder. They are saved with the exclusions. Include again ticks the item in the tree once more.",
+    treeLeftOutNone: "None: every folder and file under the ticked folders is included.",
+    treeLeftOutInclude: "Include again",
+    treeLeftOutIncludeAria: "Include {path} again",
   },
   it: {
     // Header
@@ -5997,6 +6011,13 @@ const translations = {
     restoreRenamedAs: "ripristinato come",
     restoreRenamedMore: "e altri {n}, vedere il registro.",
     knownLimitationsWindowsNames: "Backup creati su Linux o macOS e ripristinati su Windows: i nomi che Windows non accetta vengono modificati, così nulla va perso. Ogni carattere \\ : * ? \" < > | e ogni carattere di controllo diventa _, un punto o uno spazio alla fine di un nome diventa _, e un nome di dispositivo (CON, PRN, AUX, NUL, da COM0 a COM9, da LPT0 a LPT9) riceve _ dopo il nome di base (con.txt diventa con_.txt). Se il nuovo nome è già usato in quella cartella, vengono aggiunti (2), (3) e così via prima dell'estensione. Una cartella rinominata conserva il suo contenuto. Ogni modifica è elencata nel registro e nel messaggio mostrato al termine del ripristino. Ricopiati su Linux, i file ripristinati mantengono i nuovi nomi.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Esclusi nell'albero delle cartelle",
+    treeLeftOutHint: "Cartelle e file deselezionati nell'albero sotto una cartella selezionata. Vengono salvati con le esclusioni. Includi di nuovo riseleziona l'elemento nell'albero.",
+    treeLeftOutNone: "Nessuno: tutte le cartelle e i file sotto le cartelle selezionate sono inclusi.",
+    treeLeftOutInclude: "Includi di nuovo",
+    treeLeftOutIncludeAria: "Includi di nuovo {path}",
   },
   de: {
     // Header
@@ -7996,6 +8017,13 @@ const translations = {
     restoreRenamedAs: "wiederhergestellt als",
     restoreRenamedMore: "und {n} weitere, siehe Protokoll.",
     knownLimitationsWindowsNames: "Unter Linux oder macOS erstellte und unter Windows wiederhergestellte Sicherungen: Namen, die Windows nicht akzeptiert, werden geändert, damit nichts verloren geht. Jedes Zeichen \\ : * ? \" < > | und jedes Steuerzeichen wird zu _, ein Punkt oder Leerzeichen am Ende eines Namens wird zu _, und ein Gerätename (CON, PRN, AUX, NUL, COM0 bis COM9, LPT0 bis LPT9) erhält _ nach seinem Basisnamen (aus con.txt wird con_.txt). Ist der neue Name in diesem Ordner bereits vergeben, werden (2), (3) und so weiter vor der Dateierweiterung angefügt. Ein umbenannter Ordner behält seinen Inhalt. Jede Änderung steht im Protokoll und in der Meldung am Ende der Wiederherstellung. Zurück nach Linux kopiert, behalten die wiederhergestellten Dateien ihre neuen Namen.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Im Ordnerbaum ausgelassen",
+    treeLeftOutHint: "Ordner und Dateien, die im Baum unter einem markierten Ordner nicht markiert sind. Sie werden mit den Ausschlüssen gespeichert. Wieder einschließen markiert das Element im Baum erneut.",
+    treeLeftOutNone: "Keine: Alle Ordner und Dateien unter den markierten Ordnern sind eingeschlossen.",
+    treeLeftOutInclude: "Wieder einschließen",
+    treeLeftOutIncludeAria: "{path} wieder einschließen",
   },
   pl: {
     // Header
@@ -10031,6 +10059,13 @@ const translations = {
     restoreRenamedAs: "przywrócono jako",
     restoreRenamedMore: "i {n} więcej, zobacz dziennik.",
     knownLimitationsWindowsNames: "Kopie zapasowe utworzone w systemie Linux lub macOS i przywracane w systemie Windows: nazwy, których Windows nie akceptuje, są zmieniane, aby nic nie zostało utracone. Każdy znak \\ : * ? \" < > | oraz każdy znak sterujący zmienia się w _, kropka lub spacja na końcu nazwy zmienia się w _, a nazwa urządzenia (CON, PRN, AUX, NUL, od COM0 do COM9, od LPT0 do LPT9) otrzymuje _ po nazwie podstawowej (con.txt staje się con_.txt). Jeśli nowa nazwa jest już zajęta w tym folderze, przed rozszerzeniem dodawane jest (2), (3) i tak dalej. Folder o zmienionej nazwie zachowuje swoją zawartość. Każda zmiana jest wymieniona w dzienniku i w komunikacie wyświetlanym po zakończeniu przywracania. Po skopiowaniu z powrotem do systemu Linux przywrócone pliki zachowują nowe nazwy.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Pominięte w drzewie folderów",
+    treeLeftOutHint: "Foldery i pliki odznaczone w drzewie pod zaznaczonym folderem. Są zapisywane razem z wykluczeniami. Uwzględnij ponownie zaznacza element w drzewie jeszcze raz.",
+    treeLeftOutNone: "Brak: wszystkie foldery i pliki pod zaznaczonymi folderami są uwzględnione.",
+    treeLeftOutInclude: "Uwzględnij ponownie",
+    treeLeftOutIncludeAria: "Uwzględnij ponownie {path}",
   },
   es: {
     // Header
@@ -12032,6 +12067,13 @@ const translations = {
     restoreRenamedAs: "restaurado como",
     restoreRenamedMore: "y {n} más, consulte el registro.",
     knownLimitationsWindowsNames: "Copias hechas en Linux o macOS y restauradas en Windows: los nombres que Windows no acepta se cambian, para que nada se pierda. Cada carácter \\ : * ? \" < > | y cada carácter de control pasa a ser _, un punto o un espacio al final de un nombre pasa a ser _, y un nombre de dispositivo (CON, PRN, AUX, NUL, COM0 a COM9, LPT0 a LPT9) recibe _ tras su nombre base (con.txt pasa a ser con_.txt). Si el nuevo nombre ya está en uso en esa carpeta, se añade (2), (3) y así sucesivamente antes de la extensión. Una carpeta renombrada conserva su contenido. Cada cambio aparece en el registro y en el mensaje que se muestra al terminar la restauración. Copiados de nuevo a Linux, los archivos restaurados conservan sus nuevos nombres.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Excluidos en el árbol de carpetas",
+    treeLeftOutHint: "Carpetas y archivos desmarcados en el árbol bajo una carpeta marcada. Se guardan con las exclusiones. Incluir de nuevo vuelve a marcar el elemento en el árbol.",
+    treeLeftOutNone: "Ninguno: se incluyen todas las carpetas y archivos bajo las carpetas marcadas.",
+    treeLeftOutInclude: "Incluir de nuevo",
+    treeLeftOutIncludeAria: "Incluir de nuevo {path}",
   },
   bg: {
     // Header
@@ -14029,6 +14071,13 @@ const translations = {
     restoreRenamedAs: "възстановено като",
     restoreRenamedMore: "и още {n}, вижте журнала.",
     knownLimitationsWindowsNames: "Архиви, направени в Linux или macOS и възстановени в Windows: имената, които Windows не приема, се променят, за да не се загуби нищо. Всеки знак \\ : * ? \" < > | и всеки управляващ знак става _, точка или интервал в края на име става _, а име на устройство (CON, PRN, AUX, NUL, от COM0 до COM9, от LPT0 до LPT9) получава _ след основното си име (con.txt става con_.txt). Ако новото име вече е заето в тази папка, преди разширението се добавя (2), (3) и така нататък. Преименувана папка запазва съдържанието си. Всяка промяна е посочена в журнала и в съобщението в края на възстановяването. Копирани обратно в Linux, възстановените файлове запазват новите си имена.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Пропуснати в дървото на папките",
+    treeLeftOutHint: "Папки и файлове, размаркирани в дървото под маркирана папка. Те се запазват заедно с изключенията. Включи отново маркира елемента в дървото отново.",
+    treeLeftOutNone: "Няма: всички папки и файлове под маркираните папки са включени.",
+    treeLeftOutInclude: "Включи отново",
+    treeLeftOutIncludeAria: "Включи отново {path}",
   },
   cs: {
     // Header
@@ -16037,6 +16086,13 @@ const translations = {
     restoreRenamedAs: "obnoveno jako",
     restoreRenamedMore: "a dalších {n}, viz protokol.",
     knownLimitationsWindowsNames: "Zálohy vytvořené v Linuxu nebo macOS a obnovené ve Windows: názvy, které Windows nepřijímá, se změní, aby se nic neztratilo. Každý znak \\ : * ? \" < > | a každý řídicí znak se změní na _, tečka nebo mezera na konci názvu se změní na _ a název zařízení (CON, PRN, AUX, NUL, COM0 až COM9, LPT0 až LPT9) dostane _ za svůj základní název (z con.txt se stane con_.txt). Pokud je nový název v dané složce již obsazen, přidá se před příponu (2), (3) a tak dále. Přejmenovaná složka si ponechá svůj obsah. Každá změna je uvedena v protokolu a ve zprávě zobrazené po dokončení obnovy. Po zkopírování zpět do Linuxu si obnovené soubory ponechají nové názvy.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Vynecháno ve stromu složek",
+    treeLeftOutHint: "Složky a soubory odškrtnuté ve stromu pod zaškrtnutou složkou. Ukládají se s vyloučeními. Znovu zahrnout položku ve stromu opět zaškrtne.",
+    treeLeftOutNone: "Žádné: všechny složky a soubory pod zaškrtnutými složkami jsou zahrnuty.",
+    treeLeftOutInclude: "Znovu zahrnout",
+    treeLeftOutIncludeAria: "Znovu zahrnout {path}",
   },
   el: {
     // Header
@@ -18051,6 +18107,13 @@ const translations = {
     restoreRenamedAs: "επαναφέρθηκε ως",
     restoreRenamedMore: "και {n} ακόμη, δείτε το αρχείο καταγραφής.",
     knownLimitationsWindowsNames: "Αντίγραφα που δημιουργήθηκαν σε Linux ή macOS και επαναφέρονται σε Windows: τα ονόματα που δεν δέχονται τα Windows αλλάζουν, ώστε να μη χαθεί τίποτα. Κάθε χαρακτήρας \\ : * ? \" < > | και κάθε χαρακτήρας ελέγχου γίνεται _, μια τελεία ή ένα κενό στο τέλος ενός ονόματος γίνεται _, και ένα όνομα συσκευής (CON, PRN, AUX, NUL, COM0 έως COM9, LPT0 έως LPT9) παίρνει _ μετά το βασικό του όνομα (το con.txt γίνεται con_.txt). Αν το νέο όνομα χρησιμοποιείται ήδη στον φάκελο, προστίθεται (2), (3) και ούτω καθεξής πριν από την επέκταση. Ένας φάκελος που μετονομάστηκε κρατά το περιεχόμενό του. Κάθε αλλαγή αναφέρεται στο αρχείο καταγραφής και στο μήνυμα στο τέλος της επαναφοράς. Αν αντιγραφούν πίσω σε Linux, τα αρχεία κρατούν τα νέα τους ονόματα.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Παραλείπονται στο δέντρο φακέλων",
+    treeLeftOutHint: "Φάκελοι και αρχεία χωρίς επιλογή στο δέντρο κάτω από επιλεγμένο φάκελο. Αποθηκεύονται μαζί με τις εξαιρέσεις. Η Επανένταξη επιλέγει ξανά το στοιχείο στο δέντρο.",
+    treeLeftOutNone: "Κανένα: όλοι οι φάκελοι και τα αρχεία κάτω από τους επιλεγμένους φακέλους περιλαμβάνονται.",
+    treeLeftOutInclude: "Επανένταξη",
+    treeLeftOutIncludeAria: "Επανένταξη του {path}",
   },
   hu: {
     // Header
@@ -20048,6 +20111,13 @@ const translations = {
     restoreRenamedAs: "visszaállítva mint",
     restoreRenamedMore: "és még {n}, lásd a naplót.",
     knownLimitationsWindowsNames: "Linuxon vagy macOS rendszeren készült és Windowson visszaállított mentések: a Windows által el nem fogadott nevek megváltoznak, így semmi sem vész el. Minden \\ : * ? \" < > | karakter és minden vezérlőkarakter _ lesz, a név végén álló pont vagy szóköz _ lesz, az eszköznevek (CON, PRN, AUX, NUL, COM0 és COM9 között, LPT0 és LPT9 között) pedig _ jelet kapnak az alapnév után (a con.txt név con_.txt lesz). Ha az új név abban a mappában már foglalt, a kiterjesztés elé (2), (3) és így tovább kerül. Az átnevezett mappa megtartja a tartalmát. Minden változás szerepel a naplóban és a visszaállítás végén megjelenő üzenetben. Linuxra visszamásolva a visszaállított fájlok megtartják új nevüket.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "A mappafában kihagyva",
+    treeLeftOutHint: "Bejelölt mappa alatt a fában kijelöletlen mappák és fájlok. A kizárásokkal együtt mentődnek. Az Újra belevesz ismét bejelöli az elemet a fában.",
+    treeLeftOutNone: "Nincs: a bejelölt mappák alatti összes mappa és fájl benne van.",
+    treeLeftOutInclude: "Újra belevesz",
+    treeLeftOutIncludeAria: "{path} újra belevétele",
   },
   lv: {
     // Header
@@ -22056,6 +22126,13 @@ const translations = {
     restoreRenamedAs: "atjaunots kā",
     restoreRenamedMore: "un vēl {n}, skatiet žurnālu.",
     knownLimitationsWindowsNames: "Dublējumi, kas izveidoti Linux vai macOS un atjaunoti Windows: nosaukumi, ko Windows nepieņem, tiek mainīti, lai nekas netiktu zaudēts. Katra rakstzīme \\ : * ? \" < > | un katra vadības rakstzīme kļūst par _, punkts vai atstarpe nosaukuma beigās kļūst par _, un ierīces nosaukums (CON, PRN, AUX, NUL, no COM0 līdz COM9, no LPT0 līdz LPT9) saņem _ aiz pamatnosaukuma (con.txt kļūst par con_.txt). Ja jaunais nosaukums šajā mapē jau ir aizņemts, pirms paplašinājuma tiek pievienots (2), (3) un tā tālāk. Pārdēvēta mape saglabā savu saturu. Katra izmaiņa ir norādīta žurnālā un ziņojumā, kas tiek parādīts atjaunošanas beigās. Nokopēti atpakaļ uz Linux, atjaunotie faili saglabā jaunos nosaukumus.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Izlaists mapju kokā",
+    treeLeftOutHint: "Mapes un faili, kuriem kokā zem atzīmētas mapes noņemta atzīme. Tie tiek saglabāti kopā ar izslēgumiem. Iekļaut atkal kokā vienumu atzīmē no jauna.",
+    treeLeftOutNone: "Nav: visas mapes un faili zem atzīmētajām mapēm ir iekļauti.",
+    treeLeftOutInclude: "Iekļaut atkal",
+    treeLeftOutIncludeAria: "Iekļaut atkal {path}",
   },
   lt: {
     // Header
@@ -24067,6 +24144,13 @@ const translations = {
     restoreRenamedAs: "atkurta kaip",
     restoreRenamedMore: "ir dar {n}, žr. žurnalą.",
     knownLimitationsWindowsNames: "Atsarginės kopijos, sukurtos Linux arba macOS ir atkuriamos Windows: pavadinimai, kurių Windows nepriima, pakeičiami, kad niekas nebūtų prarasta. Kiekvienas simbolis \\ : * ? \" < > | ir kiekvienas valdymo simbolis tampa _, taškas arba tarpas pavadinimo pabaigoje tampa _, o įrenginio pavadinimas (CON, PRN, AUX, NUL, nuo COM0 iki COM9, nuo LPT0 iki LPT9) gauna _ po pagrindinio pavadinimo (con.txt tampa con_.txt). Jei naujas pavadinimas tame aplanke jau užimtas, prieš plėtinį pridedama (2), (3) ir taip toliau. Pervadintas aplankas išlaiko savo turinį. Kiekvienas pakeitimas nurodomas žurnale ir pranešime, rodomame atkūrimo pabaigoje. Nukopijuoti atgal į Linux, atkurti failai išlaiko naujus pavadinimus.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Praleista aplankų medyje",
+    treeLeftOutHint: "Aplankai ir failai, kurių žymėjimas medyje po pažymėtu aplanku nuimtas. Jie įrašomi kartu su išimtimis. Įtraukti vėl medyje elementą pažymi iš naujo.",
+    treeLeftOutNone: "Nėra: įtraukti visi aplankai ir failai po pažymėtais aplankais.",
+    treeLeftOutInclude: "Įtraukti vėl",
+    treeLeftOutIncludeAria: "Įtraukti vėl {path}",
   },
   nl: {
     // Header
@@ -26064,6 +26148,13 @@ const translations = {
     restoreRenamedAs: "hersteld als",
     restoreRenamedMore: "en nog {n}, zie het logboek.",
     knownLimitationsWindowsNames: "Back-ups gemaakt op Linux of macOS en hersteld op Windows: namen die Windows niet accepteert, worden gewijzigd, zodat er niets verloren gaat. Elk teken \\ : * ? \" < > | en elk stuurteken wordt _, een punt of spatie aan het eind van een naam wordt _, en een apparaatnaam (CON, PRN, AUX, NUL, COM0 tot en met COM9, LPT0 tot en met LPT9) krijgt _ na de basisnaam (con.txt wordt con_.txt). Is de nieuwe naam in die map al in gebruik, dan wordt (2), (3) enzovoort vóór de extensie toegevoegd. Een hernoemde map behoudt de inhoud. Elke wijziging staat in het logboek en in het bericht aan het einde van het herstel. Teruggekopieerd naar Linux houden de herstelde bestanden hun nieuwe namen.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Weggelaten in de mappenstructuur",
+    treeLeftOutHint: "Mappen en bestanden die in de structuur onder een aangevinkte map niet zijn aangevinkt. Ze worden met de uitsluitingen opgeslagen. Weer opnemen vinkt het item in de structuur opnieuw aan.",
+    treeLeftOutNone: "Geen: alle mappen en bestanden onder de aangevinkte mappen worden opgenomen.",
+    treeLeftOutInclude: "Weer opnemen",
+    treeLeftOutIncludeAria: "{path} weer opnemen",
   },
   pt: {
     // Header
@@ -28073,6 +28164,13 @@ const translations = {
     restoreRenamedAs: "restaurado como",
     restoreRenamedMore: "e mais {n}, consulte o registo.",
     knownLimitationsWindowsNames: "Cópias feitas em Linux ou macOS e restauradas em Windows: os nomes que o Windows não aceita são alterados, para que nada se perca. Cada carácter \\ : * ? \" < > | e cada carácter de controlo passa a _, um ponto ou espaço no fim de um nome passa a _, e um nome de dispositivo (CON, PRN, AUX, NUL, COM0 a COM9, LPT0 a LPT9) recebe _ depois do nome base (con.txt passa a con_.txt). Se o novo nome já existir nessa pasta, é acrescentado (2), (3) e assim por diante antes da extensão. Uma pasta renomeada mantém o seu conteúdo. Cada alteração consta do registo e da mensagem mostrada no fim do restauro. Copiados de volta para Linux, os ficheiros restaurados mantêm os novos nomes.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Excluídos na árvore de pastas",
+    treeLeftOutHint: "Pastas e ficheiros desmarcados na árvore sob uma pasta marcada. São guardados com as exclusões. Incluir de novo volta a marcar o item na árvore.",
+    treeLeftOutNone: "Nenhum: todas as pastas e ficheiros sob as pastas marcadas estão incluídos.",
+    treeLeftOutInclude: "Incluir de novo",
+    treeLeftOutIncludeAria: "Incluir de novo {path}",
   },
   ro: {
     // Header
@@ -30084,6 +30182,13 @@ const translations = {
     restoreRenamedAs: "restaurat ca",
     restoreRenamedMore: "și încă {n}, consultați jurnalul.",
     knownLimitationsWindowsNames: "Copii de rezervă făcute pe Linux sau macOS și restaurate pe Windows: numele pe care Windows nu le acceptă sunt schimbate, astfel încât nimic să nu se piardă. Fiecare caracter \\ : * ? \" < > | și fiecare caracter de control devine _, un punct sau un spațiu la sfârșitul unui nume devine _, iar un nume de dispozitiv (CON, PRN, AUX, NUL, de la COM0 la COM9, de la LPT0 la LPT9) primește _ după numele de bază (con.txt devine con_.txt). Dacă noul nume este deja folosit în acel folder, se adaugă (2), (3) și așa mai departe înaintea extensiei. Un folder redenumit își păstrează conținutul. Fiecare schimbare apare în jurnal și în mesajul afișat la sfârșitul restaurării. Copiate înapoi pe Linux, fișierele restaurate își păstrează noile nume.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Omise în arborele de foldere",
+    treeLeftOutHint: "Foldere și fișiere debifate în arbore sub un folder bifat. Sunt salvate împreună cu excluderile. Include din nou bifează elementul în arbore încă o dată.",
+    treeLeftOutNone: "Niciunul: toate folderele și fișierele de sub folderele bifate sunt incluse.",
+    treeLeftOutInclude: "Include din nou",
+    treeLeftOutIncludeAria: "Include din nou {path}",
   },
   sk: {
     // Header
@@ -32104,6 +32209,13 @@ const translations = {
     restoreRenamedAs: "obnovené ako",
     restoreRenamedMore: "a ďalších {n}, pozrite protokol.",
     knownLimitationsWindowsNames: "Zálohy vytvorené v Linuxe alebo macOS a obnovené vo Windows: názvy, ktoré Windows neprijíma, sa zmenia, aby sa nič nestratilo. Každý znak \\ : * ? \" < > | a každý riadiaci znak sa zmení na _, bodka alebo medzera na konci názvu sa zmení na _ a názov zariadenia (CON, PRN, AUX, NUL, COM0 až COM9, LPT0 až LPT9) dostane _ za svoj základný názov (z con.txt sa stane con_.txt). Ak je nový názov v danom priečinku už obsadený, pred príponu sa pridá (2), (3) a tak ďalej. Premenovaný priečinok si ponechá svoj obsah. Každá zmena je uvedená v protokole a v správe zobrazenej po dokončení obnovy. Po skopírovaní späť do Linuxu si obnovené súbory ponechajú nové názvy.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Vynechané v strome priečinkov",
+    treeLeftOutHint: "Priečinky a súbory odškrtnuté v strome pod zaškrtnutým priečinkom. Ukladajú sa s vylúčeniami. Znova zahrnúť položku v strome opäť zaškrtne.",
+    treeLeftOutNone: "Žiadne: všetky priečinky a súbory pod zaškrtnutými priečinkami sú zahrnuté.",
+    treeLeftOutInclude: "Znova zahrnúť",
+    treeLeftOutIncludeAria: "Znova zahrnúť {path}",
   },
   tr: {
     // Header
@@ -34101,6 +34213,13 @@ const translations = {
     restoreRenamedAs: "şu adla geri yüklendi:",
     restoreRenamedMore: "ve {n} tane daha, günlüğe bakın.",
     knownLimitationsWindowsNames: "Linux veya macOS üzerinde alınıp Windows üzerinde geri yüklenen yedekler: Windows'un kabul etmediği adlar, hiçbir şey kaybolmasın diye değiştirilir. Her \\ : * ? \" < > | karakteri ve her denetim karakteri _ olur, bir adın sonundaki nokta veya boşluk _ olur ve bir aygıt adı (CON, PRN, AUX, NUL, COM0 ile COM9 arası, LPT0 ile LPT9 arası) temel adından sonra _ alır (con.txt, con_.txt olur). Yeni ad o klasörde zaten kullanılıyorsa uzantıdan önce (2), (3) ve benzeri eklenir. Yeniden adlandırılan bir klasör içeriğini korur. Her değişiklik günlükte ve geri yükleme bittiğinde gösterilen iletide listelenir. Linux'a geri kopyalanan dosyalar yeni adlarını korur.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Klasör ağacında dışarıda bırakılanlar",
+    treeLeftOutHint: "Ağaçta işaretli bir klasörün altında işareti kaldırılan klasörler ve dosyalar. Hariç tutulanlarla birlikte kaydedilir. Yeniden dahil et, öğeyi ağaçta yeniden işaretler.",
+    treeLeftOutNone: "Yok: işaretli klasörlerin altındaki tüm klasörler ve dosyalar dahildir.",
+    treeLeftOutInclude: "Yeniden dahil et",
+    treeLeftOutIncludeAria: "{path} öğesini yeniden dahil et",
   },
   uk: {
     // Header
@@ -36135,6 +36254,13 @@ const translations = {
     restoreRenamedAs: "відновлено як",
     restoreRenamedMore: "і ще {n}, див. журнал.",
     knownLimitationsWindowsNames: "Резервні копії, створені в Linux або macOS і відновлені в Windows: назви, які Windows не приймає, змінюються, щоб нічого не загубилося. Кожен символ \\ : * ? \" < > | і кожен керівний символ стає _, крапка або пробіл у кінці назви стає _, а назва пристрою (CON, PRN, AUX, NUL, від COM0 до COM9, від LPT0 до LPT9) отримує _ після основної назви (con.txt стає con_.txt). Якщо нова назва в цій папці вже зайнята, перед розширенням додається (2), (3) і так далі. Перейменована папка зберігає свій вміст. Кожну зміну наведено в журналі та в повідомленні наприкінці відновлення. Скопійовані назад у Linux, відновлені файли зберігають нові назви.",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "Пропущено в дереві тек",
+    treeLeftOutHint: "Теки та файли, з яких знято позначку в дереві під позначеною текою. Вони зберігаються разом із виключеннями. Включити знову знову позначає елемент у дереві.",
+    treeLeftOutNone: "Немає: усі теки та файли під позначеними теками включено.",
+    treeLeftOutInclude: "Включити знову",
+    treeLeftOutIncludeAria: "Включити знову {path}",
   },
   zh: {
     // Header
@@ -38127,6 +38253,13 @@ const translations = {
     restoreRenamedAs: "恢复为",
     restoreRenamedMore: "另有 {n} 个，请查看日志。",
     knownLimitationsWindowsNames: "在 Linux 或 macOS 上创建并在 Windows 上恢复的备份：Windows 不接受的名称会被更改，以免丢失任何内容。每个 \\ : * ? \" < > | 字符和控制字符都会变为 _，名称末尾的点或空格会变为 _，设备名称（CON、PRN、AUX、NUL、COM0 至 COM9、LPT0 至 LPT9）会在基本名称后加上 _（con.txt 变为 con_.txt）。如果新名称在该文件夹中已被使用，则在扩展名前添加 (2)、(3) 等。重命名的文件夹保留其内容。每项更改都会列在日志和恢复完成时显示的消息中。复制回 Linux 后，恢复的文件保留新名称。",
+
+    // Folder tree: items left out, shown as text
+    treeLeftOutTitle: "文件夹树中排除的项目",
+    treeLeftOutHint: "在文件夹树中已勾选文件夹下取消勾选的文件夹和文件。它们与排除项一起保存。“重新包含”会在树中再次勾选该项目。",
+    treeLeftOutNone: "无：已勾选文件夹下的所有文件夹和文件均已包含。",
+    treeLeftOutInclude: "重新包含",
+    treeLeftOutIncludeAria: "重新包含 {path}",
   }
 
 }

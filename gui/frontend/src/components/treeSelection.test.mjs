@@ -6,6 +6,7 @@ import {
   isChecked, checkState, computeReincludeExcludes, normPath, isUnder,
   addFilePick, removeFilePick, foldPicksInto, realRoots, withPickRoots,
   buildFilePickRules, parseFilePicks, replaceFilePickRules, samePicks, pathTop, splitTreeExcludes,
+  mergeTreeExcludes, removeTreeExclude,
   encodePick, pickRealPath, shownState, ruleExcludes, rootHolds, setPosixFoldsCase,
 } from './treeSelection.js'
 
@@ -403,6 +404,40 @@ check('share rules', buildFilePickRules(['\\\\nas\\music\\a\\b.flac']), [
   check('reload: its parent reads mixed', checkState('C:\\wr\\data', ['C:\\wr\\data'], sp.tree), 'mixed')
   const lin = splitTreeExcludes(['/home/a/cache', '/var/tmp'], ['/home/a'])
   check('reload: Linux', [lin.tree, lin.rest], [['/home/a/cache'], ['/var/tmp']])
+}
+
+// The tree's unticked items are shown as text in their own list (not in the
+// Exclusions box): save (mergeTreeExcludes) and reopen (splitTreeExcludes)
+// give the same lines back, with none lost and none doubled.
+{
+  const roots = ['C:\\wr\\data\\f1', 'C:\\wr\\data\\f2', 'C:\\']
+  const picks = ['C:\\wr\\data\\deep.txt']
+  const typed = ['*.tmp', '', '  D:\\other  ', ...buildFilePickRules(picks)].join('\n')
+  const tree = ['C:\\wr\\data\\f1\\y.txt', 'C:\\wr\\data\\f2\\sub']
+  const saved = mergeTreeExcludes(typed, tree)
+  check('save: typed lines (trimmed, no blanks) then the tree items', saved, [
+    '*.tmp', 'D:\\other', ...buildFilePickRules(picks), ...tree,
+  ])
+  const sp = splitTreeExcludes(saved, roots)
+  check('reopen: the tree items come back to the tree', sp.tree, tree)
+  check('reopen: the box gets the typed lines', sp.rest, ['*.tmp', 'D:\\other', ...buildFilePickRules(picks)])
+  check('reopen: lone file still read', parseFilePicks(sp.rest, roots).picks, picks)
+  const again = mergeTreeExcludes(sp.rest.join('\n'), sp.tree)
+  check('save after reopen: same lines', again, saved)
+  const twice = splitTreeExcludes(again, roots)
+  check('reopen twice: same lists', [twice.tree, twice.rest], [sp.tree, sp.rest])
+
+  // An item in the tree's list twice, or typed in the box as well, is saved
+  // once from the tree and read back once.
+  check('save: tree item twice kept once', mergeTreeExcludes('', ['C:\\a\\b', 'c:/a/b/']), ['C:\\a\\b'])
+  const dup = splitTreeExcludes(mergeTreeExcludes('C:\\a\\b', ['C:\\a\\b']), ['C:\\a'])
+  check('reopen: typed and tree copy of one path read as one tree item', [dup.tree, dup.rest], [['C:\\a\\b'], []])
+
+  // Include again: the item leaves the list and reads ticked.
+  const left = removeTreeExclude(tree, 'c:/wr/data/f2/sub')
+  check('include again: removed from the list', left, ['C:\\wr\\data\\f1\\y.txt'])
+  check('include again: the folder reads ticked', checkState('C:\\wr\\data\\f2\\sub', roots, left), true)
+  check('include again: the others stay', checkState('C:\\wr\\data\\f1\\y.txt', roots, left), false)
 }
 
 console.log(`\n${passed} checks passed`)

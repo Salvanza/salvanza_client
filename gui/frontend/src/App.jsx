@@ -5,7 +5,8 @@ import { WEB_NEEDS_ADMIN, WEB_ADMIN_SIGN_IN } from './webAccess'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import MachineBackupConfig from './components/MachineBackupConfig'
 import DirectoryTree from './components/DirectoryTree'
-import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes, setPosixFoldsCase } from './components/treeSelection'
+import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes, setPosixFoldsCase, mergeTreeExcludes, removeTreeExclude } from './components/treeSelection'
+import TreeLeftOutList from './components/TreeLeftOutList'
 import KnownLimitationsModal from './components/KnownLimitationsModal'
 import RenamedList, { renamedCountText } from './components/RenamedList'
 import ManualViewer from './components/ManualViewer'
@@ -796,12 +797,16 @@ function App() {
   // getEffectiveExcludeList. No new backend field was needed: an absolute-path
   // exclude is already anchored to its own directory's root by the existing
   // isExcluded/relExcludePath matching (pbscommon/pxar.go), so it can never
-  // leak into a different selected folder.
+  // leak into a different selected folder. They are shown as text in their
+  // own list under the Exclusions box (TreeLeftOutList), not in the box, so
+  // this state stays their one source: merged in here on save and run, split
+  // out again by splitTreeExcludes when a set is opened.
   const [treeExcludes, setTreeExcludes] = useState([])
-  const getEffectiveExcludeList = () => [
-    ...excludeList.split('\n').map(l => l.trim()).filter(Boolean),
-    ...treeExcludes,
-  ]
+  const getEffectiveExcludeList = () => mergeTreeExcludes(excludeList, treeExcludes)
+  // The folder tree's opened folders, listings and scroll position, kept
+  // while the Backup Set editor is open so a tab switch (which unmounts the
+  // tree) does not close them. A new view for each editor or One-off opened.
+  const treeViewRef = useRef(null)
   const [progress, setProgress] = useState(0)
   // Opt-in: split this backup into parts (for the first backup of a large volume).
   // Off by default → no size analysis, the backup starts immediately.
@@ -3354,6 +3359,15 @@ function App() {
   // Save is the main button when editing (one or two changes, then Save) and
   // on the last tab of a new set; before that, Next leads a new set through.
   const setSaveIsMain = !!editingJobId || setTabIdx === SET_TABS.length - 1
+
+  // The folder tree's view (see treeViewRef) starts afresh whenever the form
+  // is opened, closed, turned between a set and One-off, or given another set;
+  // a tab switch keeps it. Done here, before the tree is drawn, so a tree
+  // drawn in the same pass already reads the new view.
+  const treeViewSession = `${showBackupForm}|${backupMode}|${editingJobId || ''}`
+  if (!treeViewRef.current || treeViewRef.current.session !== treeViewSession) {
+    treeViewRef.current = { session: treeViewSession }
+  }
 
   // Cancel in the Backup Set editor: close it and forget what was typed.
   const cancelSetEditor = () => {
@@ -6503,6 +6517,7 @@ function App() {
                   setTreeExcludes(excludes)
                   setConfig({...config, backupdir: roots[0] || ''})
                 }}
+                view={treeViewRef.current}
               />
               <details style={{marginTop: '8px'}}>
                 <summary style={{cursor: 'pointer', color: 'var(--accent-text)', fontWeight: 600, fontSize: '0.95em', textDecoration: 'underline', padding: '4px 0'}}>
@@ -6528,6 +6543,15 @@ function App() {
                     ? '/home/name/Documents\n/srv/data\n/mnt/share'
                     : 'C:\\Data\nC:\\Users\nD:\\Documents\n\\\\server\\share'}
                 />
+                {/* One-off shows the same list under its Exclusions box on
+                    this page already. */}
+                {backupMode === 'scheduled' && (
+                  <TreeLeftOutList
+                    id="treeLeftOutSource"
+                    excludes={treeExcludes}
+                    onInclude={(path) => setTreeExcludes(removeTreeExclude(treeExcludes, path))}
+                  />
+                )}
               </details>
             </div>
           )}
@@ -6681,6 +6705,11 @@ function App() {
                     onChange={(e) => setExcludeList(e.target.value)}
                     rows="4"
                     placeholder={systemInfo.os === 'windows' || !systemInfo.os ? '*.tmp\n*.log\nC:\\Windows\\Temp' : '*.tmp\n*.log\n/var/tmp'}
+                  />
+                  <TreeLeftOutList
+                    id="treeLeftOutExclusions"
+                    excludes={treeExcludes}
+                    onInclude={(path) => setTreeExcludes(removeTreeExclude(treeExcludes, path))}
                   />
                 </div>
               )}
