@@ -4,9 +4,13 @@
 // algorithm) and the one most worth verifying without a human clicking
 // through the real GUI.
 
-// Windows paths arrive with backslashes; everything here compares
-// case-insensitively on forward slashes so "C:\Users" and "c:/users" (or a
-// trailing slash either way) are treated as the same path.
+// Windows paths arrive with backslashes; everything here compares on forward
+// slashes so "C:\Users" and "C:/Users" (or a trailing slash either way) are
+// treated as the same path. Case follows the system being browsed, as the
+// backup's exclusion engine does (pbscommon/pxar.go excludeFoldsCase):
+// Windows paths (a drive or a share) ignore it, and so does macOS
+// (setPosixFoldsCase, from the system information); on Linux "Case" and
+// "case" are two folders.
 //
 // POSIX root ("/") is a special case: stripping its trailing slash would
 // otherwise collapse it to '', the same key DirectoryTree.jsx uses for "the
@@ -19,8 +23,27 @@
 // exceeded" crash the moment the backup form mounted on Linux. Never
 // normalize "/" down to ''.
 export function normPath(p) {
-  const s = p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  let s = p.replace(/\\/g, '/').replace(/\/+$/, '')
+  if (foldsCase(p)) s = s.toLowerCase()
   return (s === '' && p.startsWith('/')) ? '/' : s
+}
+
+// POSIX paths ignore case only on macOS; set from the system information
+// (os === 'darwin') before the tree is drawn.
+let posixFoldsCase = false
+export function setPosixFoldsCase(on) {
+  posixFoldsCase = !!on
+}
+
+// A Windows path: a drive ("C:\", also "c:/" once normalized) or a share
+// ("\\server\share", "//server/share" once normalized).
+function windowsStylePath(p) {
+  return /^[A-Za-z]:/.test(p) || p.startsWith('\\\\') || p.startsWith('//')
+}
+
+// True when names under `p` ignore case.
+export function foldsCase(p) {
+  return posixFoldsCase || windowsStylePath(p)
 }
 
 // True when `path` IS `root` or sits anywhere under it.
@@ -92,10 +115,21 @@ export function checkState(path, roots, excludes, picks = []) {
 // lines of the set's exclusion list, so they are saved with a Backup Set, shown
 // in its exclusion box and read back into ticks by parseFilePicks.
 //
-// A name with * ? [ or ] in it would be read as a wildcard, so each such
-// character is written as ? (any one character) in the rules: the file and
-// folders are still matched, and at most an extra empty folder entry with a
-// name of the same shape comes along.
+// A name with [ * or ? in it would be read as a wildcard, so each such
+// character is written in a class of its own, "[[]", "[*]" and "[?]", which
+// both engines (pxar.go and the official client's pxar_patterns.go) match
+// only to that character: the rule for x[1].txt is x[[]1].txt and matches
+// x[1].txt alone. "]" is plain outside a class. A backslash cannot be used,
+// as it is the separator on Windows. The picks are kept in that written form
+// (encodePick), so a pick is matched by the same pattern the rule holds;
+// pickRealPath reads it back to the real name. Sets saved before wrote each
+// such character as ? (any one character); those rules are still read, with
+// the ? as a wildcard, as the engine reads them.
+//
+// The ticks shown follow what the backup holds (shownState): the whole list,
+// the user's own lines included, is read the way the engine reads it, so a
+// pattern typed after the rules, or a rule line taken out by hand, shows in
+// the tree as it will be backed up.
 
 const sepOf = (p) => (pathTop(p) === '/' ? '/' : '\\')
 
@@ -144,7 +178,16 @@ function joinUnder(dir, name, sep) {
   return dir.endsWith(sep) ? dir + name : dir + sep + name
 }
 
-const ruleName = (name) => name.replace(/[*?[\]]/g, '?')
+// A real path in the written form of the rules: [ * and ? each in a class.
+export function encodePick(path) {
+  return path.replace(/[[*?]/g, '[$&]')
+}
+
+// The real path of a pick in written form ("x[[]1].txt" is "x[1].txt"). A ?
+// of a set saved before stays a ?.
+export function pickRealPath(pick) {
+  return pick.replace(/\[([[*?])\]/g, '$1')
+}
 
 // The comparison key of one exclusion line (the ! kept, the path normalized).
 function ruleKey(line) {
@@ -159,15 +202,13 @@ function segs(p) {
   return n === '/' ? [''] : n.split('/')
 }
 
-// One part of a pick (which may hold ? for any one character) against one
-// part of a real path.
+// One part of a pick, in written form (a class such as [[] for one character
+// of the name, or a ? for any one character from a set saved before),
+// against one part of a real path.
 function segMatch(pat, s) {
-  if (!pat.includes('?')) return pat === s
-  if (pat.length !== s.length) return false
-  for (let i = 0; i < pat.length; i++) {
-    if (pat[i] !== '?' && pat[i] !== s[i]) return false
-  }
-  return true
+  if (!/[*?[]/.test(pat)) return pat === s
+  const re = globSegRegExp(pat)
+  return re !== null && re.test(s)
 }
 
 // True when `path` IS the pick or sits under it.
@@ -187,6 +228,14 @@ export function pickUnder(folder, pick) {
 }
 
 const samePick = (pick, path) => segs(pick).length === segs(path).length && pickCovers(pick, path)
+
+// Two picks, both in written form, compared as written.
+const sameWritten = (a, b) => normPath(a) === normPath(b)
+function writtenUnder(folder, pick) {
+  const a = segs(folder)
+  const b = segs(pick)
+  return a.length < b.length && a.every((s, i) => s === b[i])
+}
 
 // The tops that are backup folders only because a lone file needs them.
 function pickTops(picks) {
@@ -213,10 +262,11 @@ export function withPickRoots(real, picks) {
   return out
 }
 
-// Tick a lone file. Returns { roots, picks }.
+// Tick a lone file (its real path). Returns { roots, picks }, the picks in
+// written form.
 export function addFilePick(roots, picks, path) {
   if (!isAbsolutePath(path) || picks.some((pk) => pickCovers(pk, path))) return { roots, picks }
-  const next = [...picks, path]
+  const next = [...picks, encodePick(path)]
   return { roots: withPickRoots(realRoots(roots, picks), next), picks: next }
 }
 
@@ -233,7 +283,7 @@ export function foldPicksInto(picks, folder) {
 
 // The exclusion lines for the lone files, in an order that works with "last
 // match wins": each top's "*" first, each folder's "!" line before its "*"
-// line, each line only once.
+// line, each line only once. The picks are in written form (encodePick).
 export function buildFilePickRules(picks) {
   const lines = []
   const seen = new Set()
@@ -245,7 +295,7 @@ export function buildFilePickRules(picks) {
     }
   }
   const kept = picks.filter((pk, i) => isAbsolutePath(pk) &&
-    !picks.some((other, j) => j !== i && (pickUnder(other, pk) || (j < i && samePick(other, pk)))))
+    !picks.some((other, j) => j !== i && (writtenUnder(other, pk) || (j < i && sameWritten(other, pk)))))
   for (const pk of kept) {
     const top = pathTop(pk)
     const sep = sepOf(pk)
@@ -254,7 +304,7 @@ export function buildFilePickRules(picks) {
     add(joinUnder(top, '*', sep))
     let cur = top
     parts.forEach((name, i) => {
-      cur = joinUnder(cur, ruleName(name), sep)
+      cur = joinUnder(cur, name, sep)
       if (i < parts.length - 1) {
         add('!' + cur)
         add(joinUnder(cur, '*', sep))
@@ -270,8 +320,12 @@ export function buildFilePickRules(picks) {
 // the box edited by hand). A line "!P" is a lone file when its top is one of
 // `roots`, the top's "*" line is there, every folder between has its "!" and
 // "*" lines, and P itself has no "*" line (that would make it a folder on the
-// path of another file). Returns { picks, isRule } where isRule(line) tells the
-// lines that belong to them.
+// path of another file). Only such complete groups are lone files: lines left
+// over from one (a line taken out by hand) stay the user's own lines, and the
+// tree shows what they keep (shownState). Returns { picks, isRule } where
+// isRule(line) tells the lines that belong to them. The picks are in written
+// form: "x[[]1].txt" is the file x[1].txt only (pickRealPath), a ? of a set
+// saved before any one character.
 export function parseFilePicks(lines, roots) {
   const keys = new Set(lines.map(ruleKey))
   const rootKeys = new Set(roots.map(normPath))
@@ -295,7 +349,7 @@ export function parseFilePicks(lines, roots) {
     }
     if (!need.every((k) => keys.has(k))) continue
     if (keys.has(ruleKey(joinUnder(target, '*', sep)))) continue
-    if (picks.some((pk) => samePick(pk, target))) continue
+    if (picks.some((pk) => sameWritten(pk, target))) continue
     picks.push(target)
     need.forEach((k) => ruleKeys.add(k))
     ruleKeys.add(ruleKey(l))
@@ -319,6 +373,217 @@ export function samePicks(a, b) {
   const ka = a.map(normPath).sort()
   const kb = b.map(normPath).sort()
   return ka.every((k, i) => k === kb[i])
+}
+
+// The exclusion list as the backup reads it.
+//
+// A copy of pbscommon/pxar.go isExcluded (this program's own pattern style,
+// not the official client's), so the tree can show what the backup holds:
+// the patterns are taken in order, the LAST one that matches an entry
+// decides, ! brings it back; one without a separator matches the name at any
+// depth, one with a separator is anchored to the backup folder; * ? and
+// [...] work within one name, ** as a whole part spans folders; a trailing /
+// is for folders only. A folder left out is not looked into.
+
+// One name pattern (Go's path.Match on one part) as a RegExp, or null when
+// the pattern is malformed (Go then matches nothing).
+const regexpCache = new Map()
+function globSegRegExp(pat) {
+  if (regexpCache.has(pat)) return regexpCache.get(pat)
+  let src = '^'
+  let ok = true
+  for (let i = 0; i < pat.length && ok; i++) {
+    const c = pat[i]
+    if (c === '*') src += '[^/]*'
+    else if (c === '?') src += '[^/]'
+    else if (c === '[') {
+      let j = i + 1
+      let neg = false
+      if (pat[j] === '^') { neg = true; j++ }
+      let cls = ''
+      let n = 0
+      for (;;) {
+        if (j >= pat.length) { ok = false; break }
+        if (pat[j] === ']' && n > 0) break
+        let lo = pat[j]
+        if (lo === ']' || lo === '-') { ok = false; break }
+        j++
+        let item = escapeClassChar(lo)
+        if (pat[j] === '-' && j + 1 < pat.length && pat[j + 1] !== ']') {
+          const hi = pat[j + 1]
+          if (hi < lo) { ok = false; break }
+          item += '-' + escapeClassChar(hi)
+          j += 2
+        }
+        cls += item
+        n++
+      }
+      if (!ok) break
+      src += (neg ? '[^/' : '[') + cls + ']'
+      i = j
+    } else src += c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+  }
+  const re = ok ? new RegExp(src + '$') : null
+  regexpCache.set(pat, re)
+  return re
+}
+
+function escapeClassChar(c) {
+  return /[\\\]^-]/.test(c) ? '\\' + c : c
+}
+
+// Go's normExcludePath: forward slashes, no trailing slash, lower case when
+// the names ignore case.
+function normRule(s, fold) {
+  const n = s.replace(/\\/g, '/').replace(/\/$/, '')
+  return fold ? n.toLowerCase() : n
+}
+
+// Go's relExcludePath: `full` relative to `root`, or `full` normalized when
+// it is not under it.
+function relRule(root, full, fold) {
+  const r = normRule(root, fold)
+  const f = normRule(full, fold)
+  if (r === '' && root.replace(/\\/g, '/').startsWith('/')) return f.replace(/^\//, '')
+  if (r !== '' && f.startsWith(r + '/')) return f.slice(r.length + 1)
+  if (f === r) return ''
+  return f
+}
+
+// Go's matchPathGlob: part by part, ** for any number of folders.
+function matchPathGlob(pat, p) {
+  while (pat.length > 0) {
+    if (pat[0] === '**') {
+      while (pat.length > 0 && pat[0] === '**') pat = pat.slice(1)
+      if (pat.length === 0) return true
+      for (let i = 0; i <= p.length; i++) {
+        if (matchPathGlob(pat, p.slice(i))) return true
+      }
+      return false
+    }
+    if (p.length === 0) return false
+    const re = globSegRegExp(pat[0])
+    if (re === null || !re.test(p[0])) return false
+    pat = pat.slice(1)
+    p = p.slice(1)
+  }
+  return p.length === 0
+}
+
+// One pattern line split into its parts: null for a blank line.
+function parseRule(raw) {
+  let pat = raw.trim()
+  const include = pat.startsWith('!')
+  if (include) pat = pat.slice(1)
+  if (pat === '') return null
+  const dirsOnly = pat.endsWith('/') || pat.endsWith('\\')
+  return { pat, include, dirsOnly }
+}
+
+function ruleMatches(rule, rel, name, root, fold) {
+  const { pat } = rule
+  const hasGlob = /[*?[]/.test(pat)
+  if (!/[/\\]/.test(pat)) {
+    const bn = normRule(pat, fold)
+    if (hasGlob) {
+      const re = globSegRegExp(bn)
+      return re !== null && re.test(name)
+    }
+    return name === bn
+  }
+  const p = relRule(root, pat, fold)
+  if (p === '') return false
+  if (hasGlob) return matchPathGlob(p.split('/'), rel.split('/'))
+  return rel === p || rel.startsWith(p + '/')
+}
+
+// Go's isExcluded: whether the entry at `rel` (from the backup folder
+// `root`, / separated) is left out by `lines`.
+export function ruleExcludes(rel, name, root, lines, isDir) {
+  const fold = foldsCase(root)
+  const relN = normRule(rel, fold)
+  const nameN = fold ? name.toLowerCase() : name
+  let excluded = false
+  for (const raw of lines) {
+    const rule = parseRule(raw)
+    if (!rule || (rule.dirsOnly && !isDir)) continue
+    if (ruleMatches(rule, relN, nameN, root, fold)) excluded = !rule.include
+  }
+  return excluded
+}
+
+// The names of `path` below `root` (which holds it), as written.
+function namesBelow(root, path) {
+  const raw = (p) => {
+    const s = p.replace(/\\/g, '/').replace(/\/+$/, '')
+    return s === '' ? [''] : s.split('/')
+  }
+  return raw(path).slice(raw(root).length)
+}
+
+// True when the backup of folder `root` holds `path` with `lines`: neither
+// it nor a folder between is left out. `isDir` tells a folder.
+export function rootHolds(root, path, isDir, lines) {
+  if (!isUnder(root, path)) return false
+  const names = namesBelow(root, path)
+  for (let i = 1; i <= names.length; i++) {
+    const rel = names.slice(0, i).join('/')
+    if (ruleExcludes(rel, names[i - 1], root, lines, i < names.length || isDir)) return false
+  }
+  return true
+}
+
+// True when a pattern line could leave out something below `folder` in the
+// backup of `root`. Only lines with a separator count (they are anchored);
+// a name pattern such as "*.tmp" marks the rows it matches, not every
+// folder.
+function ruleReachesBelow(root, folder, lines) {
+  const fold = foldsCase(root)
+  const names = namesBelow(root, folder).map((n) => (fold ? n.toLowerCase() : n))
+  for (const raw of lines) {
+    const rule = parseRule(raw)
+    if (!rule || rule.include || !/[/\\]/.test(rule.pat)) continue
+    const p = relRule(root, rule.pat, fold)
+    if (p === '' || p.startsWith('/') || /^[a-z]:/i.test(p)) continue // not under this folder's backup
+    const parts = p.split('/')
+    if (parts.length <= names.length && !parts.includes('**')) continue
+    let could = true
+    for (let i = 0; i < names.length; i++) {
+      if (parts[i] === '**') break
+      const re = /[*?[]/.test(parts[i]) ? globSegRegExp(parts[i]) : null
+      if (re ? !re.test(names[i]) : parts[i] !== names[i]) { could = false; break }
+    }
+    if (could) return true
+  }
+  return false
+}
+
+// The tick a row shows: what the backup holds, read from the whole exclusion
+// list (`lines`: the user's lines, the lone-file rules and the tree's own
+// unticked folders) for every backup folder (`allRoots`, the tops of lone
+// files included). It starts from checkState (the folders and files ticked)
+// and never shows ticked what no backup folder holds:
+//   - a row no backup folder holds reads unticked (or part-ticked when a
+//     backup folder lies below it);
+//   - a row held although nothing ticks it (a "!" line typed by hand, or the
+//     lines left over from a lone file's rules) reads ticked;
+//   - a folder held as a whole but with a pattern line reaching below it
+//     reads part-ticked.
+// DirectoryTree also reads a ticked folder part-ticked when one of its rows
+// shown is not ticked. With `lines` null (the official client's pattern
+// style), checkState alone.
+export function shownState(path, isDir, ctx) {
+  const { roots, excludes, picks = [], allRoots = roots, lines = null } = ctx
+  const s = checkState(path, roots, excludes, picks)
+  if (!lines) return s
+  const holding = allRoots.filter((r) => rootHolds(r, path, isDir, lines))
+  if (holding.length === 0) {
+    const p = normPath(path)
+    return allRoots.some((r) => isUnder(p, r) && normPath(r) !== p) ? 'mixed' : false
+  }
+  if (s === 'mixed') return s
+  if (isDir && holding.every((r) => ruleReachesBelow(r, path, lines))) return 'mixed'
+  return true
 }
 
 // Re-include `path`, which is currently excluded only because an ANCESTOR of

@@ -5,7 +5,7 @@ import { WEB_NEEDS_ADMIN, WEB_ADMIN_SIGN_IN } from './webAccess'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import MachineBackupConfig from './components/MachineBackupConfig'
 import DirectoryTree from './components/DirectoryTree'
-import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes } from './components/treeSelection'
+import { parseFilePicks, replaceFilePickRules, samePicks, splitTreeExcludes, setPosixFoldsCase } from './components/treeSelection'
 import KnownLimitationsModal from './components/KnownLimitationsModal'
 import ManualViewer from './components/ManualViewer'
 import { isoReleaseURL } from './manuals'
@@ -715,6 +715,10 @@ function App() {
   const versionLabel = isDevBuild ? appVersion : `v${appVersion}`
   const [brand, setBrand] = useState({ name: 'salvanza', title: 'Salvanza for Proxmox Backup Server', logo: '', accent: '#2e8c47', accent_hover: '#256f38', buy_storage_url: '', buy_storage_text: '', is_default: true })
   const [systemInfo, setSystemInfo] = useState({ mode: 'Standalone', is_admin: false, service_available: false, os: '' })
+  // The folder tree compares names as the system does: macOS ignores case,
+  // Linux does not (Windows paths always ignore it). Set before any path of
+  // this render is compared.
+  setPosixFoldsCase(systemInfo.os === 'darwin')
   const [config, setConfig] = useState({
     baseurl: '',
     certfingerprint: '',
@@ -6513,6 +6517,7 @@ function App() {
                 roots={backupDirs.split('\n').map(d => d.trim()).filter(Boolean)}
                 excludes={treeExcludes}
                 picks={parseFilePicks(excludeList.split('\n'), backupDirs.split('\n').map(d => d.trim()).filter(Boolean)).picks}
+                patterns={walkOfficialPatterns ? null : excludeList.split('\n')}
                 onChange={({ roots, excludes, picks }) => {
                   // Lone ticked files are kept as rule lines of the exclusion
                   // list (see "Lone files" in treeSelection.js), so they are

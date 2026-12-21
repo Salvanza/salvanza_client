@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { Tree, TreeItem, TreeItemLayout, Spinner } from '@fluentui/react-components'
 import { Folder20Regular, Document20Regular } from '@fluentui/react-icons'
 import {
-  normPath, isUnder, checkState, computeReincludeExcludes,
+  normPath, isUnder, shownState, computeReincludeExcludes,
   realRoots, withPickRoots, addFilePick, removeFilePick, foldPicksInto, pickCovers,
 } from './treeSelection'
 import { useTranslation } from '../i18n/i18nContext'
@@ -43,7 +43,14 @@ if (window.go) {
 //     between the exclude and the item to already be loaded — true by
 //     construction, since the tree has to be expanded that far for the
 //     checkbox to be clickable at all.
-export default function DirectoryTree({ roots: allRoots, excludes, picks = [], onChange: emit }) {
+//   - The ticks show what the backup holds: `patterns` (the lines of the
+//     exclusion box, lone-file rules included) are read with the tree's own
+//     unticked folders as the backup reads them (shownState), so a pattern
+//     that wins over a tick, or a rule line taken out by hand, shows. A
+//     ticked folder with a row shown below it that is not ticked reads
+//     part-ticked. `patterns` null (the official client's pattern style):
+//     the ticks alone.
+export default function DirectoryTree({ roots: allRoots, excludes, picks = [], patterns = null, onChange: emit }) {
   const { t } = useTranslation()
   // The folders ticked as a whole; the tops kept only for lone files are
   // added back on every change.
@@ -200,18 +207,32 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], o
     }
   }
 
-  const checkedItems = new Map()
-  const seen = new Set()
-  const collectChecked = (path) => {
-    const key = normPath(path)
-    if (seen.has(key)) return
-    seen.add(key)
-    checkedItems.set(path, checkState(path, roots, excludes, picks))
+  // What the backup reads: the box's lines, then the tree's unticked folders
+  // (as getEffectiveExcludeList in App.jsx puts them together).
+  const lines = patterns === null ? null
+    : [...patterns.map((l) => l.trim()).filter(Boolean), ...excludes]
+  const ctx = { roots, excludes, picks, allRoots, lines }
+  const stateMemo = new Map()
+  // A row's tick; a ticked folder reads part-ticked when a row shown below
+  // it is not ticked.
+  const rowState = (node) => {
+    const key = normPath(node.path)
+    if (stateMemo.has(key)) return stateMemo.get(key)
+    stateMemo.set(key, true) // guards against a listing that holds itself
+    let s = shownState(node.path, !!node.is_dir, ctx)
+    if (s === true && node.is_dir && lines !== null) {
+      const kids = childrenByPath[key]
+      if (Array.isArray(kids) && kids.some((k) => rowState(k) !== true)) s = 'mixed'
+    }
+    stateMemo.set(key, s)
+    return s
   }
+
+  const checkedItems = new Map()
   // Fluent only needs entries for rendered items; walk everything currently
   // loaded so every visible row gets an explicit (non-default) state.
   Object.entries(childrenByPath).forEach(([, kids]) => {
-    if (Array.isArray(kids)) kids.forEach((k) => collectChecked(k.path))
+    if (Array.isArray(kids)) kids.forEach((k) => { if (!checkedItems.has(k.path)) checkedItems.set(k.path, rowState(k)) })
   })
 
   const renderNode = (node) => {
@@ -257,7 +278,7 @@ export default function DirectoryTree({ roots: allRoots, excludes, picks = [], o
   // this file's doc comment), so "all" means every top-level directory, not
   // every rendered row. Tri-state (indeterminate) when some but not all are.
   const topLevelDirs = treeRoots.filter((n) => n.is_dir)
-  const topLevelStates = topLevelDirs.map((n) => checkState(n.path, roots, excludes, picks))
+  const topLevelStates = topLevelDirs.map((n) => rowState(n))
   const allChecked = topLevelDirs.length > 0 && topLevelStates.every((s) => s === true)
   const noneChecked = topLevelStates.every((s) => s === false)
   const selectAllRef = useRef(null)

@@ -6,6 +6,7 @@ import {
   isChecked, checkState, computeReincludeExcludes, normPath, isUnder,
   addFilePick, removeFilePick, foldPicksInto, realRoots, withPickRoots,
   buildFilePickRules, parseFilePicks, replaceFilePickRules, samePicks, pathTop, splitTreeExcludes,
+  encodePick, pickRealPath, shownState, ruleExcludes, rootHolds, setPosixFoldsCase,
 } from './treeSelection.js'
 
 // Fixture:
@@ -243,16 +244,147 @@ const F1 = 'C:\\wr\\data\\Empty folder\\dropped-test.txt'
   check('samePicks ignores order and case', samePicks(['C:\\A\\x', '/b'], ['/b', 'c:/a/x']), true)
 }
 
-// Names with wildcard characters are written with ? and still read as ticked.
+// Names with wildcard characters (BUG-2): [ * and ? are written each in a
+// class of its own, so the rule matches that one file only.
 {
   const s = addFilePick([], [], 'C:\\Photos [2020]\\a*b.jpg')
   const rules = buildFilePickRules(s.picks)
-  check('wildcards: written as ?', rules, ['C:\\*', '!C:\\Photos ?2020?', 'C:\\Photos ?2020?\\*', '!C:\\Photos ?2020?\\a?b.jpg'])
+  check('wildcards: written as classes', rules, ['C:\\*', '!C:\\Photos [[]2020]', 'C:\\Photos [[]2020]\\*', '!C:\\Photos [[]2020]\\a[*]b.jpg'])
   const back = parseFilePicks(rules, s.roots).picks
-  check('wildcards: read back', back, ['C:\\Photos ?2020?\\a?b.jpg'])
+  check('wildcards: read back to the real name', back.map(pickRealPath), ['C:\\Photos [2020]\\a*b.jpg'])
   check('wildcards: the real file reads ticked', checkState('C:\\Photos [2020]\\a*b.jpg', [], [], back), true)
+  check('wildcards: a name of the same shape reads unticked', checkState('C:\\Photos [2020]\\aXb.jpg', [], [], back), false)
   check('wildcards: its folder reads mixed', checkState('C:\\Photos [2020]', [], [], back), 'mixed')
+  check('wildcards: a folder of the same shape is not on the path', checkState('C:\\Photos _2020_', [], [], back), false)
   check('wildcards: untick by the real path', removeFilePick(s.roots, back, 'C:\\Photos [2020]\\a*b.jpg').picks, [])
+  check('encodePick and pickRealPath', [encodePick('/q/x[1]?*.txt'), pickRealPath(encodePick('/q/x[1]?*.txt'))], ['/q/x[[]1][?][*].txt', '/q/x[1]?*.txt'])
+}
+
+// The PARITY case: x[1].txt ticked alone with x_1_.txt beside it, on Linux.
+{
+  const s = addFilePick([], [], '/srv/wr/data/q/wild/x[1].txt')
+  const rules = buildFilePickRules(s.picks)
+  check('x[1].txt: the rule', rules[rules.length - 1], '!/srv/wr/data/q/wild/x[[]1].txt')
+  const back = parseFilePicks(rules, s.roots).picks
+  check('x[1].txt: read back as itself', back.map(pickRealPath), ['/srv/wr/data/q/wild/x[1].txt'])
+  check('x[1].txt: ticked', checkState('/srv/wr/data/q/wild/x[1].txt', [], [], back), true)
+  check('x[1].txt: x_1_.txt not ticked', checkState('/srv/wr/data/q/wild/x_1_.txt', [], [], back), false)
+  const ctx = { roots: [], excludes: [], picks: back, allRoots: s.roots, lines: rules }
+  check('x[1].txt: the engine keeps it', shownState('/srv/wr/data/q/wild/x[1].txt', false, ctx), true)
+  check('x[1].txt: the engine leaves x_1_.txt out', shownState('/srv/wr/data/q/wild/x_1_.txt', false, ctx), false)
+  check('x[1].txt: plain.txt left out', shownState('/srv/wr/data/q/wild/plain.txt', false, ctx), false)
+  // A set saved before wrote ? for each such character: still read, the ?
+  // as any one character, as the engine reads it (both files are backed up).
+  const old = ['/*', '!/srv', '/srv/*', '!/srv/wild', '/srv/wild/*', '!/srv/wild/x?1?.txt']
+  const oldPicks = parseFilePicks(old, ['/']).picks
+  check('old ? form: read', oldPicks, ['/srv/wild/x?1?.txt'])
+  check('old ? form: x[1].txt ticked', checkState('/srv/wild/x[1].txt', [], [], oldPicks), true)
+  check('old ? form: x_1_.txt ticked too, as backed up', checkState('/srv/wild/x_1_.txt', [], [], oldPicks), true)
+  check('old ? form: rewritten unchanged', replaceFilePickRules(old, ['/'], oldPicks), old)
+  const relaid = addFilePick(['/'], removeFilePick(['/'], oldPicks, '/srv/wild/x[1].txt').picks, '/srv/wild/x[1].txt')
+  check('old ? form: ticked again, written in the new form', buildFilePickRules(relaid.picks).pop(), '!/srv/wild/x[[]1].txt')
+}
+
+// Linux names are case sensitive (BUG-1, BUG-8); Windows and macOS not.
+{
+  check('linux: Case and case are two paths', normPath('/q/Case') === normPath('/q/case'), false)
+  check('linux: Case does not cover case', isUnder('/q/Case', '/q/case/l.txt'), false)
+  check('linux: case stays ticked when Case is unticked', checkState('/q/case', ['/q'], ['/q/Case']), true)
+  check('linux: Case reads unticked', checkState('/q/Case', ['/q'], ['/q/Case']), false)
+  check('linux: q reads mixed', checkState('/q', ['/q'], ['/q/Case']), 'mixed')
+  check('windows: case ignored', normPath('C:\\Q\\Case') === normPath('c:/q/case'), true)
+  check('share: case ignored', normPath('\\\\NAS\\Music') === normPath('\\\\nas\\music'), true)
+  const ctx = { roots: ['/q'], excludes: ['/q/Case'], allRoots: ['/q'], lines: ['/q/Case'] }
+  check('linux engine: case held', shownState('/q/case', true, ctx), true)
+  check('linux engine: case/l.txt held', shownState('/q/case/l.txt', false, ctx), true)
+  check('linux engine: Case/U.txt left out', shownState('/q/Case/U.txt', false, ctx), false)
+  check('linux engine: *.TXT does not match a.txt', ruleExcludes('a.txt', 'a.txt', '/q', ['*.TXT'], false), false)
+  check('windows engine: *.TXT matches a.txt', ruleExcludes('a.txt', 'a.txt', 'C:\\q', ['*.TXT'], false), true)
+  setPosixFoldsCase(true)
+  check('macOS: Case and case are one path', normPath('/q/Case') === normPath('/q/case'), true)
+  check('macOS engine: *.TXT matches a.txt', ruleExcludes('a.txt', 'a.txt', '/q', ['*.TXT'], false), true)
+  setPosixFoldsCase(false)
+}
+
+// The tree shows what the backup holds (BUG-3, BUG-4).
+{
+  const deep = '/srv/wr/data/q/a/b/c/d/deep.txt'
+  const s = addFilePick([], [], deep)
+  const rules = buildFilePickRules(s.picks)
+  const view = (lines) => {
+    const picks = parseFilePicks(lines, s.roots).picks
+    return (p, isDir) => shownState(p, isDir, { roots: realRoots(s.roots, picks), excludes: [], picks, allRoots: s.roots, lines })
+  }
+  // The rules as written: the file ticked, its folders part-ticked.
+  let v = view(rules)
+  check('rules: deep.txt ticked', v(deep, false), true)
+  check('rules: d part-ticked', v('/srv/wr/data/q/a/b/c/d', true), 'mixed')
+  check('rules: / part-ticked', v('/', true), 'mixed')
+  check('rules: a sibling left out', v('/srv/wr/data/q/a/b/c/d/new.txt', false), false)
+  check('rules: /etc left out', v('/etc', true), false)
+
+  // BUG-3: *.txt typed after the rules wins (last match), so deep.txt is
+  // not backed up and must not read ticked.
+  v = view([...rules, '*.txt'])
+  check('BUG-3: deep.txt reads unticked', v(deep, false), false)
+  check('BUG-3: d still part-ticked (backed up, empty)', v('/srv/wr/data/q/a/b/c/d', true), 'mixed')
+  // Typed before the rules, the rules win: deep.txt is backed up.
+  v = view(['*.txt', ...rules])
+  check('*.txt before the rules: deep.txt ticked', v(deep, false), true)
+  // A replace (any tree change) keeps the user's line where it is and puts
+  // the rules after it: the file is backed up again, and the tree says so.
+  const replaced = replaceFilePickRules([...rules, '*.txt'], s.roots, s.picks)
+  check('replace: rules after the user line', replaced[0], '*.txt')
+
+  // BUG-4: the !deep.txt line deleted by hand. The rest is no lone file
+  // (no complete group), so / is an ordinary backup folder, but what it
+  // holds is only the empty path folders: nothing may read ticked.
+  const broken = rules.filter((l) => l !== '!' + deep)
+  check('BUG-4: no pick left', parseFilePicks(broken, s.roots).picks, [])
+  v = view(broken)
+  check('BUG-4: / reads part-ticked, not ticked', v('/', true), 'mixed')
+  check('BUG-4: /etc reads unticked', v('/etc', true), false)
+  check('BUG-4: /srv part-ticked', v('/srv', true), 'mixed')
+  check('BUG-4: d part-ticked', v('/srv/wr/data/q/a/b/c/d', true), 'mixed')
+  check('BUG-4: deep.txt reads unticked', v(deep, false), false)
+  check('BUG-4: a sibling of d reads unticked', v('/srv/wr/data/q/a/b/c/e', true), false)
+
+  // A ticked folder with a tree carve-out still reads as before.
+  const f = { roots: ['/data'], excludes: ['/data/skip'], allRoots: ['/data'], lines: ['/data/skip'] }
+  check('carve-out: /data part-ticked', shownState('/data', true, f), 'mixed')
+  check('carve-out: /data/keep ticked', shownState('/data/keep', true, f), true)
+  check('carve-out: /data/skip unticked', shownState('/data/skip', true, f), false)
+  check('carve-out: above /data part-ticked', shownState('/', true, f), 'mixed')
+  // A name pattern marks the rows it matches, not every folder.
+  const n = { roots: ['/data'], excludes: [], allRoots: ['/data'], lines: ['*.tmp'] }
+  check('name pattern: the folder stays ticked', shownState('/data/sub', true, n), true)
+  check('name pattern: a matching file reads unticked', shownState('/data/sub/x.tmp', false, n), false)
+  // A whole folder and a lone file on the same drive (A11).
+  const both = addFilePick(['/srv/q/f1'], [], '/srv/q/a/t.txt')
+  const bl = buildFilePickRules(both.picks)
+  const bctx = { roots: realRoots(both.roots, both.picks), excludes: [], picks: both.picks, allRoots: both.roots, lines: bl }
+  check('A11: f1 ticked as a whole', shownState('/srv/q/f1', true, bctx), true)
+  check('A11: a file in f1 ticked', shownState('/srv/q/f1/x.txt', false, bctx), true)
+  check('A11: the lone file ticked', shownState('/srv/q/a/t.txt', false, bctx), true)
+  check('A11: q part-ticked', shownState('/srv/q', true, bctx), 'mixed')
+  // The official client's style is not read here: checkState alone.
+  check('official style: checkState', shownState('/x', true, { roots: ['/x'], excludes: [], lines: null }), true)
+}
+
+// The copy of the engine agrees with pbscommon/pxar.go on its own cases.
+{
+  const r = 'C:\\Users\\Alice'
+  check('engine: basename glob', ruleExcludes('docs/x.tmp', 'x.tmp', r, ['*.tmp'], false), true)
+  check('engine: anchored not anywhere', ruleExcludes('projects/Temp', 'Temp', r, ['C:\\Users\\Alice\\Temp'], false), false)
+  check('engine: anchored subtree', ruleExcludes('Temp/cache/f', 'f', r, ['C:\\Users\\Alice\\Temp'], false), true)
+  check('engine: path glob one level', ruleExcludes('logs/sub/a.tmp', 'a.tmp', r, ['logs/*.tmp'], false), false)
+  check('engine: last match wins', ruleExcludes('a/keep.log', 'keep.log', r, ['*.log', '!keep.log'], false), false)
+  check('engine: folders only', ruleExcludes('cache', 'cache', '/data', ['cache/'], false), false)
+  check('engine: ** spans folders', ruleExcludes('logs/x/y/a.tmp', 'a.tmp', '/data', ['logs/**/*.tmp'], false), true)
+  check('engine: root /', rootHolds('/', '/var/cache/x', false, ['/var/cache']), false)
+  check('engine: class escape', ruleExcludes('x[1].txt', 'x[1].txt', '/q', ['x[[]1].txt'], false), true)
+  check('engine: class escape not x_1_', ruleExcludes('x_1_.txt', 'x_1_.txt', '/q', ['x[[]1].txt'], false), false)
+  check('engine: malformed class matches nothing', ruleExcludes('a', 'a', '/q', ['[a'], false), false)
 }
 
 // A share: its top is \\server\share\.
