@@ -180,7 +180,8 @@ Anything that opens a window, a dialog or a file picker on the computer the serv
 |---|---|
 | Import Settings... (Preferences) | It opens a file with the computer's own file dialog; use the app on the computer |
 | The encryption key buttons that pick a file or a place for one: Import..., Generate... and Use a master public key file... | They open a file dialog on the computer; use the app or the text window there |
-| The web interface's own settings (on, off, where it listens, who may reach it) | The web page cannot widen or close its own access; use the app, the text window or `salvanza-cli webui` on the computer ([section 2](#2-turning-it-on)) |
+
+The web interface's own settings (on or off, where it listens, who may reach it, the web password, unblocking an address) are shown on the page but never changed from it, in this version or any later one: the page cannot widen or close its own access. Change them in the app on the computer, the text window or `salvanza-cli webui` ([section 2](#2-turning-it-on)).
 
 A greyed out button says why when you point at it: "Not available in the web page yet; use the app on this machine." The page also leaves out what belongs to the desktop only: the tray, Restart as administrator, Run as Service (the service controls) and the system's own folder picker, which the folder browser replaces.
 
