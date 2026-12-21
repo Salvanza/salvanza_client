@@ -111,8 +111,8 @@ export function SetPicker({ ui, jobs, value, onChange }) {
           covered a note under it, and a small grey line was missed). */}
       {sets.length === 0 && (
         <div className="info-box" role="status" style={{margin: '0 0 8px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)'}}>
-          <strong>{tl('setPickerNoneTitle', 'No Backup Sets exist on this computer yet.')}</strong>{' '}
-          {tl('setPickerNoOneOff', 'One-off backups cannot be used here: they keep no list of folders to compare with the disk.')}
+          <strong>{tl('setPickerNoneTitle', 'No Backup Set exists on this computer yet.')}</strong>{' '}
+          {tl('setPickerNoneHow', "Create a Backup Set in order to use this feature: it works by comparing the disk with that set's backups. One-off backups cannot be used here.")}
           {ui.goToBackup && (
             <div style={{marginTop: '8px'}}>
               <button type="button" className="btn btn-secondary" style={{margin: 0}} onClick={ui.goToBackup}>
