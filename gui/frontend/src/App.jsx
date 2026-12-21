@@ -28,6 +28,8 @@ import { suggestBackupId, setsSharingGroup } from './backupId'
 import ScheduleEditor from './components/ScheduleEditor'
 import LastRunAgo from './components/LastRunAgo'
 import LogsPage, { logRequestFor } from './components/LogsPage'
+import { browserDownload } from './download'
+import { bytesFromBase64 } from './keyCopy'
 import ServerAdmin from './components/ServerAdmin.jsx'
 import StorageOffer from './components/StorageOffer'
 import { aboutLinks, PROJECT_REPO } from './aboutBrand'
@@ -5446,14 +5448,24 @@ function App() {
                       )}
 
                       <div style={{display: 'flex', gap: '10px'}}>
-                        <WebOff tip={webNotYet}>
                         <button
                           className="btn"
-                          disabled={IN_WEB_PAGE}
-                          title={webNotYet}
+                          title={IN_WEB_PAGE ? tl('exportSettingsWebTip', 'Downloads the settings file through the browser, to the computer the browser runs on') : undefined}
                           onClick={async () => {
-                            if (!ExportSettings) return
                             try {
+                              if (IN_WEB_PAGE) {
+                                // The service builds the file (the password
+                                // again first when the passwords go in it);
+                                // the browser saves it.
+                                const exportForWeb = window.go?.main?.App?.ExportSettingsForAPI
+                                if (!exportForWeb) return
+                                const file = await exportForWeb(exportIncludeSecrets)
+                                if (!file) return
+                                const name = browserDownload(file.name, bytesFromBase64(file.data), 'application/json')
+                                showStatus(`✅ ${tl('statusSettingsDownloaded', 'Settings downloaded by the browser as')} ${name}`, 'success')
+                                return
+                              }
+                              if (!ExportSettings) return
                               const path = await ExportSettings(exportIncludeSecrets)
                               if (path) {
                                 showStatus(`✅ ${t('statusSettingsExported')} ${path}`, 'success')
@@ -5465,7 +5477,6 @@ function App() {
                         >
                           {t('exportSettingsBtn')}
                         </button>
-                        </WebOff>
                         <WebOff tip={webNotYet}>
                         <button
                           className="btn btn-secondary"

@@ -101,6 +101,73 @@ func TestWebServerAndKeyCalls(t *testing.T) {
 	}
 }
 
+// Export Settings from the page: without the passwords no password again;
+// with them, refused until it is typed. Each export is logged with whether
+// the passwords were in it, never one of them, and the page gets the file's
+// bytes under the app's own name.
+func TestWebSettingsExport(t *testing.T) {
+	r := newWebRig(t)
+	saved := webExportSettings
+	t.Cleanup(func() { webExportSettings = saved })
+	var built []bool
+	webExportSettings = func(_ *App, secrets bool) ([]byte, error) {
+		built = append(built, secrets)
+		if secrets {
+			return []byte(`{"secret":"stored-token-secret"}`), nil
+		}
+		return []byte(`{"bundleVersion":1}`), nil
+	}
+	d, err := webui.NewDispatcher(r.a, webServerKeyCalls, webKeyCopyStandIn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := webServerCalls(r.a, d); err != nil {
+		t.Fatal(err)
+	}
+	ev := webui.EventSettingsExported
+
+	out, err := d.CallAs(r.none, "ExportSettingsForAPI", args(t, false))
+	if err != nil {
+		t.Fatalf("export without the passwords: %v", err)
+	}
+	got, ok := out.(webSettingsExport)
+	if !ok || string(got.Data) != `{"bundleVersion":1}` || got.Name != settingsExportName() || !strings.HasSuffix(got.Name, ".json") {
+		t.Fatalf("export without the passwords gave %#v", out)
+	}
+	if l := r.logged(ev); len(l) != 1 || !strings.Contains(l[0], `passwords="left out"`) || !strings.Contains(l[0], "mick") {
+		t.Fatalf("log %q", l)
+	}
+
+	for _, who := range []*webui.Caller{r.none, r.wrong} {
+		if _, err := d.CallAs(who, "ExportSettingsForAPI", args(t, true)); err == nil {
+			t.Fatal("export with the passwords done without the password typed again")
+		} else if who == r.none && !isConfirm(err, webWhySettingsSecrets) {
+			t.Fatalf("export with the passwords: %v", err)
+		}
+	}
+	if len(built) != 1 || len(r.logged(ev)) != 1 {
+		t.Fatalf("built %v, logged %q before the password", built, r.logged(ev))
+	}
+	out, err = d.CallAs(r.right, "ExportSettingsForAPI", args(t, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := out.(webSettingsExport); !strings.Contains(string(got.Data), "stored-token-secret") {
+		t.Fatalf("export with the passwords gave %#v", got)
+	}
+	if l := r.logged(ev); len(l) != 2 || !strings.Contains(l[1], `passwords="included"`) {
+		t.Fatalf("log %q", l)
+	}
+	if _, err := d.CallAs(r.right, "ExportSettingsForAPI", args(t, "yes")); err == nil {
+		t.Fatal("an export asked with no true or false done")
+	}
+	for _, line := range r.lines {
+		if strings.Contains(line, "stored-token-secret") {
+			t.Fatalf("a secret is in the access log: %q", line)
+		}
+	}
+}
+
 // webKeyCopyStandIn stands in for the service's own version of
 // EncryptionKeyFileData (an apiCalls entry, not an App method), which the
 // page's dispatcher gets from webKeyCalls; the CallerFunc wins over it.

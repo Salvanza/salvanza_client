@@ -30,21 +30,36 @@ var (
 
 // Why the password is asked again, shown in the page's password box.
 const (
-	webWhyServerAdd     = "A backup server receives the backups of this computer, and its login is used for every backup and restore on it."
-	webWhyServerChange  = "Changing a backup server changes where backups go and which login and encryption key they use."
-	webWhyServerDelete  = "Backup Sets on a removed backup server cannot run or be restored until it is added again."
-	webWhyServerDefault = "New Backup Sets and restores use the default backup server."
-	webWhyServerPin     = "The pinned certificate decides which server the backups trust as this backup server."
-	webWhyKeyGenerate   = "A new encryption key decides who can read the backups made with it."
-	webWhyKeyRestrict   = "This changes who may read the encryption key file on this computer."
-	webWhyKeyPaper      = "A paper key shows the encryption key itself, which reads every backup made with it."
-	webWhyKeyCopy       = "A copy of the encryption key file reads every backup made with it, wherever the copy is kept."
+	webWhyServerAdd       = "A backup server receives the backups of this computer, and its login is used for every backup and restore on it."
+	webWhyServerChange    = "Changing a backup server changes where backups go and which login and encryption key they use."
+	webWhyServerDelete    = "Backup Sets on a removed backup server cannot run or be restored until it is added again."
+	webWhyServerDefault   = "New Backup Sets and restores use the default backup server."
+	webWhyServerPin       = "The pinned certificate decides which server the backups trust as this backup server."
+	webWhyKeyGenerate     = "A new encryption key decides who can read the backups made with it."
+	webWhyKeyRestrict     = "This changes who may read the encryption key file on this computer."
+	webWhyKeyPaper        = "A paper key shows the encryption key itself, which reads every backup made with it."
+	webWhyKeyCopy         = "A copy of the encryption key file reads every backup made with it, wherever the copy is kept."
+	webWhySettingsSecrets = "The export file holds every backup server password and token, the remembered key passphrases and the mail password in plain text."
 )
 
-// webServerKeyCalls are the page's server and key changes, as CallerFuncs.
+// webServerKeyCalls are the page's server and key changes, and its settings
+// export, as CallerFuncs.
 var webServerKeyCalls = []string{
 	"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint",
 	"GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey", "EncryptionKeyFileData",
+	"ExportSettingsForAPI",
+}
+
+// webExportSettings builds the export file (a variable for the tests).
+var webExportSettings = func(a *App, includeSecrets bool) ([]byte, error) {
+	return a.buildSettingsExport(includeSecrets)
+}
+
+// webSettingsExport is Export Settings on the page: the file's name, as the
+// app's save dialog offers it, and its bytes for the browser's download.
+type webSettingsExport struct {
+	Name string `json:"name"`
+	Data []byte `json:"data"`
 }
 
 // webServerCalls makes the page's server and key changes CallerFuncs of d.
@@ -122,6 +137,30 @@ func webServerCalls(a *App, d *webui.Dispatcher) error {
 				append(webStoredServerFields(a, id), "fingerprint", fp)...)
 			return nil, nil
 		},
+		// Export Settings: without the passwords and tokens as the app's is,
+		// an administrator's; with them, the password again too, as the file
+		// then holds every one of them in plain text.
+		"ExportSettingsForAPI": func(c *webui.Caller, args []json.RawMessage) (any, error) {
+			var includeSecrets bool
+			if err := webArgs(args, &includeSecrets); err != nil {
+				return nil, err
+			}
+			if includeSecrets {
+				if err := c.ConfirmFor(webWhySettingsSecrets); err != nil {
+					return nil, err
+				}
+			}
+			data, err := webExportSettings(a, includeSecrets)
+			if err != nil {
+				return nil, err
+			}
+			secrets := "left out"
+			if includeSecrets {
+				secrets = "included"
+			}
+			c.Log(webui.EventSettingsExported, "Settings exported", "passwords", secrets)
+			return webSettingsExport{Name: settingsExportName(), Data: data}, nil
+		},
 	}
 	for name, why := range map[string]string{
 		"GenerateEncryptionKeyFile":       webWhyKeyGenerate,
@@ -151,8 +190,9 @@ func webServerCalls(a *App, d *webui.Dispatcher) error {
 		if !ok {
 			return fmt.Errorf("web interface: no call for %s", name)
 		}
-		// A change of the settings or of a key file, or a key shown: an
-		// administrator's only, before the password is asked again.
+		// A change of the settings or of a key file, a key shown or the
+		// settings exported: an administrator's only, before the password is
+		// asked again.
 		inner := f
 		f = func(c *webui.Caller, args []json.RawMessage) (any, error) {
 			if err := webAdminGeneral(c); err != nil {

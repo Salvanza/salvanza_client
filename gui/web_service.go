@@ -70,6 +70,8 @@ var webCallNames = []string{
 	"EncryptionPaperKey", "InspectMasterPublicKey",
 	// A copy of a key in that folder, as the browser's download (Save a copy)
 	"EncryptionKeyFileData",
+	// Export Settings, as the browser's download (a CallerFunc, web_servers.go)
+	"ExportSettingsForAPI",
 	// Backup Sets, runs, history and logs
 	"GetScheduledJobs", "SaveScheduledJob", "UpdateScheduledJob", "DeleteScheduledJob", "SetScheduledJobEnabled",
 	"RunScheduledJobNow", "RunScheduledJobNowRead", "GetJobHistory", "GetLastBackupDirs", "DryRunBackupSet",

@@ -189,9 +189,11 @@ func TestWebServerChangesNeedAdmin(t *testing.T) {
 	checks := 0
 	user := webui.NewCaller("alice", "10.0.0.8", func() (string, error) { checks++; return "fake-typed", nil }, webui.NewAccessLog(func(string) {}))
 	user.Admin = false
-	for _, name := range []string{"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey", "EncryptionKeyFileData"} {
+	for _, name := range []string{"AddPBSServer", "UpdatePBSServer", "DeletePBSServer", "SetDefaultPBSServer", "PinPBSServerFingerprint", "GenerateEncryptionKeyFile", "RestrictEncryptionKeyFileAccess", "EncryptionPaperKey", "EncryptionKeyFileData", "ExportSettingsForAPI"} {
 		var in []json.RawMessage
 		switch name {
+		case "ExportSettingsForAPI":
+			in = args(t, false)
 		case "AddPBSServer", "UpdatePBSServer":
 			in = args(t, map[string]any{"id": "x"})
 		case "PinPBSServerFingerprint":

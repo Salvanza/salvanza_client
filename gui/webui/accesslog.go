@@ -81,6 +81,9 @@ const (
 	// and user, or the key's file, never a password, token or key.
 	EventServerChanged = "pbs-server-changed"
 	EventKeyChanged    = "encryption-key"
+	// The settings exported from the page as a download: whether the
+	// passwords and tokens were in it, never what they are.
+	EventSettingsExported = "settings-exported"
 )
 
 // Log writes one event. detail is free text (no secrets); fields are more

@@ -52,7 +52,7 @@ func (a *App) ExportSettings(includeSecrets bool) (string, error) {
 
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Export settings",
-		DefaultFilename: fmt.Sprintf("%s-settings-%s.json", product().FileBase, time.Now().Format("2006-01-02")),
+		DefaultFilename: settingsExportName(),
 		Filters: []runtime.FileFilter{
 			{DisplayName: "JSON files (*.json)", Pattern: "*.json"},
 		},
@@ -69,6 +69,12 @@ func (a *App) ExportSettings(includeSecrets bool) (string, error) {
 	}
 	writeDebugLog(fmt.Sprintf("ExportSettings: wrote %s (secrets included: %v)", path, includeSecrets))
 	return path, nil
+}
+
+// settingsExportName is the name an export file is offered under: the app's
+// save dialog and the web page's download.
+func settingsExportName() string {
+	return fmt.Sprintf("%s-settings-%s.json", product().FileBase, time.Now().Format("2006-01-02"))
 }
 
 // buildSettingsExport is the export file's contents (ExportSettings), from
