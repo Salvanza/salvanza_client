@@ -831,7 +831,9 @@ export default function FolderPickerHost() {
               id="fp-name"
               type="text"
               value={fileName}
-              onChange={(ev) => setFileName(ev.target.value)}
+              // Typing a name puts the button back to Save (a folder marked
+              // made it Open).
+              onChange={(ev) => { setFileName(ev.target.value); if (marked && marked.is_dir) setMark(-1) }}
               onKeyDown={(ev) => { if (ev.key === 'Enter' && canChoose) { ev.preventDefault(); choose() } }}
               maxLength={255}
               spellCheck={false}
