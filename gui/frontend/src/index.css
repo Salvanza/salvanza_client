@@ -928,6 +928,9 @@ a.nav-link {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
     height: 36px; overflow: hidden; overflow-wrap: anywhere;
 }
+.restore-detail-line {
+    height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
 .chev.wiz.todo { background: var(--bg-e2e2e2, #e2e2e2); color: var(--fg-555c66, #555c66); cursor: not-allowed; }
 .chev.wiz:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wiz-summary {

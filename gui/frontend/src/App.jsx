@@ -1795,7 +1795,8 @@ function App() {
       // The card's own detail line: the status line is shared, and a backup
       // running at the same time writes its own lines there.
       setRestoreMessage(data.message || '')
-      showStatus(`${data.message || ''}`, 'info', true)
+      // The status line is one line: a message of two lines is joined.
+      showStatus(`${data.message || ''}`.replace(/\n/g, ' · '), 'info', true)
       if (data.name) setActiveRestoreName(data.name)
       // A run still waiting for its turn (the queued line, replayed when its
       // start call answers) has not started: its time and rate count from
@@ -4568,9 +4569,14 @@ function App() {
               </div>
             </div>
             {/* Always two lines tall, so the card does not jump as the text
-                wraps; longer text is cut, and shown whole on hover. */}
+                wraps; longer text is cut, and shown whole on hover. A
+                message of two lines (bytes written, chunks downloaded) has
+                one line each, cut at the end, so the figures that start
+                each line still show in a narrow window. */}
             <div className="restore-detail" title={restoreMessage || undefined}>
-              <span>{restoreMessage || calc}</span>
+              {restoreMessage && restoreMessage.includes('\n')
+                ? restoreMessage.split('\n').slice(0, 2).map((line, i) => <div key={i} className="restore-detail-line">{line}</div>)
+                : <span>{restoreMessage || calc}</span>}
             </div>
           </>
         )

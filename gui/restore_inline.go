@@ -1605,7 +1605,8 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 	}
 
 	progress := func(pct float64, msg string) {
-		writeBackupLog(fmt.Sprintf("Restore progress: %.1f%% - %s", pct*100, msg))
+		// A message of two lines (restoreWrittenMessage) is one line in the log.
+		writeBackupLog(fmt.Sprintf("Restore progress: %.1f%% - %s", pct*100, strings.ReplaceAll(msg, "\n", "; ")))
 		if opts.OnProgress != nil {
 			opts.OnProgress(pct, msg)
 		}
@@ -2007,14 +2008,7 @@ func RestoreSnapshotInline(opts RestoreOptions) error {
 				return false
 			}
 			uiLastEmit = now
-			// Name the stream the file contents come from: for a split
-			// archive that is the payload (.ppxar), not the metadata (.mpxar).
-			shownName := archiveName
-			if isSplitArchive(archiveName) {
-				shownName = splitPayloadName(archiveName)
-			}
-			progress(uiPct, fmt.Sprintf("Restoring %s: %s of %s written (%d/%d chunks downloaded)",
-				shownName, formatByteSize(uint64(uiWritten)), formatByteSize(uint64(uiTotal)), uiChunksDone, uiChunksTotal))
+			progress(uiPct, restoreWrittenMessage(uiWritten, uiTotal, uiChunksDone, uiChunksTotal))
 			return true
 		}
 
@@ -2495,4 +2489,24 @@ func finishExtraction(opts RestoreOptions, extracted pbscommon.RestoredFiles, ex
 	}
 
 	return errorSkipCount, verifyFailures, nil
+}
+
+// restoreWrittenMessage is the progress shown under the bar while a folder's
+// files are written: two lines, the bytes written and the chunks downloaded,
+// the figures first so a narrow window still shows them. The archive's name
+// (a .didx file) means nothing to most people and is left out. The sizes are
+// decimal only, to keep the line short: the card's Downloaded row above has
+// both units.
+func restoreWrittenMessage(written, total int64, chunksDone, chunksTotal int) string {
+	return fmt.Sprintf("%s of %s written\n%s of %s chunks downloaded",
+		decimalByteSize(written), decimalByteSize(total), groupThousands(chunksDone), groupThousands(chunksTotal))
+}
+
+// decimalByteSize is formatByteSize without the binary figure in brackets.
+func decimalByteSize(n int64) string {
+	if n < 0 {
+		n = 0
+	}
+	s, _, _ := strings.Cut(formatByteSize(uint64(n)), " (")
+	return s
 }
