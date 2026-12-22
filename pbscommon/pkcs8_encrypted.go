@@ -166,5 +166,20 @@ func decryptPKCS8(der, passphrase []byte) ([]byte, error) {
 	if pad < 1 || pad > aes.BlockSize || pad > len(plain) || !bytes.Equal(plain[len(plain)-pad:], bytes.Repeat([]byte{byte(pad)}, pad)) {
 		return nil, errors.New("failed to decrypt the private key (incorrect password?)")
 	}
-	return plain[:len(plain)-pad], nil
+	plain = plain[:len(plain)-pad]
+	// About one incorrect password in 256 leaves padding that looks right, so
+	// what comes out must also be one whole DER SEQUENCE, as a PKCS#8 key is:
+	// garbage passes both checks about once in several billion tries.
+	if !isOneDERSequence(plain) {
+		return nil, errors.New("failed to decrypt the private key (incorrect password?)")
+	}
+	return plain, nil
+}
+
+// isOneDERSequence reports whether b is exactly one DER SEQUENCE, with
+// nothing after it.
+func isOneDERSequence(b []byte) bool {
+	var v asn1.RawValue
+	rest, err := asn1.Unmarshal(b, &v)
+	return err == nil && len(rest) == 0 && v.Class == asn1.ClassUniversal && v.Tag == asn1.TagSequence && v.IsCompound
 }

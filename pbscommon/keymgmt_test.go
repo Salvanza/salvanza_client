@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -70,10 +71,20 @@ func TestPKCS8EncryptedRoundTripAndRSAKeyCopy(t *testing.T) {
 	if err != nil || !bytes.Equal(plain, der) {
 		t.Fatalf("decrypt: %v", err)
 	}
-	// One wrong password in 256 leaves padding that looks right; what comes out
-	// is never the key.
-	if p, err := decryptPKCS8(enc, []byte("wrong")); err == nil && bytes.Equal(p, der) {
+	if _, err := decryptPKCS8(enc, []byte("wrong")); err == nil {
 		t.Fatal("a wrong password decrypted")
+	}
+
+	// About one incorrect password in 256 leaves padding that looks right;
+	// each must still be refused. One PBKDF2 round, so thousands are quick.
+	quick, err := encryptPKCS8Rounds(der, []byte("master-pass"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 5000; i++ {
+		if _, err := decryptPKCS8(quick, []byte(fmt.Sprintf("wrong-%d", i))); err == nil {
+			t.Fatalf("incorrect password %q decrypted", fmt.Sprintf("wrong-%d", i))
+		}
 	}
 
 	raw, _ := GenerateEncryptionKey()

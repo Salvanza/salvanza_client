@@ -1,6 +1,7 @@
 package pbscommon
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -72,7 +73,13 @@ func TestOldMasterPrivateKeyStillRead(t *testing.T) {
 
 // A master private key is written with 600,000 PBKDF2 rounds, and read back.
 func TestMasterPrivateKeyRounds(t *testing.T) {
-	enc, err := encryptPKCS8([]byte("not really a key, the wrapping is what counts"), []byte("pass-for-the-test"))
+	// Not really a key, the wrapping is what counts; but a DER SEQUENCE, as
+	// what decrypts must be one.
+	der, err := asn1.Marshal(struct{ S string }{"not really a key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc, err := encryptPKCS8(der, []byte("pass-for-the-test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +99,7 @@ func TestMasterPrivateKeyRounds(t *testing.T) {
 		t.Fatalf("rounds %d, salt %d bytes, PRF %v", kp.Iter, len(kp.Salt), kp.PRF.Algorithm)
 	}
 	plain, err := decryptPKCS8(enc, []byte("pass-for-the-test"))
-	if err != nil || string(plain) != "not really a key, the wrapping is what counts" {
+	if err != nil || !bytes.Equal(plain, der) {
 		t.Fatalf("read back %q, %v", plain, err)
 	}
 }
