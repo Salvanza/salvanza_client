@@ -45,7 +45,13 @@ func TestSavingASetSetsItsWakeTimerAtOnce(t *testing.T) {
 	schedulerOn(t, true)
 	a := &App{}
 
-	job := wakingSet("03:00")
+	// The times are hours from now, not fixed ones: a run due within wakeLead
+	// of now has its timer set for now rather than wakeLead before the run,
+	// so a fixed time made the test fail when run just before it.
+	now := time.Now()
+	first, second := now.Add(3*time.Hour).Format("15:04"), now.Add(6*time.Hour).Format("15:04")
+
+	job := wakingSet(first)
 	if err := a.SaveScheduledJob(job); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +64,7 @@ func TestSavingASetSetsItsWakeTimerAtOnce(t *testing.T) {
 		t.Fatalf("after saving: armed %v, want one timer at %s", f.armed, run.Add(-wakeLead))
 	}
 
-	job.Schedules[0].At = "04:30"
+	job.Schedules[0].At = second
 	if err := a.UpdateScheduledJob(job); err != nil {
 		t.Fatal(err)
 	}
