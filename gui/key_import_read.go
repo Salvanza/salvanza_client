@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/makiuchi-d/gozxing"
+	multiqr "github.com/makiuchi-d/gozxing/multi/qrcode"
 	"github.com/makiuchi-d/gozxing/qrcode"
 	_ "golang.org/x/image/bmp"
 	"golang.org/x/image/draw"
@@ -253,7 +254,8 @@ var pictureSizes = []int{1600, 1000}
 // picture at each of sizes that is clearly smaller than it, then as it is
 // (or, for a very large picture, at 3200 px: the full size would take
 // seconds and hundreds of MB for no gain), each with two ways of telling
-// black from white.
+// black from white, and then with the reader of several codes, which tries
+// every set of three corner squares it finds.
 //
 // Last it reads the picture as a bare QR code (PURE_BARCODE): the paper
 // key's own picture, saved or screenshotted. The detector that finds a code
@@ -271,6 +273,20 @@ func decodeKeyQR(img image.Image, sizes []int) (string, bool) {
 			}
 			if res, err := qrcode.NewQRCodeReader().Decode(bmp, hints); err == nil {
 				return res.GetText(), true
+			}
+		}
+		// The reader above takes the three likeliest finder patterns (the
+		// squares in three corners) and tries no others. In some keys' codes
+		// a run of the data looks like one, and is taken instead of the real
+		// bottom left corner (about 1 test page scan in 100 to 600): the
+		// multiple code reader tries each set of three and reads them.
+		for _, bin := range []gozxing.Binarizer{gozxing.NewHybridBinarizer(src), gozxing.NewGlobalHistgramBinarizer(src)} {
+			bmp, err := gozxing.NewBinaryBitmap(bin)
+			if err != nil {
+				continue
+			}
+			if res, err := multiqr.NewQRCodeMultiReader().DecodeMultiple(bmp, hints); err == nil && len(res) > 0 {
+				return res[0].GetText(), true
 			}
 		}
 		if bmp, err := gozxing.NewBinaryBitmap(gozxing.NewHybridBinarizer(src)); err == nil {

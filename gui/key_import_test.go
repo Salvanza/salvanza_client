@@ -534,6 +534,24 @@ func TestKeyImportHardQRCode(t *testing.T) {
 	}
 }
 
+// testdata/qr-false-corner-key.json is a test key (protecting nothing) whose
+// paper-key QR code has a run of data that looks like a corner square: in a
+// scan of the page the single code reader took it for the bottom left corner
+// and read nothing, at every size tried (found 2026-12-22, about 1 key in
+// 100 to 600 is like that). The multiple code reader, which tries every set
+// of three corner squares, reads it.
+func TestKeyImportFalseCornerSquare(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "qr-false-corner-key.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	qr := qrImage(t, strings.ReplaceAll(string(raw), "\r\n", "\n"))
+	ki, err := keyImportFromImageBytes(encodeJPEG(t, photo(qr, 1700, 2200, 820, 0.5), 85))
+	if err != nil || ki.Problem != "" || ki.KeyText == "" {
+		t.Fatalf("err %v problem %q %s", err, ki.Problem, ki.Detail)
+	}
+}
+
 func TestReadImportKeyCameraFrame(t *testing.T) {
 	text, fp := newTestKey(t)
 	a := &App{}

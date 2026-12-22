@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Importing a key from a picture or the camera: the QR codes of some keys were not found in a photo or scan of the paper key (about 1 test page scan in 100 to 600), as a run of the code's data that looks like a corner square was taken for the real one. Every set of three corner squares is now tried.
 - Folder tree, a file ticked on its own: a name holding `[`, `*` or `?` brought every other file of the same shape along (ticking `x[1].txt` also backed up `x_1_.txt`, and the tree showed it ticked). The rule now writes each such character in a class of its own (`x[[]1].txt`), which matches that file only. Sets saved before keep their rules, read as before, until the file is ticked again.
 - Folder tree: the ticks show what the backup holds, the lines of "Files to exclude" included. A pattern typed after a lone file's rules that leaves the file out (`*.txt`) now shows the file unticked, and a rule line taken out by hand no longer shows the whole drive (`C:\` or `/`) ticked while only empty folders were backed up. Folders whose contents are partly left out by a pattern with a separator read part-ticked. With "Read the patterns as the official Proxmox client does" the tree shows the ticks alone, as before.
 - Folder tree, Linux: two folders whose names differ only in case (`Case` and `case`) were shown as one: one folder showed the other's files and the ticks of one showed on the other.
