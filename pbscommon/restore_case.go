@@ -328,6 +328,13 @@ func (pr *restoreNames) inTheWay(archivePath, fullPath string, overwrite bool) (
 	if err != nil {
 		return "", false
 	}
+	if pr.efsNameTaken(fullPath) {
+		// A worker has saved the export of another file under this name
+		// since efsNameTaken was asked above. It notes the name under the
+		// same lock as it places the file, so once the file is seen here
+		// the note is too: it is not a file that was there before.
+		return efsNameClash(fullPath), false
+	}
 	if isShortNameOfAnother(fullPath) {
 		// A worker has placed that file since shortNameInWay was asked.
 		return pr.shortNameInWay(archivePath, fullPath), false
