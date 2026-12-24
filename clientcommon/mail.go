@@ -1,9 +1,14 @@
 package clientcommon
 
 import (
+	"bytes"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"mime"
+	"mime/quotedprintable"
 	"net/mail"
 	"net/smtp"
 	"strings"
@@ -85,27 +90,11 @@ func SetupMailClient(host, port, username, password string, allowInsecure bool) 
 }
 
 func SendMail(from, to, subject, body string, c *smtp.Client) error {
-	// Setup headers
-	headers := make(map[string]string)
-	headers["From"] = from
 	recipients := strings.Split(to, ",")
-	recipientsStr := make([]string, 0)
-	for i := range recipients {
-		if a, err := mail.ParseAddress(strings.TrimSpace(recipients[i])); err == nil {
-			recipientsStr = append(recipientsStr, a.String())
-		} else {
-			recipientsStr = append(recipientsStr, fmt.Sprintf("<%s>", strings.TrimSpace(recipients[i])))
-		}
+	message, err := buildMessage(from, recipients, subject, body, time.Now(), newMessageID(from))
+	if err != nil {
+		return err
 	}
-	headers["To"] = strings.Join(recipientsStr, ",")
-	headers["Subject"] = subject
-
-	// Setup message
-	message := ""
-	for k, v := range headers {
-		message += fmt.Sprintf("%s: %s\r\n", k, v)
-	}
-	message += "\r\n" + body
 
 	// To && From. The envelope takes bare addresses: "Backups <b@example.com>"
 	// as MAIL FROM is a syntax error to strict servers such as Gmail's (555
@@ -132,7 +121,7 @@ func SendMail(from, to, subject, body string, c *smtp.Client) error {
 		return err
 	}
 
-	_, err = w.Write([]byte(message))
+	_, err = w.Write(message)
 	if err != nil {
 		return err
 	}
@@ -143,6 +132,84 @@ func SendMail(from, to, subject, body string, c *smtp.Client) error {
 	}
 
 	return nil
+}
+
+// buildMessage is the whole message: the headers RFC 5322 asks for (Date and
+// From) and those filters expect (To, Subject, Message-ID, MIME-Version,
+// Content-Type), in a fixed order, then the body. A strict server took a
+// message with From, To and Subject only and bounced it later ("Missing
+// required header field: Date", #186), which the client never sees. The
+// subject and display names are encoded where they are not plain ASCII, and
+// the body is quoted-printable UTF-8, so a translated report arrives intact
+// through a server without 8BITMIME. Line breaks in header values are taken
+// out, so no value can add a header of its own.
+func buildMessage(from string, recipients []string, subject, body string, now time.Time, messageID string) ([]byte, error) {
+	to := make([]string, 0, len(recipients))
+	for _, r := range recipients {
+		r = strings.TrimSpace(r)
+		if r == "" {
+			continue
+		}
+		to = append(to, headerAddress(r))
+	}
+
+	var b bytes.Buffer
+	header := func(name, value string) {
+		b.WriteString(name)
+		b.WriteString(": ")
+		b.WriteString(oneLine(value))
+		b.WriteString("\r\n")
+	}
+	header("Date", now.Format(time.RFC1123Z))
+	header("From", headerAddress(strings.TrimSpace(from)))
+	header("To", strings.Join(to, ", "))
+	header("Subject", mime.QEncoding.Encode("utf-8", oneLine(subject)))
+	header("Message-ID", messageID)
+	header("MIME-Version", "1.0")
+	header("Content-Type", "text/plain; charset=utf-8")
+	header("Content-Transfer-Encoding", "quoted-printable")
+	b.WriteString("\r\n")
+
+	qp := quotedprintable.NewWriter(&b)
+	// Quoted-printable keeps line breaks only as CRLF; a bare LF would be
+	// encoded as =0A and the report would arrive as one long line.
+	body = strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n")
+	if _, err := qp.Write([]byte(body)); err != nil {
+		return nil, err
+	}
+	if err := qp.Close(); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// headerAddress is an address as a header gives it: "Name <addr>", with the
+// name encoded where it is not plain ASCII, or "<addr>" when it cannot be read.
+func headerAddress(s string) string {
+	if a, err := mail.ParseAddress(s); err == nil {
+		return a.String()
+	}
+	return "<" + s + ">"
+}
+
+// oneLine takes line breaks out of a header value.
+func oneLine(s string) string {
+	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '\r' || r == '\n' }), " ")
+}
+
+// newMessageID is a Message-ID unique to one message, on the sender's domain
+// (the part of from after @), or on "localhost" when from has none.
+func newMessageID(from string) string {
+	domain := "localhost"
+	addr := envelopeAddress(from)
+	if at := strings.LastIndex(addr, "@"); at >= 0 && at < len(addr)-1 && !strings.ContainsAny(addr[at+1:], "<> \r\n") {
+		domain = addr[at+1:]
+	}
+	var r [16]byte
+	if _, err := rand.Read(r[:]); err != nil {
+		return fmt.Sprintf("<%d@%s>", time.Now().UnixNano(), domain)
+	}
+	return fmt.Sprintf("<%d.%s@%s>", time.Now().Unix(), hex.EncodeToString(r[:]), domain)
 }
 
 // envelopeAddress is the bare address in "Name <addr>" or "<addr>", for MAIL
