@@ -1,9 +1,12 @@
 package clientcommon
 
 import (
+	"crypto/rand"
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"mime"
+	"mime/quotedprintable"
 	"net/mail"
 	"net/smtp"
 	"strings"
@@ -85,27 +88,11 @@ func SetupMailClient(host, port, username, password string, allowInsecure bool) 
 }
 
 func SendMail(from, to, subject, body string, c *smtp.Client) error {
-	// Setup headers
-	headers := make(map[string]string)
-	headers["From"] = from
 	recipients := strings.Split(to, ",")
-	recipientsStr := make([]string, 0)
-	for i := range recipients {
-		if a, err := mail.ParseAddress(strings.TrimSpace(recipients[i])); err == nil {
-			recipientsStr = append(recipientsStr, a.String())
-		} else {
-			recipientsStr = append(recipientsStr, fmt.Sprintf("<%s>", strings.TrimSpace(recipients[i])))
-		}
+	message, err := buildMessage(from, recipients, subject, body)
+	if err != nil {
+		return err
 	}
-	headers["To"] = strings.Join(recipientsStr, ",")
-	headers["Subject"] = subject
-
-	// Setup message
-	message := ""
-	for k, v := range headers {
-		message += fmt.Sprintf("%s: %s\r\n", k, v)
-	}
-	message += "\r\n" + body
 
 	// To && From. The envelope takes bare addresses: "Backups <b@example.com>"
 	// as MAIL FROM is a syntax error to strict servers such as Gmail's (555
@@ -132,7 +119,7 @@ func SendMail(from, to, subject, body string, c *smtp.Client) error {
 		return err
 	}
 
-	_, err = w.Write([]byte(message))
+	_, err = w.Write(message)
 	if err != nil {
 		return err
 	}
@@ -143,6 +130,78 @@ func SendMail(from, to, subject, body string, c *smtp.Client) error {
 	}
 
 	return nil
+}
+
+// buildMessage is the message sent after DATA. Strict servers bounce a message
+// without a Date (issue #186). The subject, the body and the names go as ASCII,
+// so no 8-bit extension of the server is needed.
+func buildMessage(from string, recipients []string, subject, body string) ([]byte, error) {
+	fromHeader := from
+	if a, err := mail.ParseAddress(strings.TrimSpace(from)); err == nil {
+		fromHeader = a.String() // encodes a non-ASCII name
+	}
+	toHeader := make([]string, 0, len(recipients))
+	for _, r := range recipients {
+		if a, err := mail.ParseAddress(strings.TrimSpace(r)); err == nil {
+			toHeader = append(toHeader, a.String())
+		} else {
+			toHeader = append(toHeader, fmt.Sprintf("<%s>", strings.TrimSpace(r)))
+		}
+	}
+	// A subject template can hold line breaks, which would start new headers.
+	subject = strings.Join(strings.FieldsFunc(subject, func(r rune) bool { return r == '\r' || r == '\n' }), " ")
+	// A long non-ASCII subject becomes several encoded words: one per line.
+	subject = strings.ReplaceAll(mime.QEncoding.Encode("utf-8", subject), "?= =?", "?=\r\n =?")
+
+	id, err := messageID(from)
+	if err != nil {
+		return nil, err
+	}
+
+	message := &strings.Builder{}
+	for _, h := range [][2]string{
+		{"From", fromHeader},
+		{"To", strings.Join(toHeader, ",\r\n ")},
+		{"Subject", subject},
+		{"Date", time.Now().Format(time.RFC1123Z)},
+		{"Message-ID", id},
+		{"MIME-Version", "1.0"},
+		{"Content-Type", "text/plain; charset=utf-8"},
+		{"Content-Transfer-Encoding", "quoted-printable"},
+	} {
+		fmt.Fprintf(message, "%s: %s\r\n", h[0], h[1])
+	}
+	message.WriteString("\r\n")
+
+	// Quoted-printable also keeps lines short: a list of unreadable files can
+	// be longer than the 998 bytes SMTP allows in a line.
+	w := quotedprintable.NewWriter(message)
+	if _, err := w.Write([]byte(body)); err != nil {
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return []byte(message.String()), nil
+}
+
+// messageID is a new Message-ID at the domain of the sender's address, or at
+// localhost when the sender has none that can be written there.
+func messageID(from string) (string, error) {
+	random := make([]byte, 16)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+	domain := ""
+	address := envelopeAddress(from)
+	if at := strings.LastIndex(address, "@"); at >= 0 {
+		domain = address[at+1:]
+	}
+	unusable := func(r rune) bool { return r <= ' ' || r > '~' || r == '<' || r == '>' }
+	if domain == "" || strings.IndexFunc(domain, unusable) >= 0 {
+		domain = "localhost"
+	}
+	return fmt.Sprintf("<%x@%s>", random, domain), nil
 }
 
 // envelopeAddress is the bare address in "Name <addr>" or "<addr>", for MAIL
