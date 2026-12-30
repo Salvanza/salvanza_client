@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/salvanza/salvanza_client/gui/api"
+	"pbscommon"
 )
 
 // Command-line Undelete and Roll back, on the same engine as the GUI's pages,
@@ -29,7 +30,8 @@ import (
 // and Roll back; the set is not changed. A roll back of a system folder or
 // the root of a drive, and an undelete in the root of a drive, also need
 // -confirm-folder with the same folder (runFolderGuardOf), except for
-// -dry-run, which changes nothing.
+// -dry-run, which changes nothing. -verbose, with any of them, shows the
+// protocol's trace on standard error; it is not shown without it.
 //
 // The service program (a console program on Windows) and the Linux GUI
 // program both take them; runSetCLI returns false when none of them is on
@@ -70,7 +72,7 @@ func (s *stringList) Set(v string) error {
 
 // setFlags are the command line's options (newSetFlags).
 type setFlags struct {
-	listSets, backupFirst, dryRun, yes, noVerify *bool
+	listSets, backupFirst, dryRun, yes, noVerify, verbose *bool
 
 	undelete, rollback, to, at, policy *string
 
@@ -97,6 +99,7 @@ func newSetFlags() (*flag.FlagSet, *setFlags) {
 	f.dryRun = fs.Bool("dry-run", false, "only show what would be done")
 	f.yes = fs.Bool("yes", false, "roll back without asking")
 	f.noVerify = fs.Bool("no-verify", false, "do not verify the restored files")
+	f.verbose = fs.Bool("verbose", false, "show the protocol's trace (the HTTP upgrade to PBS, the index calls) on standard error")
 	f.listRollbacks = fs.String("list-rollbacks", "", "Backup Set whose earlier roll backs to list (name or id)")
 	f.undoRollback = fs.String("undo-rollback", "", "Backup Set whose roll back to undo (name or id); needs -created")
 	f.deleteCopies = fs.String("delete-rollback-copies", "", "Backup Set whose roll back safety copies to delete (name or id); needs -created")
@@ -168,6 +171,10 @@ func setCLI(cmd string, args []string) int {
 		}
 		return 2
 	}
+	// The protocol's trace only with -verbose, on standard error, as
+	// salvanza-cli does; with debug logging on, the PBS clients of a run still
+	// send it to the debug log (debugTrace).
+	pbscommon.QuietProtocolTrace(*f.verbose)
 
 	a := NewApp()
 	a.mode = api.ModeStandalone

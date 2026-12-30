@@ -1284,6 +1284,7 @@ salvanza-svc.exe -delete-rollback-copies "Documents" -created 2026-11-08T14:30:0
 | `-yes` | Roll back: do not ask for `yes` |
 | `-dry-run` | Only show what would be done |
 | `-no-verify` | Do not check the restored files against the backup |
+| `-verbose` | Show the protocol's trace (the HTTP upgrade to PBS, the index calls) on standard error. Left out, it is not shown |
 | `-folder <folder>` | Undelete and Roll back of a machine set: work on this folder instead of the set's folders, for this run only ([Folders for one run](#folders-for-one-run)). Give it once per folder |
 | `-confirm-folder <folder>` | Confirms a guarded folder given with `-folder`: the root of a drive for Undelete, a system folder or the root of a drive for Roll back. Give it once per guarded folder, written exactly as the folder is shown (capitals aside on Windows, one separator after it allowed) |
 
