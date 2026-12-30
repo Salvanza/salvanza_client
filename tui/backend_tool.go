@@ -127,9 +127,9 @@ func (d *demoBackend) RunSetTool(args []string, line func(string)) error {
 	case has("-undelete"):
 		line(`Looking for files of "Documents" that are in its backups but not on disk...`)
 		pause()
-		line("  C:/Users/demo/Documents/budget-2026.xlsx  (84 KiB, deleted since the last backup)")
-		line("  C:/Users/demo/Documents/notes/old-plan.docx  (31 KiB, deleted since the last backup)")
-		line("  C:/Users/demo/Documents/scan.pdf  (2.1 MiB, deleted since the last backup)  [probably moved to D:/Scans/scan.pdf]")
+		line(`  C:\Users\demo\Documents\budget-2026.xlsx  (84 KiB, deleted since the last backup)`)
+		line(`  C:\Users\demo\Documents\notes\old-plan.docx  (31 KiB, deleted since the last backup)`)
+		line(`  C:\Users\demo\Documents\scan.pdf  (2.1 MiB, deleted since the last backup)  [probably moved to C:\Users\demo\Documents\Scans\scan.pdf]`)
 		line("3 files (2.2 MiB) from 1 snapshot(s)")
 		if has("-dry-run") {
 			return nil

@@ -279,9 +279,9 @@ func setCLI(cmd string, args []string) int {
 			if file.GoneByUnix > 0 {
 				gone = "between " + time.Unix(file.SnapshotUnix, 0).Format("2006-01-02 15:04") + " and " + time.Unix(file.GoneByUnix, 0).Format("2006-01-02 15:04")
 			}
-			line := fmt.Sprintf("  %s/%s  (%s, deleted %s)", file.Folder, file.Path, formatByteSize(file.Size), gone)
+			line := fmt.Sprintf("  %s  (%s, deleted %s)", setFilePath(file.Folder, file.Path), formatByteSize(file.Size), gone)
 			if file.MovedTo != "" {
-				line += "  [probably moved to " + file.MovedTo + "]"
+				line += "  [probably moved to " + setFilePath(file.Folder, file.MovedTo) + "]"
 			}
 			if file.Link != "" && *f.to == "" {
 				line += "  [not restored: a symbolic link or junction is on the way or in the place: " + file.Link + "]"

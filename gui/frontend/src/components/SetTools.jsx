@@ -10,6 +10,7 @@ import { newestFirst, pageSize, pageItems, pageOf, unixFromLocal } from './listP
 import { WEB_NEEDS_ADMIN } from '../webAccess'
 import { RunFoldersChoice, useRunFolderGuard, useRunFolderUnlock, runFoldersAsk } from './RunFolders.jsx'
 import { folderLines } from './runFolders.mjs'
+import { setFilePath } from './setFilePath.mjs'
 
 // Undelete and Roll back pages (side menu) and the Run as Service section of
 // Preferences > Advanced. Backend: gui/undelete_rollback.go,
@@ -215,7 +216,7 @@ function TreeNode({ ui, node, depth, expanded, toggleExpand, selected, setSelect
                 </span>
                 {f.movedTo && (
                   <span style={{fontSize: '12px', color: 'var(--fg-a06000, #a06000)'}}>
-                    {tl('undeleteMovedTo', 'probably moved to {path}').replace('{path}', f.movedTo)}
+                    {tl('undeleteMovedTo', 'probably moved to {path}').replace('{path}', setFilePath(f.folder, f.movedTo))}
                   </span>
                 )}
                 {f.link && (
@@ -307,7 +308,7 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
   const visible = useMemo(() => {
     const files = (scan && scan.files) || []
     const q = filter.trim().toLowerCase()
-    return q ? files.filter(f => (f.folder + '/' + f.path).toLowerCase().includes(q)) : files
+    return q ? files.filter(f => setFilePath(f.folder, f.path).toLowerCase().includes(q)) : files
   }, [scan, filter])
   const tree = useMemo(() => buildTree(visible), [visible])
   const chosen = useMemo(() => ((scan && scan.files) || []).filter(f => selected.has(fileKey(f))), [scan, selected])
@@ -552,7 +553,7 @@ function ItemList({ ui, items, total, live }) {
     <div style={{maxHeight: '240px', overflow: 'auto', fontFamily: 'Consolas, monospace', fontSize: '12px', background: 'var(--bg-ffffff, #fff)', border: '1px solid var(--bd-e2e8f0, #e2e8f0)', borderRadius: '6px', padding: '6px 8px', marginTop: '6px'}}>
       {items.map((it, i) => (
         <div key={i} style={{whiteSpace: 'nowrap'}}>
-          {it.folder}{it.folder.endsWith('\\') || it.folder.endsWith('/') ? '' : '\\'}{it.path.replace(/\//g, '\\')}
+          {setFilePath(it.folder, it.path)}
           <span style={{color: 'var(--fg-718096, #718096)'}}> · {formatBytesDual(it.size)}{live ? ` (${tl('rollbackNowSize', 'now {size}').replace('{size}', formatBytesDual(it.liveSize))})` : ''}</span>
         </div>
       ))}
