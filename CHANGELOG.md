@@ -162,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `salvanza-svc -undelete`, `-rollback`, `-list-rollbacks` and `-undo-rollback` (and the Linux app's same options) no longer print the protocol's trace ("=== SENDING HTTP REQUEST TO PBS ===" and the rest) among their own lines. The new `-verbose` shows it on standard error, as `salvanza-cli` does.
 - Undelete and Roll back show each file's path with the system's separators: `G:\Projects\Alpha\file1.txt` instead of `G:\Projects/Alpha/file1.txt`, and `G:\Third\file4.txt` instead of `G:\/Third/file4.txt` for a drive's root, in `salvanza-svc -undelete` and on the pages (the roll back's file lists on Linux showed `\` too). A probable move is shown as its full path.
+- Undelete and Roll back say "1 file" instead of "1 files" (and "1 folder", "1 snapshot", "1 earlier roll back") in their messages, in the command line, on the pages and in Reports, in every language that has a singular form.
 
 ### Documentation
 

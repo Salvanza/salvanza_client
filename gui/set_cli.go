@@ -288,7 +288,7 @@ func setCLI(cmd string, args []string) int {
 			}
 			fmt.Println(line)
 		}
-		fmt.Printf("%d files (%s) from %d snapshot(s)", len(scan.Files), formatByteSize(total), scan.SnapshotsChecked)
+		fmt.Printf("%s (%s) from %s", plural(len(scan.Files), "file", "files"), formatByteSize(total), plural(scan.SnapshotsChecked, "snapshot", "snapshots"))
 		if scan.Unknown > 0 {
 			fmt.Printf("; %d more under folders that could not be read", scan.Unknown)
 		}
@@ -364,9 +364,10 @@ func setCLI(cmd string, args []string) int {
 		if *f.policy == rollbackExact {
 			remove = pv.NewCount
 		}
-		fmt.Printf("  missing now: %d files (%s)\n  changed since: %d files (%s)\n  added since: %d files (%s)\n  unchanged: %d\n",
-			pv.MissingCount, formatByteSize(pv.MissingBytes), pv.ChangedCount, formatByteSize(pv.ChangedBytes),
-			pv.NewCount, formatByteSize(pv.NewBytes), pv.Unchanged)
+		files := func(n int) string { return plural(n, "file", "files") }
+		fmt.Printf("  missing now: %s (%s)\n  changed since: %s (%s)\n  added since: %s (%s)\n  unchanged: %d\n",
+			files(pv.MissingCount), formatByteSize(pv.MissingBytes), files(pv.ChangedCount), formatByteSize(pv.ChangedBytes),
+			files(pv.NewCount), formatByteSize(pv.NewBytes), pv.Unchanged)
 		// Left as they are for a link (previewLinks): not in the counts above
 		// nor in the policy's totals.
 		if n, b := pv.linkedFor(*f.policy); n > 0 {
@@ -375,8 +376,8 @@ func setCLI(cmd string, args []string) int {
 		if len(pv.NotOpened) > 0 {
 			fmt.Printf("  left alone: %s (couldn't open as the logged in user)\n", strings.Join(pv.NotOpened, ", "))
 		}
-		fmt.Printf("Policy %s: %d files restored or replaced, %d removed; everything replaced or removed is kept in %s for Undo.\n",
-			*f.policy, restore, remove, strings.Join(pv.SafetyFolders, ", "))
+		fmt.Printf("Policy %s: %s restored or replaced, %d removed; everything replaced or removed is kept in %s for Undo.\n",
+			*f.policy, files(restore), remove, strings.Join(pv.SafetyFolders, ", "))
 		if *f.dryRun {
 			return 0
 		}
@@ -439,7 +440,7 @@ func rollbackRecordsCLI(a *App, cmd string, job *ScheduledJob, created string) i
 		for _, r := range records {
 			fmt.Printf("ROLLBACK\t%s\t%s\t%s\t%d\t%d\t%d\t%d\n", r.Created, r.Status, r.Policy, r.Moved, r.Removed, r.Restored, r.Bytes)
 		}
-		fmt.Printf("%d earlier roll back(s) of %q\n", len(records), job.Name)
+		fmt.Printf("%s of %q\n", plural(len(records), "earlier roll back", "earlier roll backs"), job.Name)
 		return 0
 	}
 	if created == "" {

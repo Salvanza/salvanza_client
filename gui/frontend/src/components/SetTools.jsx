@@ -172,7 +172,7 @@ function nodeFiles(node, out = []) {
 }
 
 function TreeNode({ ui, node, depth, expanded, toggleExpand, selected, setSelected }) {
-  const { tl, formatBytesDual } = ui
+  const { tl, tn, formatBytesDual } = ui
   const all = useMemo(() => nodeFiles(node), [node])
   const n = all.filter(f => selected.has(fileKey(f))).length
   const boxRef = useRef(null)
@@ -193,7 +193,7 @@ function TreeNode({ ui, node, depth, expanded, toggleExpand, selected, setSelect
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size="14px" /> <Icon name="folder" /> {node.name}
         </button>
         <span style={{fontSize: '12px', color: 'var(--fg-718096, #718096)'}}>
-          {tl('undeleteNodeCount', '{n} files, {size}').replace('{n}', node.count.toLocaleString()).replace('{size}', formatBytesDual(node.size))}
+          {tn('undeleteNodeCount', '{n} files, {size}', node.count).replace('{n}', node.count.toLocaleString()).replace('{size}', formatBytesDual(node.size))}
         </span>
       </div>
       {open && (
@@ -234,7 +234,7 @@ function TreeNode({ ui, node, depth, expanded, toggleExpand, selected, setSelect
 }
 
 export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStarted, restoreCard, lastResult, onBusy }) {
-  const { t, tl, formatBytesDual, WaitBar } = ui
+  const { t, tl, tn, formatBytesDual, WaitBar } = ui
   const [days, setDays] = useState('0')
   const [scan, setScan] = useState(null)
   const [scanning, setScanning] = useState(null) // start time while scanning
@@ -316,8 +316,8 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
   // Put back where they were, the chosen files with a symbolic link or
   // junction on the way or in their place are not restored (f.link).
   const chosenLinked = dest === 'original' ? chosen.filter(f => f.link).length : 0
-  const linkedNote = tl('undeleteConfirmLinked', '{n} of them are not restored, as a symbolic link or junction is on the way to them or in their place.').replace('{n}', chosenLinked.toLocaleString())
-  const chosenText = tl('undeleteChosen', '{n} files selected, {size}').replace('{n}', chosen.length.toLocaleString()).replace('{size}', formatBytesDual(chosenSize))
+  const linkedNote = tn('undeleteConfirmLinked', '{n} of them are not restored, as a symbolic link or junction is on the way to them or in their place.', chosenLinked).replace('{n}', chosenLinked.toLocaleString())
+  const chosenText = tn('undeleteChosen', '{n} files selected, {size}', chosen.length).replace('{n}', chosen.length.toLocaleString()).replace('{size}', formatBytesDual(chosenSize))
   const toggleExpand = (k) => { const next = new Set(expanded); if (next.has(k)) next.delete(k); else next.add(k); setExpanded(next) }
 
   // The steps open in turn (stepRules.mjs); a new set or look-back clears
@@ -343,8 +343,8 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
     if (chosen.length === 0) return
     if (dest === 'other' && !destPath) { setError(t('destinationRequired')); return }
     const msg = (dest === 'original'
-      ? tl('undeleteConfirmOriginal', 'Put {n} files ({size}) back where they were? Files that exist again at those places are left alone.')
-      : tl('undeleteConfirmOther', 'Restore {n} files ({size}) to {path}?').replace('{path}', destPath))
+      ? tn('undeleteConfirmOriginal', 'Put {n} files ({size}) back where they were? Files that exist again at those places are left alone.', chosen.length)
+      : tn('undeleteConfirmOther', 'Restore {n} files ({size}) to {path}?', chosen.length).replace('{path}', destPath))
       .replace('{n}', chosen.length.toLocaleString()).replace('{size}', formatBytesDual(chosenSize))
       + (chosenLinked > 0 ? ' ' + linkedNote : '')
     const title = tl('dlgUndeleteTitle', 'Restore deleted files?')
@@ -438,7 +438,7 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
             <strong>
               {(scan.files || []).length === 0
                 ? tl('undeleteNone', 'Nothing is missing: every file in the checked backups is on disk.')
-                : tl('undeleteFound', '{n} files ({size}) are in the backups but not on disk.').replace('{n}', (scan.files || []).length.toLocaleString()).replace('{size}', formatBytesDual((scan.files || []).reduce((s, f) => s + f.size, 0)))}
+                : tn('undeleteFound', '{n} files ({size}) are in the backups but not on disk.', (scan.files || []).length).replace('{n}', (scan.files || []).length.toLocaleString()).replace('{size}', formatBytesDual((scan.files || []).reduce((s, f) => s + f.size, 0)))}
             </strong>
             <span style={{color: 'var(--fg-718096, #718096)'}}> {scan.snapshotsChecked === 1
               ? tl('undeleteChecked1', 'Checked the backup of {a}.').replace('{a}', fmtDate(scan.newestUnix))
@@ -447,13 +447,13 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
           {stale && <div className="info-box" style={{marginBottom: '8px'}}><Icon name="info" /> {tl('undeleteStale', 'These results are from before the last undelete. Find deleted files again to refresh them.')}</div>}
           {scan.unknown > 0 && (
             <div className="info-box" style={{marginBottom: '8px'}}>
-              <Icon name="warning" /> {tl('undeleteUnknown', '{n} files are under folders that could not be read now, so they are not listed:').replace('{n}', scan.unknown)} {(scan.unreadableFolders || []).slice(0, 5).join(', ')}
+              <Icon name="warning" /> {tn('undeleteUnknown', '{n} files are under folders that could not be read now, so they are not listed:', scan.unknown).replace('{n}', scan.unknown)} {(scan.unreadableFolders || []).slice(0, 5).join(', ')}
             </div>
           )}
           <NotOpenedNote tl={tl} folders={scan.notOpened} text={tl('undeleteNotOpened', "Couldn't open {folders} as the logged in user, so nothing there was checked.")} />
           {scan.linkCount > 0 && (
             <div className="info-box" style={{marginBottom: '8px', backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)', color: 'var(--fg-1f2937, #1f2937)', overflowWrap: 'anywhere'}}>
-              <Icon name="warning" /> {tl('undeleteLinked', '{n} of these files ({size}) have a symbolic link or junction on the way to them or in their place ({links}). Put back where they were, they are not restored; restored to another folder, they are.')
+              <Icon name="warning" /> {tn('undeleteLinked', '{n} of these files ({size}) have a symbolic link or junction on the way to them or in their place ({links}). Put back where they were, they are not restored; restored to another folder, they are.', scan.linkCount)
                 .replace('{n}', scan.linkCount.toLocaleString()).replace('{size}', formatBytesDual(scan.linkBytes || 0)).replace('{links}', (scan.links || []).join(', '))}
             </div>
           )}
@@ -531,7 +531,7 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
                 title={WEB_NEEDS_ADMIN || (done ? tl('wizCompletedHint', 'Done. Change a choice to run it again.') : undefined)}>
                 {done
                   ? <><Icon name="check" /> {tl('wizCompleted', 'Completed')}</>
-                  : tl('undeleteStart', 'Undelete {n} files ({size})').replace('{n}', chosen.length.toLocaleString()).replace('{size}', formatBytesDual(chosenSize))}
+                  : tn('undeleteStart', 'Undelete {n} files ({size})', chosen.length).replace('{n}', chosen.length.toLocaleString()).replace('{size}', formatBytesDual(chosenSize))}
               </button>
             )}
           />
@@ -563,7 +563,7 @@ function ItemList({ ui, items, total, live }) {
 }
 
 export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStarted, restoreCard, lastResult, onBusy }) {
-  const { t, tl, formatBytesDual, WaitBar } = ui
+  const { t, tl, tn, formatBytesDual, WaitBar } = ui
   const [snaps, setSnaps] = useState(null)
   const [loadingSnaps, setLoadingSnaps] = useState(null)
   const [snapUnix, setSnapUnix] = useState(0)
@@ -706,7 +706,7 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
   const linkedAll = preview ? (preview.linkMissingCount || 0) + (preview.linkChangedCount || 0) + (preview.linkNewCount || 0) : 0
   const linkedAllBytes = preview ? (preview.linkMissingBytes || 0) + (preview.linkChangedBytes || 0) + (preview.linkNewBytes || 0) : 0
   const willLeaveLinked = preview ? (preview.linkMissingCount || 0) + (policy === 'missing' ? 0 : (preview.linkChangedCount || 0)) + (policy === 'exact' ? (preview.linkNewCount || 0) : 0) : 0
-  const linkedNote = tl('rollbackLinkedNote', '{n} files are left as they are, as a symbolic link or junction is on the way to them or in their place.').replace('{n}', willLeaveLinked.toLocaleString())
+  const linkedNote = tn('rollbackLinkedNote', '{n} files are left as they are, as a symbolic link or junction is on the way to them or in their place.', willLeaveLinked).replace('{n}', willLeaveLinked.toLocaleString())
   const exactOk = policy !== 'exact' || String(preview?.newCount ?? '') === confirmText.trim()
   const nothingToDo = preview && willRestore === 0 && willRemove === 0
 
@@ -745,7 +745,7 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
   }, [step, openKey])
 
   const start = async () => {
-    const msg = tl('rollbackConfirm', 'Roll back {set} to {when}? {restore} files will be restored or replaced and {remove} removed. Everything replaced or removed is kept first, so Undo can put it back.')
+    const msg = tn('rollbackConfirm', 'Roll back {set} to {when}? {restore} files will be restored or replaced and {remove} removed. Everything replaced or removed is kept first, so Undo can put it back.', willRestore)
       .replace('{set}', (jobs.find(j => j.id === jobId) || {}).name || '')
       .replace('{when}', fmtDate(snapUnix)).replace('{restore}', willRestore.toLocaleString()).replace('{remove}', willRemove.toLocaleString())
       + (willLeaveLinked > 0 ? ' ' + linkedNote : '')
@@ -948,34 +948,34 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
           <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px'}}>
             <div className="info-box" style={{margin: 0}}>
               <strong>{tl('rollbackMissing', 'Missing now')}</strong><br />
-              {tl('rollbackFilesSize', '{n} files, {size}').replace('{n}', preview.missingCount.toLocaleString()).replace('{size}', formatBytesDual(preview.missingBytes))}
+              {tn('rollbackFilesSize', '{n} files, {size}', preview.missingCount).replace('{n}', preview.missingCount.toLocaleString()).replace('{size}', formatBytesDual(preview.missingBytes))}
               <div style={{fontSize: '12px', color: 'var(--fg-4a5568, #4a5568)'}}>{tl('rollbackMissingHint', 'In the backup, gone from disk: restored')}</div>
             </div>
             <div className="info-box" style={{margin: 0}}>
               <strong>{tl('rollbackChanged', 'Changed since')}</strong><br />
-              {tl('rollbackFilesSize', '{n} files, {size}').replace('{n}', preview.changedCount.toLocaleString()).replace('{size}', formatBytesDual(preview.changedBytes))}
+              {tn('rollbackFilesSize', '{n} files, {size}', preview.changedCount).replace('{n}', preview.changedCount.toLocaleString()).replace('{size}', formatBytesDual(preview.changedBytes))}
               <div style={{fontSize: '12px', color: 'var(--fg-4a5568, #4a5568)'}}>{tl('rollbackChangedHint', 'Different size or time: replaced by the backup\'s version')}</div>
             </div>
             <div className="info-box" style={{margin: 0}}>
               <strong>{tl('rollbackAdded', 'Added since')}</strong><br />
-              {tl('rollbackFilesSize', '{n} files, {size}').replace('{n}', preview.newCount.toLocaleString()).replace('{size}', formatBytesDual(preview.newBytes))}
-              {preview.newDirCount > 0 ? tl('rollbackPlusFolders', ', {n} folders').replace('{n}', preview.newDirCount.toLocaleString()) : ''}
+              {tn('rollbackFilesSize', '{n} files, {size}', preview.newCount).replace('{n}', preview.newCount.toLocaleString()).replace('{size}', formatBytesDual(preview.newBytes))}
+              {preview.newDirCount > 0 ? tn('rollbackPlusFolders', ', {n} folders', preview.newDirCount).replace('{n}', preview.newDirCount.toLocaleString()) : ''}
               <div style={{fontSize: '12px', color: 'var(--fg-4a5568, #4a5568)'}}>{tl('rollbackAddedHint', 'Not in the backup: kept, unless you choose exact')}</div>
             </div>
             <div className="info-box" style={{margin: 0}}>
               <strong>{tl('rollbackUnchanged', 'Unchanged')}</strong><br />
-              {tl('rollbackFiles', '{n} files').replace('{n}', preview.unchanged.toLocaleString())}
+              {tn('rollbackFiles', '{n} files', preview.unchanged).replace('{n}', preview.unchanged.toLocaleString())}
               <div style={{fontSize: '12px', color: 'var(--fg-4a5568, #4a5568)'}}>{tl('rollbackUnchangedHint', 'Left as they are')}</div>
             </div>
             {linkedAll > 0 && (
               <div className="info-box" style={{margin: 0, backgroundColor: 'var(--bg-fff3cd, #fff3cd)', borderColor: 'var(--bd-ffc107, #ffc107)', color: 'var(--fg-1f2937, #1f2937)', overflowWrap: 'anywhere'}}>
                 <strong><Icon name="warning" /> {tl('rollbackLinked', 'Left out: a link on the way')}</strong><br />
-                {tl('rollbackFilesSize', '{n} files, {size}').replace('{n}', linkedAll.toLocaleString()).replace('{size}', formatBytesDual(linkedAllBytes))}
+                {tn('rollbackFilesSize', '{n} files, {size}', linkedAll).replace('{n}', linkedAll.toLocaleString()).replace('{size}', formatBytesDual(linkedAllBytes))}
                 <div style={{fontSize: '12px'}}>{tl('rollbackLinkedHint', 'A symbolic link or junction is on the way or in the place, so they are not restored, replaced or removed: {links}').replace('{links}', (preview.links || []).join(', '))}</div>
               </div>
             )}
           </div>
-          {preview.unknown > 0 && <div className="info-box" style={{marginTop: '10px'}}><Icon name="warning" /> {tl('rollbackUnknown', '{n} files are under folders that could not be read now; they are left alone.').replace('{n}', preview.unknown.toLocaleString())}</div>}
+          {preview.unknown > 0 && <div className="info-box" style={{marginTop: '10px'}}><Icon name="warning" /> {tn('rollbackUnknown', '{n} files are under folders that could not be read now; they are left alone.', preview.unknown).replace('{n}', preview.unknown.toLocaleString())}</div>}
           <NotOpenedNote tl={tl} folders={preview.notOpened} text={tl('rollbackNotOpened', "Couldn't open {folders} as the logged in user, so it is left alone.")} style={{marginTop: '10px'}} />
           <details style={{marginTop: '10px'}}><summary>{tl('rollbackShowMissing', 'Missing files')} ({preview.missingCount.toLocaleString()})</summary><ItemList ui={ui} items={preview.missing} total={preview.missingCount} /></details>
           <details><summary>{tl('rollbackShowChanged', 'Changed files')} ({preview.changedCount.toLocaleString()})</summary><ItemList ui={ui} items={preview.changed} total={preview.changedCount} live /></details>
@@ -1009,7 +1009,7 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
         </div>
         {policy === 'exact' && preview.newCount > 0 && (
           <div className="form-group">
-            <label htmlFor="rollback-confirm">{tl('rollbackTypeCount', 'Type {n} to confirm that {n} files added since will be removed (kept for Undo)').replace(/\{n\}/g, preview.newCount.toLocaleString())}</label>
+            <label htmlFor="rollback-confirm">{tn('rollbackTypeCount', 'Type {n} to confirm that {n} files added since will be removed (kept for Undo)', preview.newCount).replace(/\{n\}/g, preview.newCount.toLocaleString())}</label>
             <input id="rollback-confirm" type="text" inputMode="numeric" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} style={{maxWidth: '160px'}} />
           </div>
         )}

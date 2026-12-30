@@ -534,7 +534,7 @@ func (a *App) undeleteRunFor(who actor, jobID string, items []UndeleteItem, dest
 		return "", err
 	}
 	id := a.runSetRestore(setRestoreOp{
-		Label:      fmt.Sprintf("Undelete: %s (%d files)", job.Name, len(items)),
+		Label:      fmt.Sprintf("Undelete: %s (%s)", job.Name, plural(len(items), "file", "files")),
 		NameKey:    "reportNameUndelete",
 		NameParams: msgParams{"set": job.Name, "files": len(items)},
 		Kind:       "undelete",
@@ -1151,7 +1151,7 @@ func (a *App) rollbackRunFor(who actor, jobID string, snapshotUnix int64, policy
 				plan.forget = func(manifestPath string) { a.forgetRunFoldersWith(job.ID, manifestPath, ticket) }
 			}
 			if policy == rollbackExact && plan.preview.NewCount != confirmRemove {
-				return nil, fmt.Errorf("the folders have changed since the preview: %d files would now be removed, not %d. Nothing was changed; preview again", plan.preview.NewCount, confirmRemove)
+				return nil, fmt.Errorf("the folders have changed since the preview: %s would now be removed, not %d. Nothing was changed; preview again", plural(plan.preview.NewCount, "file", "files"), confirmRemove)
 			}
 			if v, ok := previewNotOpened.Load(previewKey(runKey(job), snapshotUnix)); ok {
 				if opened := openedSincePreview(v.([]string), plan.preview.NotOpened); len(opened) > 0 {
@@ -1213,6 +1213,15 @@ func (a *App) rollbackRunFor(who actor, jobID string, snapshotUnix int64, policy
 	return id, nil
 }
 
+// plural is n with the words for one ("file") or for any other count
+// ("files"): "1 file", "0 files", "2 files".
+func plural(n int, one, other string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, other)
+}
+
 // rollbackSummary is what the roll back of m did, for its message in the
 // app, the web page and the text window: the files restored that were
 // missing, those that replaced a changed one, those removed, and what was
@@ -1234,7 +1243,7 @@ func rollbackSummary(m *rollbackManifest, manifestPath string) string {
 			setAside++
 		}
 	}
-	summary := fmt.Sprintf("Restored %d files, replaced %d, removed %d", len(restored)-replaced, replaced, removed)
+	summary := fmt.Sprintf("Restored %s, replaced %d, removed %d", plural(len(restored)-replaced, "file", "files"), replaced, removed)
 	if n := len(m.NotRestored); n > 0 {
 		summary += fmt.Sprintf("; %d not restored, as a symbolic link or junction is on the way or in the place", n)
 	}
@@ -1242,7 +1251,7 @@ func rollbackSummary(m *rollbackManifest, manifestPath string) string {
 		summary += fmt.Sprintf("; %d set aside and not restored again, which Undo puts back", setAside)
 	}
 	if n := len(m.LinkLeft); n > 0 {
-		summary += fmt.Sprintf("; %d left as they are, as a symbolic link or junction is on the way", n)
+		summary += fmt.Sprintf("; %s, as a symbolic link or junction is on the way", plural(n, "left as it is", "left as they are"))
 	}
 	if len(m.MoveFailed) > 0 {
 		summary += fmt.Sprintf("; first file not set aside: %s", m.MoveFailed[0])
@@ -1591,7 +1600,7 @@ func (a *App) applyRollbackMoves(ctx context.Context, p *rollbackPlan, policy st
 		writeDebugLog(fmt.Sprintf("Roll back: could not update %s: %v", manifestPath, err))
 	}
 	if ctx.Err() != nil {
-		return m, manifestPath, nil, fmt.Errorf("roll back cancelled while moving files aside; use Undo to put back the %d files already moved", len(m.Moved))
+		return m, manifestPath, nil, fmt.Errorf("roll back cancelled while moving files aside; use Undo to put back the %s already moved", plural(len(m.Moved), "file", "files"))
 	}
 	if len(includes) == 0 {
 		return m, manifestPath, nil, nil
@@ -2007,13 +2016,14 @@ func (a *App) undoRollbackFor(who actor, manifestPath string) (string, error) {
 	if err := writeRollbackManifest(manifestPath, m); err != nil {
 		writeDebugLog(fmt.Sprintf("Undo roll back: could not update %s: %v", manifestPath, err))
 	}
-	msg := fmt.Sprintf("Undo roll back of %s: %d files put back, %d restored files removed", m.SetName, back, deleted)
+	done := plural(back, "file put back", "files put back") + ", " + plural(deleted, "restored file removed", "restored files removed")
+	msg := fmt.Sprintf("Undo roll back of %s: %s", m.SetName, done)
 	level := "info"
 	if len(problems) > 0 {
 		// Done, but not all of it: "completed with warnings" (amber on the
 		// page, which looks for those words), never a plain success.
-		msg = completedWithWarnings("Undo roll back", []string{fmt.Sprintf("%d files put back, %d restored files removed, %d %s left (see the debug log)",
-			back, deleted, len(problems), map[bool]string{true: "problem", false: "problems"}[len(problems) == 1])})
+		msg = completedWithWarnings("Undo roll back", []string{fmt.Sprintf("%s, %s left (see the debug log)",
+			done, plural(len(problems), "problem", "problems"))})
 		level = "warning"
 		for _, p := range problems {
 			writeDebugLog("Undo roll back: " + p)
@@ -2385,7 +2395,7 @@ func (a *App) runSetRestore(op setRestoreOp) string {
 			extra = op.Finish(success, extracted, err)
 		}
 		what := map[string]string{"undelete": "Undelete", "rollback": "Roll back"}[op.Kind]
-		msg := fmt.Sprintf("%s completed: %d files (%s)", what, files, formatByteSize(uint64(bytes)))
+		msg := fmt.Sprintf("%s completed: %s (%s)", what, plural(files, "file", "files"), formatByteSize(uint64(bytes)))
 		if op.Kind == "rollback" && extra != "" {
 			msg = what + " completed. " + extra
 		}

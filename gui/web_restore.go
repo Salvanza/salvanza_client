@@ -497,9 +497,9 @@ func webUndeleteCall(a *App, c *webui.Caller, args []json.RawMessage) (string, e
 	if dest == "" {
 		to = "where they were: " + strings.Join(webSetDirs(job), ", ")
 	}
-	c.Log(webui.EventUndelete, fmt.Sprintf("Undelete of %d files of Backup Set %s (%s)", len(items), job.Name, job.ID),
+	c.Log(webui.EventUndelete, fmt.Sprintf("Undelete of %s of Backup Set %s (%s)", plural(len(items), "file", "files"), job.Name, job.ID),
 		append([]string{"backup", setBackupID(job), "snapshot", webSnapshotList(snaps), "from", webPathList(paths), "to", to, "run", run}, webShareFields(a, dest)...)...)
-	writeDebugLog(fmt.Sprintf("Web interface: undelete of %d files of %q started by %s from %s", len(items), job.Name, c.Account, c.IP))
+	writeDebugLog(fmt.Sprintf("Web interface: undelete of %s of %q started by %s from %s", plural(len(items), "file", "files"), job.Name, c.Account, c.IP))
 	return run, nil
 }
 
@@ -606,9 +606,9 @@ func webUndeleteInCall(a *App, c *webui.Caller, args []json.RawMessage) (string,
 	if dest == "" {
 		to = "where they were: " + folders
 	}
-	c.Log(webui.EventUndelete, fmt.Sprintf("Undelete of %d files of Backup Set %s (%s), only in %s", len(items), job.Name, job.ID, folders),
+	c.Log(webui.EventUndelete, fmt.Sprintf("Undelete of %s of Backup Set %s (%s), only in %s", plural(len(items), "file", "files"), job.Name, job.ID, folders),
 		append([]string{"backup", setBackupID(job), "snapshot", webSnapshotList(snaps), "folders", folders, "from", webPathList(paths), "to", to, "run", id}, webShareFields(a, dest)...)...)
-	writeDebugLog(fmt.Sprintf("Web interface: undelete of %d files of %q in %s started by %s from %s", len(items), job.Name, folders, c.Account, c.IP))
+	writeDebugLog(fmt.Sprintf("Web interface: undelete of %s of %q in %s started by %s from %s", plural(len(items), "file", "files"), job.Name, folders, c.Account, c.IP))
 	return id, nil
 }
 

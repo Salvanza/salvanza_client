@@ -144,7 +144,7 @@ func (d *demoBackend) RunSetTool(args []string, line func(string)) error {
 		pause()
 		line("  missing now: 2 files (115 KiB)")
 		line("  changed since: 5 files (3.4 MiB)")
-		line("  added since: 1 files (12 KiB)")
+		line("  added since: 1 file (12 KiB)")
 		line("  unchanged: 1204")
 		line("Policy replace: 7 files restored or replaced, 0 removed; everything replaced or removed is kept in C:/Users/demo/.salvanza-rollback for Undo.")
 		if has("-dry-run") {

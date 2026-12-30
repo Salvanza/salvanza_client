@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from 'react'
 import { TabList, Tab } from '@fluentui/react-components'
 import { useTranslation } from './i18n/i18nContext'
+import { pluralKey } from './i18n/plural'
 import { WEB_NEEDS_ADMIN, WEB_ADMIN_SIGN_IN } from './webAccess'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import MachineBackupConfig from './components/MachineBackupConfig'
@@ -570,7 +571,7 @@ function fmtNum(n, lang) {
 // name_key existed are recognised by their English names.
 const OLD_RESTORE_NAMES = [
   [/^Restore of (.+) @ (.+)$/, m => ['reportNameRestore', { id: m[1], snapshot: m[2] }]],
-  [/^Undelete: (.+) \((\d+) files\)$/, m => ['reportNameUndelete', { set: m[1], files: Number(m[2]) }]],
+  [/^Undelete: (.+) \((\d+) files?\)$/, m => ['reportNameUndelete', { set: m[1], files: Number(m[2]) }]],
   [/^Roll back: (.+) to (\d{4}-\d\d-\d\d \d\d:\d\d)$/, m => ['reportNameRollback', { set: m[1], at: m[2] }]],
 ]
 function historyName(entry, t, lang) {
@@ -584,9 +585,11 @@ function historyName(entry, t, lang) {
   }
   if (!key) return entry.name
   const p = { ...params }
+  // A count of files takes the language's form for it ("1 file").
+  const form = typeof p.files === 'number' ? pluralKey(lang, key, p.files) : key
   if (typeof p.files === 'number') p.files = fmtNum(p.files, lang)
-  const text = t(key, p)
-  return text === key ? entry.name : text
+  const text = t(form, p)
+  return text === form ? entry.name : text
 }
 
 const EMPTY_BACKUP_STATS = {
@@ -4604,6 +4607,8 @@ function App() {
   // Helpers and bindings the Undelete, Roll back and service sections use.
   const setToolsUi = {
     t, tl, formatBytesDual, WaitBar, EventsOn, showStatus, restartAsAdmin,
+    // tl for a text with a count n: the language's form for it (plural.js).
+    tn: (key, fallback, n) => tl(pluralKey(language, key, n), fallback),
     ListSetSnapshots, ScanUndelete, StartUndelete, CancelSetScan, PreviewRollback, StartRollback,
     ListRollbacks, UndoRollback, DeleteRollbackCopies, OpenRestoreDestDialog,
     CheckRunFolders, UnlockRunFolders, ScanUndeleteIn, ListSetSnapshotsIn, PreviewRollbackIn, StartUndeleteIn, StartRollbackIn,

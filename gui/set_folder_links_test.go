@@ -251,7 +251,7 @@ func TestRollbackSummaryCounts(t *testing.T) {
 	}
 	got := rollbackSummary(m, filepath.Join(dir, "safety", "rollback.json"))
 	for _, want := range []string{
-		"Restored 1 files, replaced 1, removed 1",
+		"Restored 1 file, replaced 1, removed 1",
 		"1 not restored, as a symbolic link or junction is on the way or in the place",
 		"1 set aside and not restored again, which Undo puts back",
 		"2 left as they are",
