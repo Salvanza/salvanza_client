@@ -120,11 +120,32 @@ func TestRollbackRecordsAreParsedFromTheToolOutput(t *testing.T) {
 	if err != nil || len(recs) != 2 {
 		t.Fatalf("%+v %v", recs, err)
 	}
-	if recs[0].Policy != "replace" || recs[0].Moved != 5 || recs[0].Removed != 1 || recs[0].Restored != 7 || recs[0].Bytes != 3565158 {
+	if recs[0].Policy != "replace" || recs[0].Moved != 5 || recs[0].Removed != 1 || recs[0].Restored != 7 || recs[0].Bytes != 3565158 || recs[0].NotRestored != 1 {
 		t.Errorf("first record: %+v", recs[0])
 	}
 	if recs[1].Status != "undone" {
 		t.Errorf("second record: %+v", recs[1])
+	}
+}
+
+// lineBackend is the demo whose set tool prints these lines.
+type lineBackend struct {
+	*demoBackend
+	lines []string
+}
+
+func (b lineBackend) RunSetTool(args []string, line func(string)) error {
+	for _, l := range b.lines {
+		line(l)
+	}
+	return nil
+}
+
+// A service from before the not restored count prints 8 fields: still read.
+func TestRollbackRecordsOfAnOlderService(t *testing.T) {
+	recs, err := rollbackRecords(lineBackend{newDemoBackend(), []string{"ROLLBACK\t2026-11-08T14:30:00Z\tdone\treplace\t5\t1\t7\t3565158"}}, "any")
+	if err != nil || len(recs) != 1 || recs[0].Restored != 7 || recs[0].NotRestored != 0 {
+		t.Fatalf("%+v %v", recs, err)
 	}
 }
 

@@ -857,12 +857,20 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
                     {tl('rollbackRecordTo', 'to the backup of {when}').replace('{when}', r.snapshotId ? new Date(r.snapshotId).toLocaleString() : '?')}
                     {' · '}{policyName(r.policy)}{' · '}{r.status}
                     <div style={{color: 'var(--fg-718096, #718096)'}}>
-                      {tl('rollbackRecordCounts', 'restored {a}, replaced {b}, removed {c}; kept {size}')
-                        .replace('{a}', Math.max(0, r.restored - r.moved)).replace('{b}', r.moved).replace('{c}', r.removed).replace('{size}', formatBytesDual(r.bytes))}
+                      {/* The files left as they were (a link on the way, not
+                          set aside) only when there are some. */}
+                      {(r.notRestored > 0
+                        ? tl('rollbackRecordCountsLeft', 'restored {a}, replaced {b}, removed {c}, not restored {d}; kept {size}')
+                        : tl('rollbackRecordCounts', 'restored {a}, replaced {b}, removed {c}; kept {size}'))
+                        .replace('{a}', Math.max(0, r.restored - r.moved)).replace('{b}', r.moved).replace('{c}', r.removed).replace('{d}', r.notRestored || 0).replace('{size}', formatBytesDual(r.bytes))}
+                      {r.nothingChanged && r.status !== 'undone' && <div>{tl('rollbackNothingToUndo', 'Nothing to undo: this roll back changed no files.')}</div>}
                     </div>
                   </div>
                   {r.status !== 'undone' && (
-                    <button className="btn btn-secondary" onClick={() => undo(r)} disabled={!!busyRecord || restoreLoading || !!WEB_NEEDS_ADMIN} title={WEB_NEEDS_ADMIN || undefined}>{tl('rollbackUndo', 'Undo')}</button>
+                    // A roll back that changed nothing has nothing to undo:
+                    // the button stays, greyed, with the reason.
+                    <button className="btn btn-secondary" onClick={() => undo(r)} disabled={!!busyRecord || restoreLoading || !!WEB_NEEDS_ADMIN || !!r.nothingChanged}
+                      title={WEB_NEEDS_ADMIN || (r.nothingChanged ? tl('rollbackNothingToUndo', 'Nothing to undo: this roll back changed no files.') : undefined)}>{tl('rollbackUndo', 'Undo')}</button>
                   )}
                   <button className="btn btn-secondary" onClick={() => del(r)} disabled={!!busyRecord || restoreLoading || !!WEB_NEEDS_ADMIN} title={WEB_NEEDS_ADMIN || undefined}>{tl('rollbackDeleteKept', 'Delete kept versions')}</button>
                 </div>

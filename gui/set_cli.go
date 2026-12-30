@@ -426,10 +426,14 @@ func linkedLine(n int, size uint64, links []string) string {
 	return fmt.Sprintf("not restored, a symbolic link or junction is on the way or in the place: %d %s (%s; %s: %s)", n, files, formatByteSize(size), label, shown)
 }
 
+// rollbackNothingToUndo is why a roll back that changed no file has no Undo.
+const rollbackNothingToUndo = "Nothing to undo: this roll back changed no files."
+
 // rollbackRecordsCLI lists a set's earlier roll backs (one tab-separated
 // ROLLBACK line each: time, status, policy, files moved aside, removed,
-// restored, bytes kept), or undoes one or deletes its safety copies, the one
-// made at the -created time.
+// restored, bytes kept, not restored), or undoes one or deletes its safety
+// copies, the one made at the -created time. A roll back that changed
+// nothing is not undone (RollbackRecord.NothingChanged).
 func rollbackRecordsCLI(a *App, cmd string, job *ScheduledJob, created string) int {
 	records, err := a.ListRollbacks(job.ID)
 	if err != nil {
@@ -438,7 +442,7 @@ func rollbackRecordsCLI(a *App, cmd string, job *ScheduledJob, created string) i
 	}
 	if cmd == "list-rollbacks" {
 		for _, r := range records {
-			fmt.Printf("ROLLBACK\t%s\t%s\t%s\t%d\t%d\t%d\t%d\n", r.Created, r.Status, r.Policy, r.Moved, r.Removed, r.Restored, r.Bytes)
+			fmt.Printf("ROLLBACK\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n", r.Created, r.Status, r.Policy, r.Moved, r.Removed, r.Restored, r.Bytes, r.NotRestored)
 		}
 		fmt.Printf("%s of %q\n", plural(len(records), "earlier roll back", "earlier roll backs"), job.Name)
 		return 0
@@ -452,6 +456,10 @@ func rollbackRecordsCLI(a *App, cmd string, job *ScheduledJob, created string) i
 			continue
 		}
 		if cmd == "undo-rollback" {
+			if r.NothingChanged && r.Status != "undone" {
+				fmt.Fprintln(os.Stderr, rollbackNothingToUndo+" (-delete-rollback-copies removes its record)")
+				return 1
+			}
 			msg, err := a.UndoRollback(r.Path)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "Undo roll back:", err)

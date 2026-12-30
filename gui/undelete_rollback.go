@@ -1690,6 +1690,34 @@ type RollbackRecord struct {
 	Removed    int    `json:"removed"`
 	Restored   int    `json:"restored"`
 	Bytes      int64  `json:"bytes"` // size of what the safety folder holds
+	// NotRestored counts the files the roll back left as they were: not
+	// restored or not set aside, as a symbolic link or junction was on the
+	// way or in the place, or as they could not be set aside. A record
+	// written before it was counted reads the same lists (none: 0).
+	NotRestored int `json:"notRestored"`
+	// NothingChanged: the roll back restored, set aside, removed and made
+	// nothing, so there is nothing for Undo to put back.
+	NothingChanged bool `json:"nothingChanged"`
+}
+
+// rollbackRecordOf is the record m, of the roll back whose rollback.json is
+// mp, as ListRollbacks lists it.
+func rollbackRecordOf(mp string, m *rollbackManifest) RollbackRecord {
+	r := RollbackRecord{Path: mp, SnapshotID: m.SnapshotID, Policy: m.Policy, Created: m.Created.Format(time.RFC3339), Status: m.Status}
+	for _, mv := range m.Moved {
+		if mv.Kind == "removed" {
+			r.Removed++
+		} else {
+			r.Moved++
+		}
+		if fi, err := os.Lstat(pbscommon.OSPath(mv.To)); err == nil {
+			r.Bytes += fi.Size()
+		}
+	}
+	r.Restored = len(m.Restored)
+	r.NotRestored = len(m.NotRestored) + len(m.LinkLeft) + len(m.MoveFailed)
+	r.NothingChanged = len(m.Moved) == 0 && len(m.Restored) == 0 && len(m.CreatedDirs) == 0 && len(m.RemovedDirs) == 0
+	return r
 }
 
 // ListRollbacks lists the set's earlier roll backs that can still be undone
@@ -1776,19 +1804,7 @@ func (a *App) listRollbacksFor(who actor, jobID string) ([]RollbackRecord, error
 				writeDebugLog(fmt.Sprintf("Roll back record not listed: %v", err))
 				continue
 			}
-			r := RollbackRecord{Path: mp, SnapshotID: m.SnapshotID, Policy: m.Policy, Created: m.Created.Format(time.RFC3339), Status: m.Status}
-			for _, mv := range m.Moved {
-				if mv.Kind == "removed" {
-					r.Removed++
-				} else {
-					r.Moved++
-				}
-				if fi, err := os.Lstat(pbscommon.OSPath(mv.To)); err == nil {
-					r.Bytes += fi.Size()
-				}
-			}
-			r.Restored = len(m.Restored)
-			out = append(out, r)
+			out = append(out, rollbackRecordOf(mp, m))
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Created > out[j].Created })

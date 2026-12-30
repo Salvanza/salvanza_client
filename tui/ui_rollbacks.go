@@ -16,20 +16,25 @@ type RollbackRecord struct {
 	Created, Status, Policy  string
 	Moved, Removed, Restored int
 	Bytes                    int64
+	NotRestored              int // left as they were (a link on the way, not set aside)
 }
 
 // rollbackRecords lists a set's earlier roll backs (newest first) through the
-// service program.
+// service program. A service before the not restored count prints 8 fields.
 func rollbackRecords(be Backend, setID string) ([]RollbackRecord, error) {
 	var out []RollbackRecord
 	err := be.RunSetTool([]string{"-list-rollbacks", setID}, func(l string) {
 		f := strings.Split(l, "\t")
-		if len(f) != 8 || f[0] != "ROLLBACK" {
+		if (len(f) != 8 && len(f) != 9) || f[0] != "ROLLBACK" {
 			return
 		}
 		n := func(s string) int { v, _ := strconv.Atoi(s); return v }
 		b, _ := strconv.ParseInt(f[7], 10, 64)
-		out = append(out, RollbackRecord{Created: f[1], Status: f[2], Policy: f[3], Moved: n(f[4]), Removed: n(f[5]), Restored: n(f[6]), Bytes: b})
+		r := RollbackRecord{Created: f[1], Status: f[2], Policy: f[3], Moved: n(f[4]), Removed: n(f[5]), Restored: n(f[6]), Bytes: b}
+		if len(f) == 9 {
+			r.NotRestored = n(f[8])
+		}
+		out = append(out, r)
 	})
 	return out, err
 }
@@ -52,7 +57,7 @@ func (a *App) rollbackList(s Set) {
 	fill := func(list []RollbackRecord, err error) {
 		recs = list
 		tbl.Clear()
-		for i, h := range []string{"Rolled back", "State", "Policy", "Put aside", "Removed", "Restored", "Kept"} {
+		for i, h := range []string{"Rolled back", "State", "Policy", "Put aside", "Removed", "Restored", "Not restored", "Kept"} {
 			tbl.SetCell(0, i, tview.NewTableCell(h).SetTextColor(colHead).SetSelectable(false))
 		}
 		if err != nil {
@@ -68,7 +73,7 @@ func (a *App) rollbackList(s Set) {
 			if state == "" {
 				state = "kept"
 			}
-			for c, v := range []string{r.when(), state, r.Policy, strconv.Itoa(r.Moved), strconv.Itoa(r.Removed), strconv.Itoa(r.Restored), human(float64(r.Bytes))} {
+			for c, v := range []string{r.when(), state, r.Policy, strconv.Itoa(r.Moved), strconv.Itoa(r.Removed), strconv.Itoa(r.Restored), strconv.Itoa(r.NotRestored), human(float64(r.Bytes))} {
 				tbl.SetCell(i+1, c, tview.NewTableCell(v).SetTextColor(colText))
 			}
 		}
