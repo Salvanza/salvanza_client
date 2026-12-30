@@ -1222,28 +1222,56 @@ func plural(n int, one, other string) string {
 	return fmt.Sprintf("%d %s", n, other)
 }
 
+// rollbackCounts is what a roll back did, each file counted once: restored
+// (were missing), replaced (a changed one set aside and restored), removed
+// (added since, set aside), and set aside but not restored again.
+type rollbackCounts struct{ restored, replaced, removed, setAside int }
+
+// rollbackCountsOf counts m's files for rollbackSummary and the record list.
+func rollbackCountsOf(m *rollbackManifest) rollbackCounts {
+	restored := make(map[string]bool, len(m.Restored))
+	for _, p := range m.Restored {
+		restored[pathKey(filepath.Clean(plainDrivePath(p)))] = true
+	}
+	var c rollbackCounts
+	for _, mv := range m.Moved {
+		switch {
+		case mv.Kind == "removed":
+			c.removed++
+		case restored[pathKey(filepath.Clean(plainDrivePath(mv.From)))]:
+			c.replaced++
+		default:
+			c.setAside++
+		}
+	}
+	c.restored = len(restored) - c.replaced
+	return c
+}
+
+// errNothingToUndo is Undo's refusal of a roll back that changed nothing
+// (rollbackChangedNothing), from the app, the web page and the command line.
+const errNothingToUndo = "nothing to undo: this roll back changed no files"
+
+// rollbackChangedNothing: the roll back, finished ("done" or "failed"),
+// restored, set aside, removed and made nothing, so Undo has nothing to put
+// back. One that did not finish (its files are only recorded as restored
+// at the end) never counts as that.
+func rollbackChangedNothing(m *rollbackManifest) bool {
+	if m.Status != "done" && m.Status != "failed" {
+		return false
+	}
+	return len(m.Moved) == 0 && len(m.Restored) == 0 && len(m.CreatedDirs) == 0 && len(m.RemovedDirs) == 0
+}
+
 // rollbackSummary is what the roll back of m did, for its message in the
 // app, the web page and the text window: the files restored that were
 // missing, those that replaced a changed one, those removed, and what was
 // left undone (not restored, as a link or junction is on the way or in the
 // place; set aside but not restored, which Undo puts back; left as it is).
 func rollbackSummary(m *rollbackManifest, manifestPath string) string {
-	restored := make(map[string]bool, len(m.Restored))
-	for _, p := range m.Restored {
-		restored[pathKey(filepath.Clean(plainDrivePath(p)))] = true
-	}
-	replaced, removed, setAside := 0, 0, 0
-	for _, mv := range m.Moved {
-		switch {
-		case mv.Kind == "removed":
-			removed++
-		case restored[pathKey(filepath.Clean(plainDrivePath(mv.From)))]:
-			replaced++
-		default:
-			setAside++
-		}
-	}
-	summary := fmt.Sprintf("Restored %s, replaced %d, removed %d", plural(len(restored)-replaced, "file", "files"), replaced, removed)
+	c := rollbackCountsOf(m)
+	replaced, removed, setAside := c.replaced, c.removed, c.setAside
+	summary := fmt.Sprintf("Restored %s, replaced %d, removed %d", plural(c.restored, "file", "files"), replaced, removed)
 	if n := len(m.NotRestored); n > 0 {
 		summary += fmt.Sprintf("; %d not restored, as a symbolic link or junction is on the way or in the place", n)
 	}
@@ -1690,13 +1718,20 @@ type RollbackRecord struct {
 	Removed    int    `json:"removed"`
 	Restored   int    `json:"restored"`
 	Bytes      int64  `json:"bytes"` // size of what the safety folder holds
-	// NotRestored counts the files the roll back left as they were: not
-	// restored or not set aside, as a symbolic link or junction was on the
-	// way or in the place, or as they could not be set aside. A record
-	// written before it was counted reads the same lists (none: 0).
+	// The counts as the roll back's summary gives them (rollbackCountsOf),
+	// each file once: RestoredMissing were missing, Replaced were changed.
+	// (Moved and Restored above are the raw counts: files set aside, files
+	// restored.)
+	RestoredMissing int `json:"restoredMissing"`
+	Replaced        int `json:"replaced"`
+	// NotRestored counts the files the roll back did not restore: a symbolic
+	// link or junction on the way or in the place, set aside but not restored
+	// again, left as they were, or not set aside. A record written before it
+	// was counted reads the same lists (none: 0).
 	NotRestored int `json:"notRestored"`
-	// NothingChanged: the roll back restored, set aside, removed and made
-	// nothing, so there is nothing for Undo to put back.
+	// NothingChanged: the finished roll back restored, set aside, removed
+	// and made nothing, so there is nothing for Undo to put back
+	// (rollbackChangedNothing).
 	NothingChanged bool `json:"nothingChanged"`
 }
 
@@ -1715,8 +1750,10 @@ func rollbackRecordOf(mp string, m *rollbackManifest) RollbackRecord {
 		}
 	}
 	r.Restored = len(m.Restored)
-	r.NotRestored = len(m.NotRestored) + len(m.LinkLeft) + len(m.MoveFailed)
-	r.NothingChanged = len(m.Moved) == 0 && len(m.Restored) == 0 && len(m.CreatedDirs) == 0 && len(m.RemovedDirs) == 0
+	c := rollbackCountsOf(m)
+	r.RestoredMissing, r.Replaced = c.restored, c.replaced
+	r.NotRestored = len(m.NotRestored) + c.setAside + len(m.LinkLeft) + len(m.MoveFailed)
+	r.NothingChanged = rollbackChangedNothing(m)
 	return r
 }
 
@@ -1919,6 +1956,9 @@ func (a *App) undoRollbackFor(who actor, manifestPath string) (string, error) {
 	defer releaseSet()
 	if m.Status == "undone" {
 		return "", fmt.Errorf("this roll back has already been undone")
+	}
+	if rollbackChangedNothing(m) {
+		return "", errors.New(errNothingToUndo)
 	}
 	if rollbackHeld(m.JobID) {
 		return "", fmt.Errorf("a roll back of this set is running")

@@ -292,6 +292,49 @@ func TestUndoRollbackPutsEverythingBack(t *testing.T) {
 	}
 }
 
+// Undo of a finished roll back that changed nothing is refused, whoever
+// asks (the app, the web page and the command line all come here), and the
+// record is left as it is.
+func TestUndoRollbackOfOneThatChangedNothing(t *testing.T) {
+	base := t.TempDir()
+	set := filepath.Join(base, "set")
+	safety := filepath.Join(base, ".pbs-rollback", "Set", "20260101-000000")
+	for _, d := range []string{set, safety} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	deployTestDir(t)
+	jobsPath, err := getScheduledJobsPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobsJSON, _ := json.Marshal([]ScheduledJob{{ID: "j", Name: "Set", BackupType: "directory", BackupDirs: []string{set}}})
+	if err := os.WriteFile(jobsPath, jobsJSON, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	oldRoot := rollbackSafetyRoot
+	rollbackSafetyRoot = func(string) string { return filepath.Join(base, ".pbs-rollback") }
+	t.Cleanup(func() { rollbackSafetyRoot = oldRoot })
+
+	m := &rollbackManifest{
+		JobID: "j", SetName: "Set", Status: "done",
+		LinkLeft:    []string{filepath.Join(set, "a.txt") + ": a link"},
+		SafetyRoots: []string{safety},
+	}
+	mp := filepath.Join(safety, "rollback.json")
+	if err := writeRollbackManifest(mp, m); err != nil {
+		t.Fatal(err)
+	}
+	a := &App{}
+	if _, err := a.UndoRollback(mp); err == nil || err.Error() != errNothingToUndo {
+		t.Fatalf("undo of a roll back that changed nothing: %v", err)
+	}
+	if got, err := readRollbackManifest(mp); err != nil || got.Status != "done" {
+		t.Errorf("record after the refused undo: %+v %v", got, err)
+	}
+}
+
 func TestCheckManifestPath(t *testing.T) {
 	for _, bad := range []string{`C:\Windows\system32\rollback.json`, filepath.Join("x", ".pbs-rollback", "a", "other.json")} {
 		if checkManifestPath(bad) == nil {

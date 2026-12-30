@@ -14,27 +14,41 @@ import (
 // folder, as `salvanza-svc -list-rollbacks` prints it.
 type RollbackRecord struct {
 	Created, Status, Policy  string
-	Moved, Removed, Restored int
+	Moved, Removed, Restored int // as the ROLLBACK line has them: set aside, removed, restored
 	Bytes                    int64
-	NotRestored              int // left as they were (a link on the way, not set aside)
+	// From the ROLLBACKINFO line, each file counted once as the roll back's
+	// summary does: restored that were missing, replaced, not restored, and
+	// whether it changed nothing (so has nothing to undo). An older service
+	// prints no such line: the first two come from the ROLLBACK line, the
+	// rest are 0 and false.
+	RestoredMissing, Replaced, NotRestored int
+	NothingChanged                         bool
 }
 
+// nothingToUndo is why the roll back has no Undo.
+const nothingToUndo = "Nothing to undo: this roll back changed no files."
+
 // rollbackRecords lists a set's earlier roll backs (newest first) through the
-// service program. A service before the not restored count prints 8 fields.
+// service program: a ROLLBACK line each, of 8 fields, and from a newer
+// service a ROLLBACKINFO line after it.
 func rollbackRecords(be Backend, setID string) ([]RollbackRecord, error) {
 	var out []RollbackRecord
+	n := func(s string) int { v, _ := strconv.Atoi(s); return v }
 	err := be.RunSetTool([]string{"-list-rollbacks", setID}, func(l string) {
 		f := strings.Split(l, "\t")
-		if (len(f) != 8 && len(f) != 9) || f[0] != "ROLLBACK" {
-			return
+		switch {
+		case len(f) == 8 && f[0] == "ROLLBACK":
+			b, _ := strconv.ParseInt(f[7], 10, 64)
+			r := RollbackRecord{Created: f[1], Status: f[2], Policy: f[3], Moved: n(f[4]), Removed: n(f[5]), Restored: n(f[6]), Bytes: b}
+			r.RestoredMissing, r.Replaced = max(0, r.Restored-r.Moved), r.Moved
+			out = append(out, r)
+		case len(f) >= 6 && f[0] == "ROLLBACKINFO":
+			// The record it follows (the same time).
+			if i := len(out) - 1; i >= 0 && out[i].Created == f[1] {
+				out[i].RestoredMissing, out[i].Replaced, out[i].NotRestored = n(f[2]), n(f[3]), n(f[4])
+				out[i].NothingChanged = f[5] == "1"
+			}
 		}
-		n := func(s string) int { v, _ := strconv.Atoi(s); return v }
-		b, _ := strconv.ParseInt(f[7], 10, 64)
-		r := RollbackRecord{Created: f[1], Status: f[2], Policy: f[3], Moved: n(f[4]), Removed: n(f[5]), Restored: n(f[6]), Bytes: b}
-		if len(f) == 9 {
-			r.NotRestored = n(f[8])
-		}
-		out = append(out, r)
 	})
 	return out, err
 }
@@ -52,12 +66,13 @@ func (a *App) rollbackList(s Set) {
 	tbl := tview.NewTable().SetSelectable(true, false).SetFixed(1, 0)
 	tbl.SetBorder(true).SetTitle(" Earlier roll backs of " + s.Name + " ").SetBackgroundColor(colPanel)
 	foot := tview.NewTextView().SetDynamicColors(true)
-	foot.SetText(" " + tag(colDim) + "u undo the selected roll back   d delete its safety copies (it can no longer be undone)   Esc back")
+	keys := " " + tag(colDim) + "u undo the selected roll back   d delete its safety copies (it can no longer be undone)   Esc back"
+	foot.SetText(keys)
 	var recs []RollbackRecord
 	fill := func(list []RollbackRecord, err error) {
 		recs = list
 		tbl.Clear()
-		for i, h := range []string{"Rolled back", "State", "Policy", "Put aside", "Removed", "Restored", "Not restored", "Kept"} {
+		for i, h := range []string{"Rolled back", "State", "Policy", "Restored", "Replaced", "Removed", "Not restored", "Kept", "Undo"} {
 			tbl.SetCell(0, i, tview.NewTableCell(h).SetTextColor(colHead).SetSelectable(false))
 		}
 		if err != nil {
@@ -73,8 +88,16 @@ func (a *App) rollbackList(s Set) {
 			if state == "" {
 				state = "kept"
 			}
-			for c, v := range []string{r.when(), state, r.Policy, strconv.Itoa(r.Moved), strconv.Itoa(r.Removed), strconv.Itoa(r.Restored), strconv.Itoa(r.NotRestored), human(float64(r.Bytes))} {
-				tbl.SetCell(i+1, c, tview.NewTableCell(v).SetTextColor(colText))
+			undo := ""
+			if r.NothingChanged && r.Status != "undone" {
+				undo = "nothing to undo"
+			}
+			for c, v := range []string{r.when(), state, r.Policy, strconv.Itoa(r.RestoredMissing), strconv.Itoa(r.Replaced), strconv.Itoa(r.Removed), strconv.Itoa(r.NotRestored), human(float64(r.Bytes)), undo} {
+				col := colText
+				if c == 8 {
+					col = colDim
+				}
+				tbl.SetCell(i+1, c, tview.NewTableCell(v).SetTextColor(col))
 			}
 		}
 		selectTop(tbl)
@@ -93,6 +116,15 @@ func (a *App) rollbackList(s Set) {
 		}
 		return recs[row-1], true
 	}
+	// A roll back that changed nothing: u stays in the keys, with why it
+	// does nothing for this one.
+	tbl.SetSelectionChangedFunc(func(int, int) {
+		if r, ok := selected(); ok && r.NothingChanged && r.Status != "undone" {
+			foot.SetText(" " + tag(colDim) + "u undo: not available (" + nothingToUndo + ")   d delete its safety copies   Esc back")
+			return
+		}
+		foot.SetText(keys)
+	})
 	// after: reload the list when the output window of the action is closed
 	act := func(flag string, ask string) {
 		r, ok := selected()
@@ -110,6 +142,10 @@ func (a *App) rollbackList(s Set) {
 			closeList()
 			return nil
 		case ev.Key() == tcell.KeyRune && ev.Rune() == 'u':
+			if r, ok := selected(); ok && r.NothingChanged && r.Status != "undone" {
+				a.infoBox(nothingToUndo)
+				return nil
+			}
 			act("-undo-rollback", "Undo the roll back of %s? The files it restored are deleted and the files it put aside go back.")
 			return nil
 		case ev.Key() == tcell.KeyRune && ev.Rune() == 'd':

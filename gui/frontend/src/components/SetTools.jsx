@@ -10,7 +10,7 @@ import { newestFirst, pageSize, pageItems, pageOf, unixFromLocal } from './listP
 import { WEB_NEEDS_ADMIN } from '../webAccess'
 import { RunFoldersChoice, useRunFolderGuard, useRunFolderUnlock, runFoldersAsk } from './RunFolders.jsx'
 import { folderLines } from './runFolders.mjs'
-import { setFilePath } from './setFilePath.mjs'
+import { setFilePath, setFileMatches } from './setFilePath.mjs'
 
 // Undelete and Roll back pages (side menu) and the Run as Service section of
 // Preferences > Advanced. Backend: gui/undelete_rollback.go,
@@ -307,8 +307,8 @@ export function UndeletePage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
 
   const visible = useMemo(() => {
     const files = (scan && scan.files) || []
-    const q = filter.trim().toLowerCase()
-    return q ? files.filter(f => setFilePath(f.folder, f.path).toLowerCase().includes(q)) : files
+    const q = filter.trim()
+    return q ? files.filter(f => setFileMatches(f.folder, f.path, q)) : files
   }, [scan, filter])
   const tree = useMemo(() => buildTree(visible), [visible])
   const chosen = useMemo(() => ((scan && scan.files) || []).filter(f => selected.has(fileKey(f))), [scan, selected])
@@ -862,7 +862,9 @@ export function RollbackPage({ ui, jobs, jobId, setJobId, restoreLoading, onStar
                       {(r.notRestored > 0
                         ? tl('rollbackRecordCountsLeft', 'restored {a}, replaced {b}, removed {c}, not restored {d}; kept {size}')
                         : tl('rollbackRecordCounts', 'restored {a}, replaced {b}, removed {c}; kept {size}'))
-                        .replace('{a}', Math.max(0, r.restored - r.moved)).replace('{b}', r.moved).replace('{c}', r.removed).replace('{d}', r.notRestored || 0).replace('{size}', formatBytesDual(r.bytes))}
+                        // Counted as the roll back's summary counts them
+                        // (restoredMissing, replaced), each file once.
+                        .replace('{a}', r.restoredMissing ?? Math.max(0, r.restored - r.moved)).replace('{b}', r.replaced ?? r.moved).replace('{c}', r.removed).replace('{d}', r.notRestored || 0).replace('{size}', formatBytesDual(r.bytes))}
                       {r.nothingChanged && r.status !== 'undone' && <div>{tl('rollbackNothingToUndo', 'Nothing to undo: this roll back changed no files.')}</div>}
                     </div>
                   </div>

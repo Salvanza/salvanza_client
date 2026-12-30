@@ -117,9 +117,13 @@ func (d *demoBackend) RunSetTool(args []string, line func(string)) error {
 	pause := func() { time.Sleep(60 * time.Millisecond) }
 	switch {
 	case has("-list-rollbacks"):
-		line("ROLLBACK\t2026-11-08T14:30:00Z\t\treplace\t5\t1\t7\t3565158\t1")
-		line("ROLLBACK\t2026-11-02T09:05:00Z\tundone\texact\t2\t0\t3\t120400\t0")
-		line("2 earlier roll backs of \"Documents\"")
+		line("ROLLBACK\t2026-11-08T14:30:00Z\t\treplace\t5\t1\t7\t3565158")
+		line("ROLLBACKINFO\t2026-11-08T14:30:00Z\t2\t5\t1\t0")
+		line("ROLLBACK\t2026-11-02T09:05:00Z\tundone\texact\t2\t0\t3\t120400")
+		line("ROLLBACKINFO\t2026-11-02T09:05:00Z\t1\t2\t0\t0")
+		line("ROLLBACK\t2026-10-20T08:00:00Z\tdone\tmissing\t0\t0\t0\t0")
+		line("ROLLBACKINFO\t2026-10-20T08:00:00Z\t0\t0\t2\t1")
+		line("3 earlier roll backs of \"Documents\"")
 	case has("-undo-rollback"):
 		line("Undo roll back of Documents: 5 files put back, 7 restored files removed")
 	case has("-delete-rollback-copies"):
@@ -130,7 +134,7 @@ func (d *demoBackend) RunSetTool(args []string, line func(string)) error {
 		line(`  C:\Users\demo\Documents\budget-2026.xlsx  (84 KiB, deleted since the last backup)`)
 		line(`  C:\Users\demo\Documents\notes\old-plan.docx  (31 KiB, deleted since the last backup)`)
 		line(`  C:\Users\demo\Documents\scan.pdf  (2.1 MiB, deleted since the last backup)  [probably moved to C:\Users\demo\Documents\Scans\scan.pdf]`)
-		line("3 files (2.2 MiB) from 1 snapshot(s)")
+		line("3 files (2.2 MiB) from 1 snapshot")
 		if has("-dry-run") {
 			return nil
 		}

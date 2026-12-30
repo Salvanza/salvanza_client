@@ -117,14 +117,41 @@ func TestEarlierRollBacksUndoAndDeleteCopies(t *testing.T) {
 
 func TestRollbackRecordsAreParsedFromTheToolOutput(t *testing.T) {
 	recs, err := rollbackRecords(newDemoBackend(), "any")
-	if err != nil || len(recs) != 2 {
+	if err != nil || len(recs) != 3 {
 		t.Fatalf("%+v %v", recs, err)
 	}
-	if recs[0].Policy != "replace" || recs[0].Moved != 5 || recs[0].Removed != 1 || recs[0].Restored != 7 || recs[0].Bytes != 3565158 || recs[0].NotRestored != 1 {
-		t.Errorf("first record: %+v", recs[0])
+	if r := recs[0]; r.Policy != "replace" || r.Moved != 5 || r.Removed != 1 || r.Restored != 7 || r.Bytes != 3565158 ||
+		r.RestoredMissing != 2 || r.Replaced != 5 || r.NotRestored != 1 || r.NothingChanged {
+		t.Errorf("first record: %+v", r)
 	}
 	if recs[1].Status != "undone" {
 		t.Errorf("second record: %+v", recs[1])
+	}
+	if r := recs[2]; !r.NothingChanged || r.NotRestored != 2 {
+		t.Errorf("third record: %+v", r)
+	}
+}
+
+// A roll back that changed nothing: Undo says why, and asks nothing.
+func TestRollbackThatChangedNothingHasNoUndo(t *testing.T) {
+	h := newHarness(t, 150, 44)
+	h.typ('2')
+	h.waitFor("Backup Sets")
+	h.typ('k')
+	h.waitFor("Back to the backup at or before")
+	for i := 0; i < 6; i++ {
+		h.key(tcell.KeyTab, 0)
+	}
+	h.key(tcell.KeyEnter, 0)
+	h.waitFor("Earlier roll backs of")
+	h.waitFor("nothing to undo")
+	h.key(tcell.KeyDown, 0)
+	h.key(tcell.KeyDown, 0)
+	h.waitFor("u undo: not available")
+	h.typ('u')
+	h.waitFor("Nothing to undo: this roll back changed no files.")
+	if strings.Contains(h.screen(), "Undo the roll back of") {
+		t.Fatalf("it must not ask:\n%s", h.screen())
 	}
 }
 
@@ -141,11 +168,34 @@ func (b lineBackend) RunSetTool(args []string, line func(string)) error {
 	return nil
 }
 
-// A service from before the not restored count prints 8 fields: still read.
+// A service from before the ROLLBACKINFO line: the counts come from the
+// ROLLBACK line, nothing is "not restored" nor "changed nothing".
 func TestRollbackRecordsOfAnOlderService(t *testing.T) {
-	recs, err := rollbackRecords(lineBackend{newDemoBackend(), []string{"ROLLBACK\t2026-11-08T14:30:00Z\tdone\treplace\t5\t1\t7\t3565158"}}, "any")
-	if err != nil || len(recs) != 1 || recs[0].Restored != 7 || recs[0].NotRestored != 0 {
+	recs, err := rollbackRecords(lineBackend{newDemoBackend(), []string{"ROLLBACK\t2026-11-08T14:30:00Z\tdone\treplace\t5\t1\t7\t3565158", "1 earlier roll back of \"Documents\""}}, "any")
+	if err != nil || len(recs) != 1 {
 		t.Fatalf("%+v %v", recs, err)
+	}
+	if r := recs[0]; r.Restored != 7 || r.RestoredMissing != 2 || r.Replaced != 5 || r.NotRestored != 0 || r.NothingChanged {
+		t.Errorf("%+v", r)
+	}
+	// A ROLLBACKINFO line of another record changes nothing.
+	recs, _ = rollbackRecords(lineBackend{newDemoBackend(), []string{"ROLLBACK\t2026-11-08T14:30:00Z\tdone\tmissing\t0\t0\t0\t0", "ROLLBACKINFO\t2026-11-01T00:00:00Z\t0\t0\t3\t1"}}, "any")
+	if len(recs) != 1 || recs[0].NothingChanged || recs[0].NotRestored != 0 {
+		t.Errorf("%+v", recs)
+	}
+}
+
+// What an older text window reads of these lines (its parser took only
+// ROLLBACK lines of exactly 8 fields): every record, as before.
+func TestRollbackLinesForAnOlderTextWindow(t *testing.T) {
+	n := 0
+	_ = newDemoBackend().RunSetTool([]string{"-list-rollbacks", "any"}, func(l string) {
+		if f := strings.Split(l, "\t"); len(f) == 8 && f[0] == "ROLLBACK" {
+			n++
+		}
+	})
+	if n != 3 {
+		t.Errorf("an older text window would read %d records, want 3", n)
 	}
 }
 

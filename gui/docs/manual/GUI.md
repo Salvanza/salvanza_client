@@ -1243,7 +1243,7 @@ Like Restore it is a wizard ([section 9](#9-restore)), with four steps: **1 Set*
 
 While a roll back runs, the set's own scheduled backups wait, and Run Now on that set is refused. Reports records the run as **Roll back**.
 
-**Earlier roll backs of this set** are listed on step 1, under the set, with what each restored, replaced and removed, how many files it did not restore (when there are any: left as they were, for a link on the way or because they could not be set aside) and how much the kept versions take up. A roll back that changed no files says "Nothing to undo", and its Undo is greyed:
+**Earlier roll backs of this set** are listed on step 1, under the set, with what each restored, replaced and removed, how many files it did not restore (when there are any: for a link on the way, set aside and not restored again, or left as they were because they could not be set aside) and how much the kept versions take up. A roll back that changed no files says "Nothing to undo", and its Undo is greyed:
 
 | Button | What it does |
 |---|---|
@@ -1277,7 +1277,7 @@ salvanza-svc.exe -delete-rollback-copies "Documents" -created 2026-11-08T14:30:0
 | `-rollback <set>` | Puts the set's folders back as the newest backup (or the one at or before `-at`) has them. Shows the counts first; asks for `yes` unless `-yes`. Everything replaced or removed is moved to the safety folder first, so Undo in the GUI can put it back |
 | `-at "YYYY-MM-DD HH:MM"` | Roll back: use the newest backup at or before this local time |
 | `-policy` | `replace` (default: restore missing and changed files, keep files added since), `missing` (missing files only) or `exact` (also remove files added since) |
-| `-list-rollbacks <set>` | Lists the set's earlier roll backs that left a safety folder, newest first: one tab-separated line each, `ROLLBACK`, the time, state and policy, then the files moved aside, removed and restored, the bytes kept, and the files not restored (left as they were, for a link on the way or because they could not be set aside) |
+| `-list-rollbacks <set>` | Lists the set's earlier roll backs that left a safety folder, newest first: two tab-separated lines each: `ROLLBACK`, the time, state and policy, then the files moved aside, removed and restored and the bytes kept; then `ROLLBACKINFO`, the same time, the files restored that were missing, replaced and not restored (for a link on the way, set aside and not restored again, or not set aside), and 1 when it changed no files (nothing to undo), else 0 |
 | `-undo-rollback <set>` | Undoes one roll back, the one made at `-created` (the time `-list-rollbacks` printed): the files it restored are deleted and the files it moved aside go back. A roll back that changed no files has nothing to undo, and is refused with exit code 1 |
 | `-delete-rollback-copies <set>` | Deletes the safety copies of the roll back made at `-created`; it can no longer be undone |
 | `-backup-first` | Roll back: back the set up before changing anything |

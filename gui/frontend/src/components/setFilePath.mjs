@@ -14,6 +14,16 @@ export function setFilePath(folder, rel) {
   return f.replace(/\/+$/, '') + '/' + r
 }
 
+// setFileMatches: the file's full path (setFilePath) has q in it, case
+// ignored, with either separator typed: "Alpha/file1" and "Alpha\file1"
+// both find G:\Projects\Alpha\file1.txt.
+export function setFileMatches(folder, rel, q) {
+  const want = String(q || '').trim().toLowerCase()
+  if (want === '') return true
+  const shown = setFilePath(folder, rel).toLowerCase()
+  return shown.includes(want) || shown.replace(/\\/g, '/').includes(want.replace(/\\/g, '/'))
+}
+
 // isWindowsFolder: folder starts with a drive letter (C:) or \\ (a share,
 // or the \\?\ form).
 export function isWindowsFolder(folder) {
